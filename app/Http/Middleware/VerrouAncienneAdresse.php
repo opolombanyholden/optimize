@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Bloque l'application sur les anciennes adresses (config/verrou.php) :
- * page « Accès fermé » tant que le code d'accès n'a pas été saisi,
+ * page « Accès refusé. » tant que le code d'accès n'a pas été saisi (sur /acces-verrouille),
  * puis accès réservé aux rôles autorisés. Sans effet sur l'adresse principale.
  */
 class VerrouAncienneAdresse
@@ -20,8 +20,8 @@ class VerrouAncienneAdresse
     {
         if (!self::estVerrouille($request)) return $next($request);
 
-        // Saisie du code et déconnexion toujours possibles
-        if ($request->routeIs('verrou.deverrouiller', 'logout')) return $next($request);
+        // Saisie du code (adresse discrète /acces-verrouille) et déconnexion toujours possibles
+        if ($request->routeIs('verrou.formulaire', 'verrou.deverrouiller', 'logout')) return $next($request);
 
         if (!self::codeValide($request->cookie(self::COOKIE))) {
             return $this->page($request, 'code');
@@ -61,9 +61,6 @@ class VerrouAncienneAdresse
 
     private function page(Request $request, string $motif): Response
     {
-        return response()->view('verrou.ferme', [
-            'motif'     => $motif,
-            'principale'=> rtrim((string) config('app.url'), '/'),
-        ], 403)->header('X-Robots-Tag', 'noindex, nofollow')->header('Cache-Control', 'no-store');
+        return response()->view('verrou.ferme', ['motif' => $motif], 403)->header('X-Robots-Tag', 'noindex, nofollow')->header('Cache-Control', 'no-store');
     }
 }

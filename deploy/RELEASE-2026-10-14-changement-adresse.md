@@ -95,3 +95,9 @@ Le verrou redevient inactif et `APP_URL` revient à `https://anpiconnect.ga`. Le
 - Les utilisateurs devront se reconnecter une fois sur la nouvelle adresse (les sessions sont propres à chaque adresse).
 - Les comptes mail (IMAP/SMTP) et leurs mots de passe ne sont pas concernés (`APP_KEY` inchangée).
 - Mettre à jour les favoris, raccourcis et documents qui citent l'ancienne adresse.
+
+---
+
+## Mise à jour : page réduite à « Accès refusé. »
+`https://anpiconnect.ga` n'affiche plus que **« Accès refusé. »**, sans lien ni formulaire (l'API répond de même en 403).
+Le champ du code d'accès se trouve uniquement à l'adresse discrète **`https://anpiconnect.ga/acces-verrouille`**. Une fois le code saisi, la suite ne change pas : seuls les comptes admin et super-admin entrent.

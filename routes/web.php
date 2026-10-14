@@ -73,6 +73,7 @@ Route::get('/login', [App\Http\Controllers\Auth\LoginController::class, 'showLog
 Route::post('/login', [App\Http\Controllers\Auth\LoginController::class, 'login']);
 Route::post('/logout', [App\Http\Controllers\Auth\LoginController::class, 'logout'])->name('logout');
 // Code d'accès des anciennes adresses verrouillées (voir VerrouAncienneAdresse)
+Route::get('/acces-verrouille', [App\Http\Controllers\VerrouController::class, 'formulaire'])->name('verrou.formulaire');
 Route::post('/acces-verrouille', [App\Http\Controllers\VerrouController::class, 'deverrouiller'])
     ->middleware('throttle:5,1')->name('verrou.deverrouiller');
 

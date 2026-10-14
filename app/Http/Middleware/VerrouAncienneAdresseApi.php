@@ -12,7 +12,7 @@ class VerrouAncienneAdresseApi
     public function handle(Request $request, Closure $next): Response
     {
         if ($request->is('api/*') && VerrouAncienneAdresse::estVerrouille($request)) {
-            return response()->json(['message' => 'Adresse fermée. Utilisez '.config('app.url')], 403);
+            return response()->json(['message' => 'Accès refusé.'], 403);
         }
         return $next($request);
     }
