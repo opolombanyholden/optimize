@@ -41,7 +41,7 @@ class OperationFinanciereController extends Controller
             ->where('isvalide', 1) // seules les lignes validées
             ->orderBy('id_budgetligne')
             ->get();
-        $fournisseurs = Fournisseur::orderBy('nom')->get();
+        $fournisseurs = Fournisseur::orderBy('raison_sociale')->get();
         $clients = Client::actif()->orderBy('raison_sociale')->get();
         $factures = Facture::whereIn('statut', [1, 2])->orderByDesc('date_emission')->get();
         return view('finance.operations.create', compact('type', 'exercices', 'lignes', 'fournisseurs', 'clients', 'factures'));
@@ -95,7 +95,7 @@ class OperationFinanciereController extends Controller
         $lignes = BudgetLigne::with(['exercice', 'titre'])
             ->whereHas('exercice', fn($q) => $q->whereIn('statut', [1, 2]))
             ->where('isvalide', 1)->get();
-        $fournisseurs = Fournisseur::orderBy('nom')->get();
+        $fournisseurs = Fournisseur::orderBy('raison_sociale')->get();
         $clients = Client::actif()->orderBy('raison_sociale')->get();
         $factures = Facture::whereIn('statut', [1, 2])->get();
         return view('finance.operations.edit', compact('operation', 'exercices', 'lignes', 'fournisseurs', 'clients', 'factures'));

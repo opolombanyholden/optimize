@@ -14,7 +14,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
-            'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
+            // Accepte aussi les droits « propres » (action:entite:propre), voir PermissionOuPropre
+            'permission' => \App\Http\Middleware\PermissionOuPropre::class,
             'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
             'password.current' => \App\Http\Middleware\EnsurePasswordIsCurrent::class,
         ]);

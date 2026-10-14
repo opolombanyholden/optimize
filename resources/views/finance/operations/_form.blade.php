@@ -46,7 +46,7 @@
             <div class="col-md-4">
                 <label class="form-label">Date d'opération <span class="text-danger">*</span></label>
                 <input type="date" name="date_operation" class="form-control"
-                       value="{{ old('date_operation', $operation->date_operation?->format('Y-m-d') ?? now()->format('Y-m-d')) }}" required>
+                       value="{{ old('date_operation', ($operation->date_operation ?? null)?->format('Y-m-d') ?? now()->format('Y-m-d')) }}" required>
             </div>
             <div class="col-md-4">
                 <label class="form-label">Mode de règlement</label>
@@ -81,7 +81,7 @@
                     <option value="">—</option>
                     @if($type === 'depense')
                         @foreach($fournisseurs as $f)
-                            <option value="{{ $f->id }}" @selected(old('tiers_id', $operation->tiers_id ?? '') == $f->id)>{{ $f->nom }}</option>
+                            <option value="{{ $f->id }}" @selected(old('tiers_id', $operation->tiers_id ?? '') == $f->id)>{{ $f->raison_sociale }}</option>
                         @endforeach
                     @else
                         @foreach($clients as $c)

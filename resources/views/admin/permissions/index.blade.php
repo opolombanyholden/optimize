@@ -9,7 +9,9 @@
 <div class="page-header d-flex justify-content-between align-items-center mb-3">
     <div>
         <h1 class="h4 mb-1"><i class="fas fa-key me-2" style="color:#475569;"></i>Matrice des permissions</h1>
-        <p class="text-muted mb-0" style="font-size:.85rem;">Toutes les permissions du système ({{ $totalCount }}) affichées par entité. Lecture seule — les permissions sont figées par le seeder.</p>
+        <p class="text-muted mb-0" style="font-size:.85rem;">Toutes les permissions du système ({{ $totalCount }}) affichées par entité. Lecture seule — les permissions sont figées par le seeder.
+            <span class="badge" style="background:#DBEAFE;color:#1E40AF;"><i class="fas fa-check"></i></span> droit sur toutes les données ·
+            <span class="badge" style="background:#ECFDF5;color:#047857;"><i class="fas fa-user"></i></span> droit limité à <strong>ses propres</strong> enregistrements (le chiffre = nombre de rôles).</p>
     </div>
     <a href="{{ route('admin.roles.index') }}" class="btn btn-outline-primary"><i class="fas fa-shield-halved me-1"></i>Affecter aux rôles</a>
 </div>
@@ -35,6 +37,11 @@
                             </span>
                         @else
                             <span class="text-muted" style="opacity:.3;">—</span>
+                        @endif
+                        @if(isset($actionsData[$a.':propre']))
+                            <div class="mt-1"><span class="badge" style="background:#ECFDF5;color:#047857;font-weight:600;" title="{{ $actionsData[$a.':propre']['name'] }} — sur ses propres données — attribuée à {{ $actionsData[$a.':propre']['nb_roles'] }} rôle(s)">
+                                <i class="fas fa-user"></i> {{ $actionsData[$a.':propre']['nb_roles'] }}
+                            </span></div>
                         @endif
                     </td>
                     @endforeach

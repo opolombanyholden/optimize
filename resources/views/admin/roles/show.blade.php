@@ -40,8 +40,14 @@
                     <button type="button" class="btn btn-sm btn-outline-primary" style="font-size:.7rem; padding:.15rem .5rem;" onclick="document.querySelectorAll('[data-groupe=&quot;{{ $entite }}&quot;]').forEach(c=>c.checked=true)">Tout</button>
                 </div>
                 <div class="card-body">
-                    @foreach($perms as $p)
+                    @php [$propres, $globales] = $perms->partition(fn($p) => str_ends_with($p->name, ':propre')); @endphp
+                    @foreach($globales->concat($propres) as $p)
                     @php [$action,] = array_pad(explode(':', $p->name, 2), 2, null); @endphp
+                    @if($loop->index === $globales->count())
+                        <div class="mt-2 mb-1 pt-2 border-top" style="font-size:.72rem;font-weight:700;color:#047857;text-transform:uppercase;letter-spacing:.04em;">
+                            <i class="fas fa-user me-1"></i>Sur ses propres données
+                        </div>
+                    @endif
                     <div class="form-check">
                         <input class="form-check-input perm-cb" type="checkbox" name="permissions[]" value="{{ $p->name }}"
                                id="perm-{{ $p->id }}" data-groupe="{{ $entite }}" @checked(in_array($p->name, $actives))>

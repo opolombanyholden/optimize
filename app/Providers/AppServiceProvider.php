@@ -15,6 +15,8 @@ class AppServiceProvider extends ServiceProvider
         // Pagination : le projet utilise Bootstrap 5 (Laravel 12 utilise Tailwind par défaut).
         Paginator::useBootstrapFive();
 
+        $this->droitsPropres();
+
         // Observer : cascade objectif → évaluation lors d'un changement de statut final
         \App\Models\Intranet\Objectif::observe(\App\Observers\ObjectifObserver::class);
 
@@ -68,6 +70,41 @@ class AppServiceProvider extends ServiceProvider
             } catch (\Exception $e) {
                 // Tables pas encore migrées → pas de badges
             }
+        });
+    }
+
+    /**
+     * Droits « sur ses propres données » (config/proprietes.php, App\Support\Proprietaire).
+     *  - portée globale sur chaque modèle, active seulement si la requête a été autorisée en « propre » ;
+     *  - Gate : `@can('update:affilie', $affilie)` / `authorize('update', $affilie)` acceptent le
+     *    propriétaire qui n'a que `update:affilie:propre`. Sans modèle, `@can('read:affilie')` n'est
+     *    accordé que si la page est déjà filtrée sur ses données.
+     */
+    private function droitsPropres(): void
+    {
+        foreach (\App\Support\Proprietaire::entites() as $entite => [$classe]) {
+            $classe::addGlobalScope('proprietaire', new \App\Support\ScopeProprietaire($entite));
+        }
+
+        $actionsPolitique = ['view' => 'read', 'viewAny' => 'read', 'update' => 'update', 'delete' => 'delete', 'publish' => 'publish'];
+
+        \Illuminate\Support\Facades\Gate::before(function ($user, string $ability, array $args = []) use ($actionsPolitique) {
+            $modele = $args[0] ?? null;
+            $modele = $modele instanceof \Illuminate\Database\Eloquent\Model ? $modele : null;
+
+            if (substr_count($ability, ':') === 1) {
+                $permission = $ability;
+            } elseif (isset($actionsPolitique[$ability]) && $modele && ($e = \App\Support\Proprietaire::entitePourModele($modele))) {
+                $permission = $actionsPolitique[$ability].':'.$e;
+            } else {
+                return null;
+            }
+
+            if (!\App\Support\Proprietaire::seulementPropre($user, $permission)) return null;
+            $entite = explode(':', $permission)[1];
+
+            if ($modele) return \App\Support\Proprietaire::estProprietaire($user, $modele, $entite) ? true : null;
+            return \App\Support\Proprietaire::estRestreinte($entite) ? true : null;
         });
     }
 }

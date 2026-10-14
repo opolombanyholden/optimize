@@ -354,7 +354,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('rubriques/create', [\App\Http\Controllers\Finance\RubriqueOperationController::class, 'create'])->middleware('permission:create:rubrique_operation')->name('rubriques.create');
             Route::post('rubriques', [\App\Http\Controllers\Finance\RubriqueOperationController::class, 'store'])->middleware('permission:create:rubrique_operation')->name('rubriques.store');
             // Endpoint AJAX : rubriques disponibles pour une BudgetLigne
-            Route::get('rubriques/par-budget-ligne/{budget_ligne}', [\App\Http\Controllers\Finance\RubriqueOperationController::class, 'parBudgetLigne'])
+            Route::get('rubriques/par-budget-ligne/{budgetLigne}', [\App\Http\Controllers\Finance\RubriqueOperationController::class, 'parBudgetLigne'])
                 ->middleware('permission:read:rubrique_operation')->name('rubriques.par-budget-ligne');
             Route::get('rubriques/{rubrique}', [\App\Http\Controllers\Finance\RubriqueOperationController::class, 'show'])->middleware('permission:read:rubrique_operation')->name('rubriques.show');
             Route::get('rubriques/{rubrique}/edit', [\App\Http\Controllers\Finance\RubriqueOperationController::class, 'edit'])->middleware('permission:update:rubrique_operation')->name('rubriques.edit');
@@ -415,7 +415,7 @@ Route::middleware(['auth'])->group(function () {
             ->middleware('permission:update:postulant')->name('postulants.statut');
         Route::post('postulants/{postulant}/embaucher', [PostulantController::class, 'embaucher'])
             ->middleware('permission:create:employee')->name('postulants.embaucher');
-        Route::resource('affilies', AffilieController::class)->middleware('permission:read:affilie');
+        Route::resource('affilies', AffilieController::class)->parameters(['affilies' => 'affilie'])->middleware('permission:read:affilie');
         Route::resource('qualifications', QualificationController::class)->middleware('permission:read:qualification');
         Route::resource('competences', CompetenceController::class)->middleware('permission:read:competence');
         Route::resource('formations', FormationController::class)->middleware('permission:read:formation');

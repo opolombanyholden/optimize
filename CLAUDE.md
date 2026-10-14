@@ -83,6 +83,13 @@ Les méthodes : `Projet::recalculerAvancement()`, `ProjetPhase::cout_estime`, `T
 ### Statuts ERP legacy
 Les anciennes tables ERP (`absences`, `commande_fournisseurs`, `dysfonctionnements`) utilisent **`statut` en INTEGER** (1 = en attente / en cours / ouvert), pas en string. PostgreSQL est strict — toujours passer un int.
 
+### Permissions (`action:entite`) et droits « propres »
+- Le middleware `permission:` est `App\Http\Middleware\PermissionOuPropre` (alias redéfini dans `bootstrap/app.php`), même syntaxe que Spatie.
+- **La lecture ne suffit pas pour écrire** : sur une route `create/store/edit/update/destroy` (ou une écriture POST/PUT/DELETE), `read:x` est remplacé par l'action réelle (`create:x`, `update:x`, `delete:x`, `validate:x`…, voir `actionRequise()`). Aperçus, RSVP et générations restent en lecture.
+- **Droits sur ses propres données** : `{read|update|publish|delete}:{entite}:propre`. La règle de propriété de chaque entité est déclarée dans `config/proprietes.php` (fiche employé liée, `created_by`, relation…). Un utilisateur qui n'a que la version « propre » voit des listes filtrées (portée globale `ScopeProprietaire`) et ne peut ni ouvrir, ni modifier, ni réattribuer l'enregistrement d'un autre.
+- Nouvelle entité : ajouter les permissions au `RolePermissionSeeder` et, si elle a un propriétaire, une ligne dans `config/proprietes.php` puis `php artisan db:seed --class=PermissionsPropresSeeder`.
+- Dans les vues, passer le modèle : `@can('update:affilie', $affilie)` accepte le propriétaire.
+
 ### Liens optionnels
 - Tâche peut être liée à un projet (`projet_id` nullable) ou autonome
 - Tâche peut être liée à un objectif stratégique (`objectif_id` nullable)

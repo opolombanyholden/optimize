@@ -78,12 +78,15 @@ class RolePermissionSeeder extends Seeder
                 ->where('name', 'like', 'read:%')
                 ->orWhere('name', 'like', 'validate:%')
                 ->orWhere('name', 'like', 'export:%');
-        })->get();
+        })->where('name', 'not like', '%:propre')->get();
         $manager->syncPermissions($managerPerms);
 
         // User - lecture seule
         $user = Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
-        $userPerms = Permission::where('name', 'like', 'read:%')->get();
+        $userPerms = Permission::where('name', 'like', 'read:%')->where('name', 'not like', '%:propre')->get();
         $user->syncPermissions($userPerms);
+
+        // Droits « sur ses propres données » (super-admin et admin uniquement par défaut)
+        $this->call(PermissionsPropresSeeder::class);
     }
 }

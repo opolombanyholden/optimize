@@ -18,9 +18,10 @@ class PermissionController extends Controller
         // Décomposition action:entite pour affichage matriciel
         $matrice = [];
         foreach ($permissions as $p) {
-            [$action, $entite] = array_pad(explode(':', $p->name, 2), 2, null);
+            // action:entite ou action:entite:propre (droit limité à ses propres enregistrements)
+            [$action, $entite, $portee] = array_pad(explode(':', $p->name, 3), 3, null);
             if (!$entite) continue;
-            $matrice[$entite][$action] = ['id' => $p->id, 'nb_roles' => $p->roles_count, 'name' => $p->name];
+            $matrice[$entite][$portee === 'propre' ? "{$action}:propre" : $action] = ['id' => $p->id, 'nb_roles' => $p->roles_count, 'name' => $p->name];
         }
         ksort($matrice);
 
