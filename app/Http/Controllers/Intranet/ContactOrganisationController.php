@@ -55,8 +55,8 @@ class ContactOrganisationController extends Controller
 
         return view('intranet.organisations.create', [
             'organisation' => new ContactOrganisation(['est_prospect' => true, 'type' => $type, 'statut' => 1]),
-            'secteurs'     => SecteurActivite::orderBy('ordre')->get(),
-            'pays'         => Pays::orderBy('ordre')->orderBy('nom')->get(),
+            'secteurs'     => SecteurActivite::actif()->orderBy('ordre')->get(),
+            'pays'         => Pays::actif()->orderBy('ordre')->orderBy('nom')->get(),
             'users'        => User::actif()->orderBy('name')->get(['id', 'name', 'prenoms', 'email', 'email_interne']),
             'groupes'      => Groupe::orderBy('nom')->get(['id', 'nom', 'couleur']),
             'ciblesUsers'  => [],
@@ -149,8 +149,8 @@ class ContactOrganisationController extends Controller
 
         return view('intranet.organisations.edit', [
             'organisation' => $organisation,
-            'secteurs'     => SecteurActivite::orderBy('ordre')->get(),
-            'pays'         => Pays::orderBy('ordre')->orderBy('nom')->get(),
+            'secteurs'     => SecteurActivite::actifOu($organisation->secteur_id)->orderBy('ordre')->get(),
+            'pays'         => Pays::actifOu($organisation->pays_id)->orderBy('ordre')->orderBy('nom')->get(),
             'users'        => User::actif()->orderBy('name')->get(['id', 'name', 'prenoms', 'email', 'email_interne']),
             'groupes'      => Groupe::orderBy('nom')->get(['id', 'nom', 'couleur']),
             'ciblesUsers'  => $ciblesUsers,

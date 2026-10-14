@@ -43,6 +43,12 @@
                     @error('typesorganisation_id')
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
+                    <div class="form-text">
+                        @if($types->isEmpty())<span class="text-danger">Aucun type actif.</span>@endif
+                        @if(auth()->user()?->hasAnyRole(['super-admin','admin']))
+                        <a href="{{ route('admin.referentiel-rh.index', 'types-organisation') }}" target="_blank"><i class="fas fa-list-ul me-1"></i>Gérer les types</a>
+                        @endif
+                    </div>
                 </div>
 
                 <div class="col-12 col-md-6">

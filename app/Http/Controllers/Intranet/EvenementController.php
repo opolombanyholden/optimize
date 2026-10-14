@@ -103,7 +103,7 @@ class EvenementController extends Controller
                 'date_debut' => $dateDebut,
                 'date_fin'   => $dateFin,
             ]),
-            'types'     => TypeEvenement::orderBy('nom')->get(),
+            'types'     => TypeEvenement::actif()->orderBy('ordre')->orderBy('nom')->get(),
             'users'     => User::actif()->orderBy('name')->get(['id', 'name', 'prenoms', 'email', 'email_interne']),
             'groupes'   => Groupe::orderBy('nom')->get(['id', 'nom', 'couleur']),
             'participantsIds'      => [],
@@ -194,7 +194,7 @@ class EvenementController extends Controller
 
         return view('intranet.evenements.edit', [
             'evenement'      => $evenement,
-            'types'          => TypeEvenement::orderBy('nom')->get(),
+            'types'          => TypeEvenement::actifOu($evenement->type_evenement_id)->orderBy('ordre')->orderBy('nom')->get(),
             'users'          => User::actif()->orderBy('name')->get(['id', 'name', 'prenoms', 'email', 'email_interne']),
             'groupes'        => Groupe::orderBy('nom')->get(['id', 'nom', 'couleur']),
             'ciblesUsers'    => $ciblesUsers,

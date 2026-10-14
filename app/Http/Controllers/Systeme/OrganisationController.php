@@ -28,7 +28,7 @@ class OrganisationController extends Controller
 
     public function create()
     {
-        $types = TypeOrganisation::orderBy('label')->get();
+        $types = TypeOrganisation::actif()->orderBy('ordre')->orderBy('label')->get();
         $parents = Organisation::where('statut', 1)->orderBy('label')->get();
         $users = User::orderBy('name')->get();
 
@@ -64,7 +64,7 @@ class OrganisationController extends Controller
     public function edit(string $id)
     {
         $organisation = Organisation::findOrFail($id);
-        $types = TypeOrganisation::orderBy('label')->get();
+        $types = TypeOrganisation::actifOu($organisation->typesorganisation_id)->orderBy('ordre')->orderBy('label')->get();
         $parents = Organisation::where('statut', 1)->where('id', '!=', $id)->orderBy('label')->get();
         $users = User::orderBy('name')->get();
 

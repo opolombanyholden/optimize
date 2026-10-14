@@ -38,8 +38,8 @@ class TransactionController extends Controller
             'exercices'    => Exercice::orderByDesc('id')->get(),
             'lignes'       => Ligne::orderBy('code')->get(),
             'comptes'      => Compte::orderBy('code')->get(),
-            'entites'      => Entite::orderBy('code')->get(),
-            'modes'        => ModeReglement::orderBy('code')->get(),
+            'entites'      => Entite::actif()->orderBy('ordre')->orderBy('code')->get(),
+            'modes'        => ModeReglement::actif()->orderBy('ordre')->orderBy('code')->get(),
         ]);
     }
 

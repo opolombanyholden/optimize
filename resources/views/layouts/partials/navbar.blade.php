@@ -14,6 +14,9 @@
     elseif  (request()->routeIs('intranet.rapports.*')) $navMod = 'projet';
     elseif  (request()->routeIs('objectifs.*'))  $navMod = 'objectifs';
     elseif  (request()->routeIs('systeme.*'))    $navMod = 'admin';
+    elseif  (request()->routeIs('admin.referentiel-rh.*'))
+        $navMod = in_array(\App\Http\Controllers\Admin\ReferentielRhController::groupeDe((string) request()->route('type')), ['Référentiels RH', 'Localisation administrative'], true) ? 'rh' : 'admin';
+    elseif  (request()->routeIs('admin.*'))      $navMod = 'admin';
 
     $navModules = [
         'finance'   => ['label' => 'Finance & Budget',          'color' => '#4F46E5', 'bg' => '#EEF2FF', 'icon' => 'fa-coins'],

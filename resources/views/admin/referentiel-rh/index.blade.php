@@ -4,14 +4,19 @@
 
 @php
     $groupe   = $meta['group'] ?? 'Référentiels RH';
+    $estRh    = in_array($groupe, ['Référentiels RH', 'Localisation administrative'], true);
     $filtres  = request()->only('q', 'statut');
     $aFiltre  = request()->filled('q') || request()->filled('statut');
+    // Champs supplémentaires affichés en colonne (couleur et drapeau sont montrés à côté du libellé)
+    $colsListe = array_values(array_filter($meta['extras'], fn($e) => !in_array($e['champ'], ['couleur', 'drapeau_emoji', 'icone'], true)));
+    $colsFichier = array_merge(['code', 'libelle'], array_keys(array_filter(['description' => $meta['col']['description'], 'ordre' => $meta['col']['ordre'], 'statut' => $meta['col']['statut']])), array_column($meta['extras'], 'champ'));
+    if (!$meta['col']['code']) $colsFichier = array_values(array_diff($colsFichier, ['code']));
 @endphp
 
 @section('breadcrumb')
 <ol class="breadcrumb mb-0" style="font-size:.78rem;">
     <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
-    <li class="breadcrumb-item">RH &amp; Paiement</li>
+    <li class="breadcrumb-item">{{ $estRh ? 'RH & Paiement' : 'Administration' }}</li>
     <li class="breadcrumb-item">{{ $groupe }}</li>
     <li class="breadcrumb-item active">{{ $meta['libelle'] }}</li>
 </ol>
@@ -19,6 +24,7 @@
 
 @push('styles')
 <style>
+.empty-state .btn i { font-size: inherit; display: inline; margin-bottom: 0; opacity: 1; color: inherit; }
     .ref-icon { width:44px; height:44px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:#EEF2FF; color:#4F46E5; font-size:1.1rem; flex-shrink:0; }
     .ref-stat { background:#fff; border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.06); padding:.85rem 1rem; display:flex; align-items:center; gap:.75rem; }
     .ref-stat .val { font-size:1.35rem; font-weight:700; color:#1E293B; line-height:1; }
@@ -29,6 +35,7 @@
     .ref-table .desc { font-size:.75rem; color:#94A3B8; max-width:520px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     @media (max-width: 767.98px) { .ref-table .desc { max-width:45vw; } .ref-table .ps-3 { padding-left:.75rem !important; } }
     .ref-actions { white-space:nowrap; }
+.ref-pastille { width:12px; height:12px; border-radius:4px; flex-shrink:0; box-shadow:inset 0 0 0 1px rgba(0,0,0,.08); }
     .ref-actions .btn { width:30px; height:30px; padding:0; display:inline-flex; align-items:center; justify-content:center; }
 </style>
 @endpush
@@ -40,7 +47,7 @@
         <div class="ref-icon"><i class="fas {{ $meta['icon'] }}"></i></div>
         <div>
             <h1>{{ $meta['libelle'] }}</h1>
-            <p class="text-muted mb-0" style="font-size:.85rem;">{{ $groupe }} · référentiel utilisé dans les formulaires RH</p>
+            <p class="text-muted mb-0" style="font-size:.85rem;">{{ $groupe }} · liste de valeurs proposée dans les formulaires</p>
         </div>
     </div>
     <div class="d-flex flex-wrap gap-2">
@@ -59,6 +66,13 @@
         <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#refModal" onclick="refOpenCreate()"><i class="fas fa-plus me-1"></i> Ajouter</button>
     </div>
 </div>
+
+{{-- ══ Erreurs de saisie (ajout / modification) ══ --}}
+@if($errors->any())
+<div class="alert alert-danger" style="font-size:.85rem;">
+    <i class="fas fa-circle-exclamation me-1"></i>@foreach($errors->all() as $e){{ $e }} @endforeach
+</div>
+@endif
 
 {{-- ══ Erreurs d'import ══ --}}
 @if(session('import_erreurs'))
@@ -119,24 +133,37 @@
             <table class="table table-hover align-middle mb-0 ref-table">
                 <thead style="background:#F8FAFC;">
                     <tr>
-                        <th class="ps-3" style="width:130px;">Code</th>
-                        <th>Libellé</th>
-                        <th class="text-center d-none d-md-table-cell" style="width:80px;">Ordre</th>
+                        @if($meta['col']['code'])<th class="ps-3" style="width:130px;">Code</th>@endif
+                        <th class="{{ $meta['col']['code'] ? '' : 'ps-3' }}">Libellé</th>
+                        @foreach($colsListe as $e)<th class="d-none d-md-table-cell" style="width:110px;">{{ $e['label'] }}</th>@endforeach
+                        @if($meta['col']['ordre'])<th class="text-center d-none d-md-table-cell" style="width:80px;">Ordre</th>@endif
                         <th style="width:90px;">Statut</th>
                         <th class="text-end pe-3" style="width:100px;">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
-                @foreach($items as $it)
+                @foreach($lignes as $l)
                     <tr>
-                        <td class="ps-3"><span class="ref-code">{{ $it->code }}</span></td>
-                        <td>
-                            <div class="fw-semibold" style="color:#1E293B;">{{ $it->libelle }}</div>
-                            @if($it->description)<div class="desc" title="{{ $it->description }}">{{ $it->description }}</div>@endif
+                        @if($meta['col']['code'])<td class="ps-3"><span class="ref-code">{{ $l['code'] }}</span></td>@endif
+                        <td class="{{ $meta['col']['code'] ? '' : 'ps-3' }}">
+                            <div class="fw-semibold d-flex align-items-center gap-2" style="color:#1E293B;">
+                                @if(!empty($l['extras']['couleur']))<span class="ref-pastille" style="background:{{ $l['extras']['couleur'] }};"></span>@endif
+                                @if(!empty($l['extras']['drapeau_emoji']))<span>{{ $l['extras']['drapeau_emoji'] }}</span>@endif
+                                {{ $l['libelle'] }}
+                            </div>
+                            @if($l['description'])<div class="desc" title="{{ $l['description'] }}">{{ $l['description'] }}</div>@endif
                         </td>
-                        <td class="text-center text-muted d-none d-md-table-cell">{{ $it->ordre }}</td>
+                        @foreach($colsListe as $e)
+                            <td class="d-none d-md-table-cell text-muted" style="font-size:.8rem;">
+                                @php $v = $l['extras'][$e['champ']] ?? null; @endphp
+                                @if($e['type'] === 'bool'){!! $v ? '<i class="fas fa-check text-success"></i>' : '<span class="text-muted">—</span>' !!}
+                                @elseif($e['type'] === 'number'){{ $v !== null ? $v : '—' }}
+                                @else{{ $v ?: '—' }}@endif
+                            </td>
+                        @endforeach
+                        @if($meta['col']['ordre'])<td class="text-center text-muted d-none d-md-table-cell">{{ $l['ordre'] }}</td>@endif
                         <td>
-                            @if($it->statut == 1)
+                            @if($l['statut'] == 1)
                                 <span class="badge-status badge-actif">Actif</span>
                             @else
                                 <span class="badge-status badge-brouillon">Inactif</span>
@@ -144,8 +171,8 @@
                         </td>
                         <td class="text-end pe-3 ref-actions">
                             <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#refModal"
-                                    onclick='refOpenEdit(@json($it))' title="Modifier"><i class="fas fa-pen" style="font-size:.75rem;"></i></button>
-                            <form action="{{ route('admin.referentiel-rh.destroy', [$meta['type'], $it->id]) }}" method="POST" class="d-inline" onsubmit="return confirm('Supprimer « {{ addslashes($it->libelle) }} » ?');">
+                                    onclick='refOpenEdit(@json($l))' title="Modifier"><i class="fas fa-pen" style="font-size:.75rem;"></i></button>
+                            <form action="{{ route('admin.referentiel-rh.destroy', [$meta['type'], $l['id']]) }}" method="POST" class="d-inline" onsubmit="return confirm(@json('Supprimer « '.$l['libelle'].' » ?'));">
                                 @csrf @method('DELETE')
                                 <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer"><i class="fas fa-trash" style="font-size:.75rem;"></i></button>
                             </form>
@@ -174,29 +201,62 @@
                 </div>
                 <div class="modal-body">
                     <div class="row g-3">
+                        @if($meta['col']['code'])
                         <div class="col-md-5">
-                            <label class="form-label">Code <span class="text-danger">*</span></label>
-                            <input type="text" name="code" id="refCode" class="form-control text-uppercase" maxlength="50" required>
+                            <label class="form-label">Code @if($meta['code_requis'])<span class="text-danger">*</span>@endif</label>
+                            <input type="text" name="code" id="refCode" class="form-control {{ $meta['code_format'] !== 'slug' ? 'text-uppercase' : '' }}" maxlength="{{ $meta['code_format'] === 'iso2' ? 2 : 50 }}" @if($meta['code_requis']) required @endif placeholder="{{ $meta['code_requis'] ? '' : 'Généré si vide' }}">
                         </div>
-                        <div class="col-md-7">
+                        @endif
+                        <div class="{{ $meta['col']['code'] ? 'col-md-7' : 'col-12' }}">
                             <label class="form-label">Libellé <span class="text-danger">*</span></label>
-                            <input type="text" name="libelle" id="refLibelle" class="form-control" required>
+                            <input type="text" name="libelle" id="refLibelle" class="form-control" required maxlength="255">
                         </div>
+                        @if($meta['col']['code'])
                         <div class="col-12" style="margin-top:.25rem;">
-                            <small class="form-text text-muted">Code unique (ex : CDI, DEV_BACK). Espaces convertis en underscores.</small>
+                            <small class="form-text text-muted">
+                                @if($meta['code_format'] === 'iso2') Code pays ISO à 2 lettres (ex : GA, CM).
+                                @elseif($meta['code_format'] === 'slug') Identifiant unique en minuscules (ex : contrats-cadres) ; généré depuis le libellé s'il est vide.
+                                @else Code unique (ex : CDI, DEV_BACK), espaces convertis en underscores{{ $meta['code_requis'] ? '' : ' ; généré depuis le libellé s\'il est vide' }}.
+                                @endif
+                            </small>
                         </div>
+                        @endif
+                        @if($meta['col']['description'])
                         <div class="col-12">
                             <label class="form-label">Description</label>
-                            <textarea name="description" id="refDescription" class="form-control" rows="2"></textarea>
+                            <textarea name="description" id="refDescription" class="form-control" rows="2" maxlength="2000"></textarea>
                         </div>
+                        @endif
+                        @foreach($meta['extras'] as $e)
+                            <div class="{{ $e['type'] === 'bool' ? 'col-sm-4' : 'col-sm-6' }}">
+                                @if($e['type'] === 'bool')
+                                    <input type="hidden" name="extras[{{ $e['champ'] }}]" value="0">
+                                    <div class="form-check form-switch mt-sm-4">
+                                        <input class="form-check-input" type="checkbox" name="extras[{{ $e['champ'] }}]" value="1" id="refX-{{ $e['champ'] }}" data-extra="{{ $e['champ'] }}" data-type="bool">
+                                        <label class="form-check-label" for="refX-{{ $e['champ'] }}">{{ $e['label'] }}</label>
+                                    </div>
+                                @else
+                                    <label class="form-label" for="refX-{{ $e['champ'] }}">{{ $e['label'] }}</label>
+                                    @if($e['type'] === 'color')
+                                        <input type="color" name="extras[{{ $e['champ'] }}]" id="refX-{{ $e['champ'] }}" class="form-control form-control-color w-100" value="#4F46E5" data-extra="{{ $e['champ'] }}" data-type="color">
+                                    @elseif($e['type'] === 'number')
+                                        <input type="number" name="extras[{{ $e['champ'] }}]" id="refX-{{ $e['champ'] }}" class="form-control" min="{{ $e['min'] ?? 0 }}" max="{{ $e['max'] ?? '' }}" data-extra="{{ $e['champ'] }}" data-type="number">
+                                    @else
+                                        <input type="text" name="extras[{{ $e['champ'] }}]" id="refX-{{ $e['champ'] }}" class="form-control" maxlength="{{ $e['max'] ?? 255 }}" data-extra="{{ $e['champ'] }}" data-type="text">
+                                    @endif
+                                @endif
+                            </div>
+                        @endforeach
+                        @if($meta['col']['ordre'])
                         <div class="col-6">
                             <label class="form-label">Ordre d'affichage</label>
                             <input type="number" name="ordre" id="refOrdre" class="form-control" min="0" value="0">
                         </div>
+                        @endif
                         <div class="col-6">
                             <label class="form-label">Statut</label>
                             <select name="statut" id="refStatut" class="form-select">
-                                <option value="1">Actif</option>
+                                <option value="1">Actif (proposé dans les formulaires)</option>
                                 <option value="0">Inactif</option>
                             </select>
                         </div>
@@ -223,8 +283,9 @@
             <div class="modal-body">
                 <div class="alert alert-info d-flex justify-content-between align-items-start gap-2" style="font-size:.82rem;">
                     <div>
-                        Colonnes : <code>code</code>*, <code>libelle</code>*, <code>description</code>, <code>ordre</code>, <code>statut</code> (actif / inactif).
-                        <div class="mt-1">Les entrées sont identifiées par leur <strong>code</strong>. Un fichier exporté depuis cette page peut être réimporté tel quel ; les cellules vides ne modifient pas les valeurs existantes.</div>
+                        Colonnes : @foreach($colsFichier as $c)<code>{{ $c }}</code>{{ ($c === 'libelle' || ($c === 'code' && $meta['code_requis'])) ? '*' : '' }}{{ $loop->last ? '' : ', ' }}@endforeach
+                        <span class="text-muted">(statut : actif / inactif ; cases à cocher : oui / non)</span>.
+                        <div class="mt-1">Les entrées sont identifiées par leur <strong>code</strong>{{ $meta['code_requis'] ? '' : ' (généré depuis le libellé s\'il est vide)' }}. Un fichier exporté depuis cette page peut être réimporté tel quel ; les cellules vides ne modifient pas les valeurs existantes.</div>
                     </div>
                     <a href="{{ route('admin.referentiel-rh.import.template', $meta['type']) }}" class="btn btn-sm btn-outline-primary text-nowrap"><i class="fas fa-download me-1"></i>Modèle CSV</a>
                 </div>
@@ -250,25 +311,31 @@ const REF_STORE_URL  = "{{ route('admin.referentiel-rh.store', $meta['type']) }}
 const REF_UPDATE_TPL = "{{ route('admin.referentiel-rh.update', [$meta['type'], '__ID__']) }}";
 const REF_SINGULIER  = @json($meta['singulier']);
 
+function refChamp(id) { return document.getElementById(id); }
+function refRemplir(item) {
+    if (refChamp('refCode')) refChamp('refCode').value = item.code || '';
+    refChamp('refLibelle').value = item.libelle || '';
+    if (refChamp('refDescription')) refChamp('refDescription').value = item.description || '';
+    if (refChamp('refOrdre')) refChamp('refOrdre').value = item.ordre ?? 0;
+    refChamp('refStatut').value = item.statut ?? 1;
+    document.querySelectorAll('#refForm [data-extra]').forEach(function (el) {
+        const v = (item.extras || {})[el.dataset.extra];
+        if (el.dataset.type === 'bool') el.checked = !!v;
+        else if (el.dataset.type === 'color') el.value = v || '#4F46E5';
+        else el.value = v ?? '';
+    });
+}
 function refOpenCreate() {
-    document.getElementById('refTitle').textContent = 'Ajouter — ' + REF_SINGULIER;
-    document.getElementById('refForm').action = REF_STORE_URL;
-    document.getElementById('refMethod').value = 'POST';
-    document.getElementById('refCode').value = '';
-    document.getElementById('refLibelle').value = '';
-    document.getElementById('refDescription').value = '';
-    document.getElementById('refOrdre').value = 0;
-    document.getElementById('refStatut').value = 1;
+    refChamp('refTitle').textContent = 'Ajouter — ' + REF_SINGULIER;
+    refChamp('refForm').action = REF_STORE_URL;
+    refChamp('refMethod').value = 'POST';
+    refRemplir({ statut: 1, ordre: 0, extras: {} });
 }
 function refOpenEdit(item) {
-    document.getElementById('refTitle').textContent = 'Modifier — ' + item.libelle;
-    document.getElementById('refForm').action = REF_UPDATE_TPL.replace('__ID__', item.id);
-    document.getElementById('refMethod').value = 'PUT';
-    document.getElementById('refCode').value = item.code;
-    document.getElementById('refLibelle').value = item.libelle;
-    document.getElementById('refDescription').value = item.description || '';
-    document.getElementById('refOrdre').value = item.ordre;
-    document.getElementById('refStatut').value = item.statut;
+    refChamp('refTitle').textContent = 'Modifier — ' + item.libelle;
+    refChamp('refForm').action = REF_UPDATE_TPL.replace('__ID__', item.id);
+    refChamp('refMethod').value = 'PUT';
+    refRemplir(item);
 }
 </script>
 @endpush

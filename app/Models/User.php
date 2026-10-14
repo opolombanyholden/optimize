@@ -16,6 +16,7 @@ class User extends Authenticatable
         'name',
         'prenoms',
         'email',
+        'email_secondaire',
         'password',
         'contact',
         'email_interne',

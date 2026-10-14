@@ -85,7 +85,7 @@ class OpportuniteController extends Controller
                 'probabilite' => 25,
                 'statut'      => 'ouvert',
             ] + array_filter($request->only(['titre', 'contact_id', 'organisation_id', 'description']), fn($v) => is_string($v) && $v !== '')),
-            'etapes'        => CrmEtape::orderBy('ordre')->get(),
+            'etapes'        => CrmEtape::actif()->orderBy('ordre')->get(),
             'contacts'      => Contact::orderBy('nom')->get(['id', 'nom', 'prenoms', 'email']),
             'organisations' => ContactOrganisation::orderBy('nom')->get(['id', 'nom']),
             'responsables'  => User::actif()->orderBy('name')->get(['id', 'name', 'prenoms']),
@@ -147,7 +147,7 @@ class OpportuniteController extends Controller
 
         return view('intranet.opportunites.edit', [
             'opportunite'   => $opportunite,
-            'etapes'        => CrmEtape::orderBy('ordre')->get(),
+            'etapes'        => CrmEtape::actifOu($opportunite->etape_id)->orderBy('ordre')->get(),
             'contacts'      => Contact::orderBy('nom')->get(['id', 'nom', 'prenoms', 'email']),
             'organisations' => ContactOrganisation::orderBy('nom')->get(['id', 'nom']),
             'responsables'  => User::actif()->orderBy('name')->get(['id', 'name', 'prenoms']),

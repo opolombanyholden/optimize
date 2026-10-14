@@ -122,7 +122,7 @@ class ImmobilisationController extends Controller
         return [
             'immobilisation' => $immobilisation,
             'employees' => Employee::orderBy('noms')->get(),
-            'entites' => Entite::orderBy('libelle')->get(),
+            'entites' => Entite::actifOu($immobilisation->entite_id)->orderBy('ordre')->orderBy('libelle')->get(),
             'categories' => Immobilisation::CATEGORIES,
             'etats' => Immobilisation::ETATS,
             'methodes' => Immobilisation::METHODES,

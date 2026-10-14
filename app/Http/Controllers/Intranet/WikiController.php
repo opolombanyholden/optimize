@@ -205,7 +205,7 @@ class WikiController extends Controller
 
         return [
             'article'       => $article,
-            'categories'    => WikiCategorie::orderBy('ordre')->get(),
+            'categories'    => WikiCategorie::actifOu($article->categorie_id)->orderBy('ordre')->get(),
             'articles'      => WikiArticle::orderBy('titre')->get(['id', 'titre']),
             'users'         => User::actif()->orderBy('name')->get(['id', 'name', 'prenoms', 'email', 'email_interne']),
             'groupes'       => Groupe::orderBy('nom')->get(['id', 'nom', 'couleur']),

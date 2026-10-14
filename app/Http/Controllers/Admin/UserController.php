@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Concerns\ManipuleTableurs;
 use App\Http\Controllers\Controller;
+use App\Models\Referentiel\Poste;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +36,10 @@ class UserController extends Controller
             'inactifs'=> User::where('statut', 0)->orWhereNull('statut')->count(),
         ];
 
-        return view('admin.users.index', compact('users', 'roles', 'stats'));
+        // Postes proposés : référentiel RH « Postes » (valeurs actives)
+        $postes = Poste::actif()->orderBy('ordre')->orderBy('libelle')->pluck('libelle');
+
+        return view('admin.users.index', compact('users', 'roles', 'stats', 'postes'));
     }
 
     /** Requête filtrée commune à la liste et à l'export (q / role / statut). */
@@ -68,6 +72,7 @@ class UserController extends Controller
             'name'                  => $data['name'],
             'prenoms'               => $data['prenoms'] ?? null,
             'email'                 => $data['email'],
+            'email_secondaire'      => $data['email_secondaire'] ?? null,
             'matricule'             => $data['matricule'] ?? null,
             'contact'               => $data['contact'] ?? null,
             'poste'                 => $data['poste'] ?? null,
@@ -97,6 +102,7 @@ class UserController extends Controller
             'name'      => $data['name'],
             'prenoms'   => $data['prenoms'] ?? null,
             'email'     => $data['email'],
+            'email_secondaire' => $data['email_secondaire'] ?? null,
             'matricule' => $data['matricule'] ?? null,
             'contact'   => $data['contact'] ?? null,
             'poste'     => $data['poste'] ?? null,
@@ -150,7 +156,7 @@ class UserController extends Controller
     // EXPORT — csv | xlsx, respecte les filtres de la liste
     // Les en-têtes sont identiques à ceux de l'import (aller-retour possible).
     // ═══════════════════════════════════════════════════════════════
-    private const COLONNES = ['nom', 'prenoms', 'email', 'matricule', 'poste', 'contact', 'roles', 'statut'];
+    private const COLONNES = ['nom', 'prenoms', 'email', 'email_secondaire', 'matricule', 'poste', 'contact', 'roles', 'statut'];
 
     public function export(Request $request): StreamedResponse
     {
@@ -163,6 +169,7 @@ class UserController extends Controller
                 $u->name,
                 $u->prenoms,
                 $u->email,
+                $u->email_secondaire,
                 $u->matricule,
                 $u->poste,
                 $u->contact,
@@ -181,8 +188,8 @@ class UserController extends Controller
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, [...self::COLONNES, 'mot_de_passe'], ';');
-            fputcsv($out, self::safeCsvRow(['MBA', 'Jean Pierre', 'jp.mba@exemple.com', 'MAT-0001', 'Comptable', '+241 01 23 45 67', 'user', 'actif', '']), ';');
-            fputcsv($out, ['NZE', 'Aline', 'a.nze@exemple.com', 'MAT-0002', 'Chargée RH', '', 'user,admin', 'actif', ''], ';');
+            fputcsv($out, self::safeCsvRow(['MBA', 'Jean Pierre', 'jp.mba@exemple.com', 'jp.mba@gmail.com', 'MAT-0001', 'Comptable', '+241 01 23 45 67', 'user', 'actif', '']), ';');
+            fputcsv($out, ['NZE', 'Aline', 'a.nze@exemple.com', '', 'MAT-0002', 'Secrétaire', '', 'user,admin', 'actif', ''], ';');
             fclose($out);
         }, 'utilisateurs-modele.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
@@ -218,6 +225,9 @@ class UserController extends Controller
         $existantsParEmail = User::withTrashed()->with('roles:id,name')->get()
             ->keyBy(fn($u) => mb_strtolower($u->email));
         $matricules = User::withTrashed()->whereNotNull('matricule')->pluck('id', 'matricule')->all();
+        // Postes valides : référentiel RH, comparaison insensible à la casse et aux espaces multiples
+        $cle = fn(?string $p) => mb_strtolower(preg_replace('/\s+/u', ' ', trim((string) $p)));
+        $postesValides = Poste::actif()->pluck('libelle')->keyBy(fn($l) => $cle($l))->all();
 
         $operations = [];
         $erreurs    = [];
@@ -247,6 +257,18 @@ class UserController extends Controller
 
             foreach (['nom' => 100, 'prenoms' => 100, 'matricule' => 50, 'poste' => 150, 'contact' => 30] as $k => $max) {
                 if (mb_strlen((string) $val($k)) > $max) $errs[] = "{$k} trop long (max {$max})";
+            }
+
+            $emailSec = $val('email_secondaire') !== null ? mb_strtolower($val('email_secondaire')) : null;
+            if ($emailSec !== null) {
+                if (!filter_var($emailSec, FILTER_VALIDATE_EMAIL) || mb_strlen($emailSec) > 150) $errs[] = 'email secondaire invalide';
+                elseif ($emailSec === $email) $errs[] = "email secondaire identique à l'email principal";
+            }
+
+            $poste = $val('poste');
+            if ($poste !== null) {
+                if (isset($postesValides[$cle($poste)])) $poste = $postesValides[$cle($poste)];
+                elseif ($poste !== $existant?->poste) $errs[] = "poste « {$poste} » absent du référentiel Postes (RH → Référentiels)";
             }
 
             $matricule = $val('matricule');
@@ -284,8 +306,9 @@ class UserController extends Controller
                     'name'      => $val('nom'),
                     'prenoms'   => $val('prenoms'),
                     'email'     => $email,
+                    'email_secondaire' => $emailSec,
                     'matricule' => $matricule,
-                    'poste'     => $val('poste'),
+                    'poste'     => $poste,
                     'contact'   => $val('contact'),
                     'statut'    => $statut,
                 ], fn($v) => $v !== null),
@@ -370,13 +393,19 @@ class UserController extends Controller
             'name'                 => 'required|string|max:100',
             'prenoms'              => 'nullable|string|max:100',
             'email'                => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user?->id)],
+            'email_secondaire'     => 'nullable|email|max:150|different:email',
             'matricule'            => ['nullable', 'string', 'max:50', Rule::unique('users', 'matricule')->ignore($user?->id)],
             'contact'              => 'nullable|string|max:30',
-            'poste'                => 'nullable|string|max:150',
+            'poste'                => ['nullable', 'string', 'max:150', Rule::in(
+                Poste::actif()->pluck('libelle')->push($user?->poste)->filter()->all()
+            )],
             'password'             => 'nullable|string|min:8|max:100',
             'must_change_password' => 'nullable|boolean',
             'roles'                => 'nullable|array',
             'roles.*'              => 'string|exists:roles,name',
+        ], [
+            'email_secondaire.different' => "L'email secondaire doit être différent de l'email principal.",
+            'poste.in' => 'Choisissez un poste du référentiel (RH → Référentiels → Postes).',
         ]);
     }
 }

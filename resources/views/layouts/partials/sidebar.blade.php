@@ -1623,7 +1623,7 @@
 
         <div class="sb-section-header admin">
             <span class="sb-section-dot"></span>
-            <span class="sb-section-name">Référentiels intranet</span>
+            <span class="sb-section-name">Référentiels</span>
         </div>
         <ul class="sb-group sb-module-admin">
             <li><a href="{{ route('admin.statuts.index') }}" class="sb-link {{ request()->routeIs('admin.statuts.*') ? 'active' : '' }}">
@@ -1632,6 +1632,16 @@
             <li><a href="{{ route('admin.priorites.index') }}" class="sb-link {{ request()->routeIs('admin.priorites.*') ? 'active' : '' }}">
                 <span class="sb-icon"><i class="fas fa-flag-checkered"></i></span><span class="sb-label">Priorités</span>
             </a></li>
+            {{-- Référentiels génériques (hors RH et localisation, gérés dans le module RH) --}}
+            @foreach(\App\Http\Controllers\Admin\ReferentielRhController::parGroupe() as $groupeRef => $refs)
+                @continue(in_array($groupeRef, ['Référentiels RH', 'Localisation administrative'], true))
+                <li class="sb-sous-titre" style="padding:.55rem 1.1rem .15rem; font-size:.6rem; letter-spacing:.08em; text-transform:uppercase; color:#64748B; font-weight:700;">{{ $groupeRef }}</li>
+                @foreach($refs as $refType => $refLib)
+                    <li><a href="{{ route('admin.referentiel-rh.index', $refType) }}" class="sb-link {{ request()->routeIs('admin.referentiel-rh.*') && request()->route('type') === $refType ? 'active' : '' }}">
+                        <span class="sb-icon"><i class="fas fa-list-ul"></i></span><span class="sb-label">{{ $refLib }}</span>
+                    </a></li>
+                @endforeach
+            @endforeach
         </ul>
 
         <div class="sb-section-header admin">

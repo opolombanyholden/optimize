@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             IntranetModuleParametresSeeder::class,
             TemplateCategoriesSeeder::class,
             TemplateSeeder::class,
+            PostesAnpiSeeder::class,
         ]);
 
         // Create admin user

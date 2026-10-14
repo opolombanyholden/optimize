@@ -36,7 +36,7 @@ class TemplateController extends Controller
     {
         return view('intranet.templates.create', [
             'template'     => new Template(['format' => 'html']),
-            'categories'   => TemplateCategorie::orderBy('ordre')->get(),
+            'categories'   => TemplateCategorie::actif()->orderBy('ordre')->get(),
             'users'        => User::actif()->orderBy('name')->get(['id', 'name', 'prenoms', 'email', 'email_interne']),
             'groupes'      => Groupe::orderBy('nom')->get(['id', 'nom', 'couleur']),
             'ciblesUsers'  => [],
@@ -94,7 +94,7 @@ class TemplateController extends Controller
 
         return view('intranet.templates.edit', [
             'template'     => $template,
-            'categories'   => TemplateCategorie::orderBy('ordre')->get(),
+            'categories'   => TemplateCategorie::actifOu($template->categorie_id)->orderBy('ordre')->get(),
             'users'        => User::actif()->orderBy('name')->get(['id', 'name', 'prenoms', 'email', 'email_interne']),
             'groupes'      => Groupe::orderBy('nom')->get(['id', 'nom', 'couleur']),
             'ciblesUsers'  => $ciblesUsers,

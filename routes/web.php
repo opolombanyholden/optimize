@@ -1311,7 +1311,7 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('priorites/{priorite}',   [$pc, 'destroy'])->name('priorites.destroy');
 
         // Référentiels RH (types de contrat, postes, départements) + localisation administrative
-        $refTypes = 'types-contrat|postes|departements|types-evenement|niveaux-qualification|nationalites|groupes-rubriques|pays-loc|provinces|departements-admin|prefectures|sous-prefectures|communes|arrondissements|quartiers|cantons|regroupements-village|villages';
+        $refTypes = implode('|', \App\Http\Controllers\Admin\ReferentielRhController::types());
         $rrc = \App\Http\Controllers\Admin\ReferentielRhController::class;
         // Endpoints spécifiques (JSON, import/export) déclarés en premier
         Route::get('referentiel-rh/{type}/export', [$rrc, 'export'])

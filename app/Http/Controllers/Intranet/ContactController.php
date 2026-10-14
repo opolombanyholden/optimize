@@ -44,7 +44,7 @@ class ContactController extends Controller
             // Préremplissage possible depuis un mail (?nom=&prenoms=&email=&organisation_id=)
             'contact'       => new Contact(['langue' => 'fr'] + array_filter($request->only(['nom', 'prenoms', 'email', 'organisation_id']), fn($v) => is_string($v) && $v !== '')),
             'organisations' => ContactOrganisation::orderBy('nom')->get(['id', 'nom']),
-            'pays'          => Pays::orderBy('ordre')->orderBy('nom')->get(),
+            'pays'          => Pays::actif()->orderBy('ordre')->orderBy('nom')->get(),
             'users'         => User::actif()->orderBy('name')->get(['id', 'name', 'prenoms', 'email', 'email_interne']),
             'groupes'       => Groupe::orderBy('nom')->get(['id', 'nom', 'couleur']),
             'ciblesUsers'   => [],
@@ -107,7 +107,7 @@ class ContactController extends Controller
         return view('intranet.contacts.edit', [
             'contact'       => $contact,
             'organisations' => ContactOrganisation::orderBy('nom')->get(['id', 'nom']),
-            'pays'          => Pays::orderBy('ordre')->orderBy('nom')->get(),
+            'pays'          => Pays::actifOu($contact->pays_id)->orderBy('ordre')->orderBy('nom')->get(),
             'users'         => User::actif()->orderBy('name')->get(['id', 'name', 'prenoms', 'email', 'email_interne']),
             'groupes'       => Groupe::orderBy('nom')->get(['id', 'nom', 'couleur']),
             'ciblesUsers'   => $ciblesUsers,

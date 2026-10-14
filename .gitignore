@@ -36,3 +36,6 @@ _test-routes.php
 .claude/
 /deploy/dist/*.zip
 /deploy/dist/*.zip.sha256
+
+# Données exportées pour la prod (personnelles) — voyagent uniquement dans le zip
+/database/seeders/donnees/

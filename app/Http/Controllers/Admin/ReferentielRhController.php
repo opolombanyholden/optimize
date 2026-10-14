@@ -4,6 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Concerns\ManipuleTableurs;
 use App\Http\Controllers\Controller;
+use App\Models\Entite;
+use App\Models\Intranet\CrmEtape;
+use App\Models\Intranet\Pays;
+use App\Models\Intranet\SecteurActivite;
+use App\Models\Intranet\TemplateCategorie;
+use App\Models\Intranet\TypeEvenement;
+use App\Models\Intranet\WikiCategorie;
+use App\Models\ModeReglement;
 use App\Models\Referentiel\Departement;
 use App\Models\Referentiel\GroupeRubrique;
 use App\Models\Referentiel\LocaliteAdmin;
@@ -12,68 +20,39 @@ use App\Models\Referentiel\NiveauQualification;
 use App\Models\Referentiel\Poste;
 use App\Models\Referentiel\TypeContrat;
 use App\Models\TypeEvenementCarriere;
-use Illuminate\Database\Eloquent\Model;
+use App\Models\TypeOrganisation;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Contrôleur générique des référentiels RH (types de contrat, postes, départements…)
- * et de la localisation administrative — CRUD + import / export (CSV `;` ou XLSX).
+ * Gestionnaire générique des référentiels (listes de valeurs administrables) :
+ * CRUD + import / export (CSV `;` ou XLSX), piloté par la configuration MAP.
  *
- * Une seule classe gère toutes les entités via le segment de route "type".
+ * Chaque entrée de MAP peut préciser :
+ *  - col         : correspondance des colonnes (libelle, code, description, ordre, statut) ; null = absente
+ *  - code_format : 'upper' (CODE_EN_MAJ, défaut) | 'slug' (code-en-minuscules) | 'iso2' (2 lettres)
+ *  - code_requis : false → généré depuis le libellé s'il est laissé vide
+ *  - extras      : champs supplémentaires [champ, label, type: color|number|bool|text, min, max]
+ *  - references  : [[table, colonne], …] tables qui utilisent la valeur → suppression refusée si utilisée
+ *  - section     : regroupement affiché (fil d'Ariane, sous-titre)
  */
 class ReferentielRhController extends Controller
 {
     use ManipuleTableurs;
 
-    /** Colonnes d'export = colonnes d'import (aller-retour possible). */
-    private const COLONNES = ['code', 'libelle', 'description', 'ordre', 'statut'];
+    private const COLONNES_DEFAUT = ['libelle' => 'libelle', 'code' => 'code', 'description' => 'description', 'ordre' => 'ordre', 'statut' => 'statut'];
 
     private const MAP = [
-        'types-contrat' => [
-            'model'    => TypeContrat::class,
-            'libelle'  => 'Types de contrat',
-            'singulier'=> 'Type de contrat',
-            'icon'     => 'fa-file-contract',
-        ],
-        'postes' => [
-            'model'    => Poste::class,
-            'libelle'  => 'Postes',
-            'singulier'=> 'Poste',
-            'icon'     => 'fa-briefcase',
-        ],
-        'departements' => [
-            'model'    => Departement::class,
-            'libelle'  => 'Départements',
-            'singulier'=> 'Département',
-            'icon'     => 'fa-sitemap',
-        ],
-        'types-evenement' => [
-            'model'    => TypeEvenementCarriere::class,
-            'libelle'  => 'Types d\'évènement de carrière',
-            'singulier'=> 'Type d\'évènement',
-            'icon'     => 'fa-arrow-trend-up',
-        ],
-        'niveaux-qualification' => [
-            'model'    => NiveauQualification::class,
-            'libelle'  => 'Niveaux de qualification',
-            'singulier'=> 'Niveau de qualification',
-            'icon'     => 'fa-graduation-cap',
-        ],
-        'nationalites' => [
-            'model'    => Nationalite::class,
-            'libelle'  => 'Nationalités',
-            'singulier'=> 'Nationalité',
-            'icon'     => 'fa-flag',
-        ],
-        'groupes-rubriques' => [
-            'model'    => GroupeRubrique::class,
-            'libelle'  => 'Groupes de rubriques (Paie)',
-            'singulier'=> 'Groupe de rubriques',
-            'icon'     => 'fa-layer-group',
-        ],
+        'types-contrat' => ['model' => TypeContrat::class, 'libelle' => 'Types de contrat', 'singulier' => 'Type de contrat', 'icon' => 'fa-file-contract'],
+        'postes' => ['model' => Poste::class, 'libelle' => 'Postes', 'singulier' => 'Poste', 'icon' => 'fa-briefcase'],
+        'departements' => ['model' => Departement::class, 'libelle' => 'Départements', 'singulier' => 'Département', 'icon' => 'fa-sitemap'],
+        'types-evenement' => ['model' => TypeEvenementCarriere::class, 'libelle' => 'Types d\'évènement de carrière', 'singulier' => 'Type d\'évènement', 'icon' => 'fa-arrow-trend-up'],
+        'niveaux-qualification' => ['model' => NiveauQualification::class, 'libelle' => 'Niveaux de qualification', 'singulier' => 'Niveau de qualification', 'icon' => 'fa-graduation-cap'],
+        'nationalites' => ['model' => Nationalite::class, 'libelle' => 'Nationalités', 'singulier' => 'Nationalité', 'icon' => 'fa-flag'],
+        'groupes-rubriques' => ['model' => GroupeRubrique::class, 'libelle' => 'Groupes de rubriques (Paie)', 'singulier' => 'Groupe de rubriques', 'icon' => 'fa-layer-group'],
         // ─── Localisation administrative (1 table polymorphe, filtre par type) ───
         'pays-loc'             => ['model' => LocaliteAdmin::class, 'libelle' => 'Pays',                   'singulier' => 'Pays',                 'icon' => 'fa-earth-africa',  'type_filter' => 'pays',                 'group' => 'Localisation administrative'],
         'provinces'            => ['model' => LocaliteAdmin::class, 'libelle' => 'Provinces',              'singulier' => 'Province',             'icon' => 'fa-map',           'type_filter' => 'province',             'group' => 'Localisation administrative'],
@@ -86,57 +65,147 @@ class ReferentielRhController extends Controller
         'cantons'              => ['model' => LocaliteAdmin::class, 'libelle' => 'Cantons',                'singulier' => 'Canton',               'icon' => 'fa-tree',          'type_filter' => 'canton',               'group' => 'Localisation administrative'],
         'regroupements-village'=> ['model' => LocaliteAdmin::class, 'libelle' => 'Regroupements de villages', 'singulier' => 'Regroupement de village', 'icon' => 'fa-people-roof', 'type_filter' => 'regroupement-village', 'group' => 'Localisation administrative'],
         'villages'             => ['model' => LocaliteAdmin::class, 'libelle' => 'Villages',               'singulier' => 'Village',              'icon' => 'fa-house',         'type_filter' => 'village',              'group' => 'Localisation administrative'],
+
+        // ─── Système ───
+        'types-organisation' => [
+            'model' => TypeOrganisation::class, 'libelle' => 'Types d\'organisation', 'singulier' => 'Type d\'organisation', 'icon' => 'fa-building-columns',
+            'group' => 'Système', 'col' => ['libelle' => 'label'], 'code_requis' => false,
+            'references' => [['organisations', 'typesorganisation_id']],
+        ],
+        // ─── Intranet ───
+        'types-evenement-agenda' => [
+            'model' => TypeEvenement::class, 'libelle' => 'Types d\'événement (agenda)', 'singulier' => 'Type d\'événement', 'icon' => 'fa-calendar-day',
+            'group' => 'Intranet', 'col' => ['libelle' => 'nom'], 'code_requis' => false,
+            'extras' => [['champ' => 'couleur', 'label' => 'Couleur', 'type' => 'color']],
+            'references' => [['intranet_evenements', 'type_evenement_id']],
+        ],
+        'categories-modeles' => [
+            'model' => TemplateCategorie::class, 'libelle' => 'Catégories de modèles de documents', 'singulier' => 'Catégorie de modèle', 'icon' => 'fa-file-lines',
+            'group' => 'Intranet', 'col' => ['libelle' => 'nom', 'code' => 'slug'], 'code_format' => 'slug', 'code_requis' => false,
+            'extras' => [['champ' => 'couleur', 'label' => 'Couleur', 'type' => 'color'], ['champ' => 'icone', 'label' => 'Icône (Font Awesome)', 'type' => 'text', 'max' => 50]],
+            'references' => [['intranet_templates', 'categorie_id']],
+        ],
+        'categories-wiki' => [
+            'model' => WikiCategorie::class, 'libelle' => 'Catégories du wiki', 'singulier' => 'Catégorie du wiki', 'icon' => 'fa-book-open',
+            'group' => 'Intranet', 'col' => ['libelle' => 'nom', 'code' => 'slug'], 'code_format' => 'slug', 'code_requis' => false,
+            'extras' => [['champ' => 'couleur', 'label' => 'Couleur', 'type' => 'color'], ['champ' => 'icone', 'label' => 'Icône (Font Awesome)', 'type' => 'text', 'max' => 50]],
+            'references' => [['intranet_wiki_articles', 'categorie_id'], ['intranet_wiki_categories', 'parent_id']],
+        ],
+        // ─── CRM ───
+        'etapes-crm' => [
+            'model' => CrmEtape::class, 'libelle' => 'Étapes du pipeline CRM', 'singulier' => 'Étape', 'icon' => 'fa-fire-flame-curved',
+            'group' => 'CRM', 'col' => ['libelle' => 'nom', 'description' => null], 'code_requis' => false,
+            'extras' => [
+                ['champ' => 'couleur', 'label' => 'Couleur', 'type' => 'color'],
+                ['champ' => 'probabilite_defaut', 'label' => 'Probabilité par défaut (%)', 'type' => 'number', 'min' => 0, 'max' => 100],
+                ['champ' => 'est_gagnee', 'label' => 'Étape « gagnée »', 'type' => 'bool'],
+                ['champ' => 'est_perdue', 'label' => 'Étape « perdue »', 'type' => 'bool'],
+                ['champ' => 'est_finale', 'label' => 'Étape finale', 'type' => 'bool'],
+            ],
+            'references' => [['intranet_opportunites', 'etape_id']],
+        ],
+        'secteurs-activite' => [
+            'model' => SecteurActivite::class, 'libelle' => 'Secteurs d\'activité', 'singulier' => 'Secteur d\'activité', 'icon' => 'fa-industry',
+            'group' => 'CRM', 'col' => ['libelle' => 'nom', 'description' => null], 'code_requis' => false,
+            'extras' => [['champ' => 'couleur', 'label' => 'Couleur', 'type' => 'color'], ['champ' => 'icone', 'label' => 'Icône (Font Awesome)', 'type' => 'text', 'max' => 50]],
+            'references' => [['intranet_contact_organisations', 'secteur_id']],
+        ],
+        'pays-crm' => [
+            'model' => Pays::class, 'libelle' => 'Pays (contacts et organisations)', 'singulier' => 'Pays', 'icon' => 'fa-globe',
+            'group' => 'CRM', 'col' => ['libelle' => 'nom', 'code' => 'code_iso2', 'description' => null], 'code_format' => 'iso2',
+            'extras' => [
+                ['champ' => 'code_iso3', 'label' => 'Code ISO 3', 'type' => 'text', 'max' => 3],
+                ['champ' => 'indicatif_telephone', 'label' => 'Indicatif', 'type' => 'text', 'max' => 10],
+                ['champ' => 'continent', 'label' => 'Continent', 'type' => 'text', 'max' => 50],
+                ['champ' => 'drapeau_emoji', 'label' => 'Drapeau (emoji)', 'type' => 'text', 'max' => 16],
+            ],
+            'references' => [['intranet_contacts', 'pays_id'], ['intranet_contact_organisations', 'pays_id']],
+        ],
+        // ─── Finance ───
+        'modes-reglement' => [
+            'model' => ModeReglement::class, 'libelle' => 'Modes de règlement', 'singulier' => 'Mode de règlement', 'icon' => 'fa-money-check-dollar',
+            'group' => 'Finance', 'code_requis' => false,
+            'references' => [['transactions_v2', 'mode_reglement_id']],
+        ],
+        'entites' => [
+            'model' => Entite::class, 'libelle' => 'Entités (finance / patrimoine)', 'singulier' => 'Entité', 'icon' => 'fa-building',
+            'group' => 'Finance', 'code_requis' => false,
+            'references' => [['exercices', 'entite_id'], ['grand_livres', 'id_entite'], ['immobilisations', 'entite_id'], ['transactions_v2', 'entite_id'], ['comptes', 'entite_id']],
+        ],
     ];
+
+    /** Types valides (contrainte de route). */
+    public static function types(): array
+    {
+        return array_keys(self::MAP);
+    }
+
+    /** Référentiels par groupe (menus) : groupe → [type → libellé]. */
+    public static function parGroupe(): array
+    {
+        $res = [];
+        foreach (self::MAP as $t => $m) $res[$m['group'] ?? 'Référentiels RH'][$t] = $m['libelle'];
+        return $res;
+    }
+
+    public static function groupeDe(string $type): ?string
+    {
+        return isset(self::MAP[$type]) ? (self::MAP[$type]['group'] ?? 'Référentiels RH') : null;
+    }
 
     private function meta(string $type): array
     {
         abort_unless(isset(self::MAP[$type]), 404);
-        return self::MAP[$type] + ['type' => $type];
+        $m = self::MAP[$type] + ['type' => $type, 'code_format' => 'upper', 'code_requis' => true, 'extras' => [], 'references' => []];
+        $m['col'] = array_merge(self::COLONNES_DEFAUT, $m['col'] ?? []);
+        $m['soft'] = in_array(SoftDeletes::class, class_uses_recursive($m['model']), true);
+        return $m;
     }
 
-    /**
-     * Applique le filtre type sur le query si la MAP le spécifie (table polymorphe).
-     */
     private function applyTypeFilter($query, array $meta)
     {
-        if (!empty($meta['type_filter'])) {
-            $query->where('type', $meta['type_filter']);
-        }
+        if (!empty($meta['type_filter'])) $query->where('type', $meta['type_filter']);
         return $query;
     }
 
-    /** Pour les tables polymorphes, l'unicité du code est scopée par type. */
-    private function uniqueCodeRule(array $meta, ?int $excludeId = null): string
+    private function formaterCode(array $meta, ?string $code, ?string $libelle): string
     {
-        $table = (new $meta['model'])->getTable();
-        $rule = "unique:{$table},code";
-        if ($excludeId) $rule .= ",{$excludeId}";
-        if (!empty($meta['type_filter'])) {
-            // ignore id col par défaut, puis where type=...
-            $rule .= ($excludeId ? '' : ',NULL') . ',id,type,' . $meta['type_filter'];
-        }
-        return $rule;
+        $source = trim((string) $code) !== '' ? $code : ($meta['code_requis'] ? '' : (string) $libelle);
+        return match ($meta['code_format']) {
+            'slug' => Str::slug($source),
+            'iso2' => strtoupper(substr(preg_replace('/[^A-Za-z]/', '', $source), 0, 2)),
+            default => mb_substr(strtoupper(Str::slug($source, '_')), 0, 50),
+        };
     }
 
-    /** Requête filtrée commune à la liste et à l'export (q / statut). */
+    /** Code libre ? (unicité scopée par type pour les tables polymorphes, hors élément courant) */
+    private function codeDisponible(array $meta, string $code, ?int $excludeId = null): bool
+    {
+        $q = $meta['soft'] ? $meta['model']::withTrashed() : $meta['model']::query();
+        return !$this->applyTypeFilter($q, $meta)
+            ->where($meta['col']['code'], $code)
+            ->when($excludeId, fn($w) => $w->whereKeyNot($excludeId))
+            ->exists();
+    }
+
     private function buildQuery(Request $request, array $meta)
     {
+        $c = $meta['col'];
         return $this->applyTypeFilter($meta['model']::query(), $meta)
-            ->when($request->q, fn($q, $s) => $q->where(fn($w) => $w->where('libelle', 'ilike', "%$s%")->orWhere('code', 'ilike', "%$s%")))
-            ->when($request->statut !== null && $request->statut !== '', fn($q) => $q->where('statut', (int) $request->statut))
-            ->orderBy('ordre')
-            ->orderBy('libelle');
+            ->when($request->q, fn($q, $s) => $q->where(fn($w) => $w->where($c['libelle'], 'ilike', "%$s%")->when($c['code'], fn($x) => $x->orWhere($c['code'], 'ilike', "%$s%"))))
+            ->when($c['statut'] && $request->statut !== null && $request->statut !== '', fn($q) => $q->where($c['statut'], (int) $request->statut))
+            ->when($c['ordre'], fn($q) => $q->orderBy($c['ordre']))
+            ->orderBy($c['libelle']);
     }
 
     public function index(Request $request, string $type)
     {
         $meta  = $this->meta($type);
-        $items = $this->buildQuery($request, $meta)
-            ->paginate(30)
-            ->withQueryString();
+        $items = $this->buildQuery($request, $meta)->paginate(30)->withQueryString();
 
+        $col = $meta['col']['statut'];
         $parStatut = $this->applyTypeFilter($meta['model']::query(), $meta)
-            ->selectRaw('statut, count(*) as n')->groupBy('statut')->pluck('n', 'statut');
+            ->selectRaw("$col as s, count(*) as n")->groupBy($col)->pluck('n', 's');
         $stats = [
             'total'    => (int) $parStatut->sum(),
             'actifs'   => (int) ($parStatut[1] ?? 0),
@@ -144,95 +213,187 @@ class ReferentielRhController extends Controller
         ];
 
         return view('admin.referentiel-rh.index', [
-            'items'   => $items,
-            'meta'    => $meta,
-            'stats'   => $stats,
+            'items'  => $items,
+            'meta'   => $meta,
+            'stats'  => $stats,
+            'lignes' => $items->getCollection()->map(fn($it) => $this->versLigne($meta, $it)),
         ]);
+    }
+
+    /** Représentation normalisée d'une valeur (vue, JSON de la modale, export). */
+    private function versLigne(array $meta, $it): array
+    {
+        $c = $meta['col'];
+        $extras = [];
+        foreach ($meta['extras'] as $e) $extras[$e['champ']] = $it->{$e['champ']};
+        return [
+            'id'          => $it->getKey(),
+            'code'        => $c['code'] ? $it->{$c['code']} : null,
+            'libelle'     => $it->{$c['libelle']},
+            'description' => $c['description'] ? $it->{$c['description']} : null,
+            'ordre'       => $c['ordre'] ? (int) $it->{$c['ordre']} : null,
+            'statut'      => $c['statut'] ? (int) ($it->{$c['statut']} ?? 1) : 1,
+            'extras'      => $extras,
+        ];
+    }
+
+    /** Règles de validation du formulaire (noms de champs normalisés). */
+    private function regles(array $meta): array
+    {
+        $r = [
+            'code'        => [$meta['code_requis'] ? 'required' : 'nullable', 'string', 'max:50'],
+            'libelle'     => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'ordre'       => ['nullable', 'integer', 'min:0', 'max:100000'],
+            'statut'      => ['nullable', 'integer', 'in:0,1'],
+        ];
+        foreach ($meta['extras'] as $e) {
+            $r['extras.'.$e['champ']] = match ($e['type']) {
+                'color'  => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+                'number' => ['nullable', 'integer', 'min:'.($e['min'] ?? 0), 'max:'.($e['max'] ?? 1000000)],
+                'bool'   => ['nullable', 'boolean'],
+                default  => ['nullable', 'string', 'max:'.($e['max'] ?? 255)],
+            };
+        }
+        return $r;
+    }
+
+    /** Valeurs normalisées → attributs du modèle (colonnes réelles). */
+    private function versAttributs(array $meta, array $v, bool $creation): array
+    {
+        $c = $meta['col'];
+        $a = [$c['libelle'] => $v['libelle']];
+        if ($c['code'])        $a[$c['code']] = $v['code'];
+        if ($c['description']) $a[$c['description']] = $v['description'] ?? null;
+        if ($c['ordre'])       $a[$c['ordre']] = (int) ($v['ordre'] ?? 0);
+        if ($c['statut'] && (isset($v['statut']) || $creation)) $a[$c['statut']] = (int) ($v['statut'] ?? 1);
+        foreach ($meta['extras'] as $e) {
+            if (!array_key_exists($e['champ'], $v['extras'] ?? []) && !$creation) continue;
+            $val = $v['extras'][$e['champ']] ?? null;
+            // Couleur ou nombre laissé vide : on garde la valeur par défaut / actuelle (colonnes souvent NOT NULL)
+            if (in_array($e['type'], ['color', 'number'], true) && ($val === null || $val === '')) continue;
+            $a[$e['champ']] = match ($e['type']) {
+                'bool'   => (bool) $val,
+                'number' => $val === null || $val === '' ? null : (int) $val,
+                default  => $val === '' ? null : $val,
+            };
+        }
+        if (!empty($meta['type_filter']) && $creation) $a['type'] = $meta['type_filter'];
+        return $a;
     }
 
     public function store(Request $request, string $type)
     {
         $meta = $this->meta($type);
-
-        $data = $request->validate([
-            'code'        => ['required', 'string', 'max:50', $this->uniqueCodeRule($meta)],
-            'libelle'     => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
-            'ordre'       => ['nullable', 'integer', 'min:0'],
-            'statut'      => ['nullable', 'integer', 'in:0,1'],
-        ]);
-        $data['code'] = strtoupper(Str::slug($data['code'], '_'));
-        $data['statut'] = $data['statut'] ?? 1;
-        $data['ordre'] = $data['ordre'] ?? 0;
-        if (!empty($meta['type_filter'])) {
-            $data['type'] = $meta['type_filter'];
+        $v = $request->validate($this->regles($meta));
+        if ($meta['col']['code']) {
+            $v['code'] = $this->formaterCode($meta, $v['code'] ?? null, $v['libelle']);
+            if ($v['code'] === '' || !$this->codeDisponible($meta, $v['code'])) {
+                return back()->withInput()->withErrors(['code' => $v['code'] === '' ? 'Le code est invalide.' : "Le code « {$v['code']} » est déjà utilisé."]);
+            }
         }
+        $meta['model']::create($this->versAttributs($meta, $v, true));
 
-        $meta['model']::create($data);
-
-        return redirect()->route('admin.referentiel-rh.index', $type)->with('success', $meta['singulier'] . ' ajouté(e).');
+        return redirect()->route('admin.referentiel-rh.index', $type)->with('success', $meta['singulier'].' ajouté(e).');
     }
 
     public function update(Request $request, string $type, int $id)
     {
         $meta = $this->meta($type);
-        /** @var Model $item */
         $item = $meta['model']::findOrFail($id);
+        $v = $request->validate($this->regles($meta));
+        if ($meta['col']['code']) {
+            $v['code'] = $this->formaterCode($meta, $v['code'] ?? null, $v['libelle']);
+            if ($v['code'] === '' || !$this->codeDisponible($meta, $v['code'], $id)) {
+                return back()->withInput()->withErrors(['code' => $v['code'] === '' ? 'Le code est invalide.' : "Le code « {$v['code']} » est déjà utilisé."]);
+            }
+        }
+        $item->update($this->versAttributs($meta, $v, false));
 
-        $data = $request->validate([
-            'code'        => ['required', 'string', 'max:50', $this->uniqueCodeRule($meta, $id)],
-            'libelle'     => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
-            'ordre'       => ['nullable', 'integer', 'min:0'],
-            'statut'      => ['nullable', 'integer', 'in:0,1'],
-        ]);
-        $data['code'] = strtoupper(Str::slug($data['code'], '_'));
+        return redirect()->route('admin.referentiel-rh.index', $type)->with('success', $meta['singulier'].' mis(e) à jour.');
+    }
 
-        $item->update($data);
-
-        return redirect()->route('admin.referentiel-rh.index', $type)->with('success', $meta['singulier'] . ' mis(e) à jour.');
+    /** Nombre d'enregistrements qui utilisent la valeur (suppression refusée si > 0). */
+    private function utilisations(array $meta, int $id): int
+    {
+        $n = 0;
+        foreach ($meta['references'] as [$table, $colonne]) {
+            try {
+                $q = DB::table($table)->where($colonne, $id);
+                if (\Illuminate\Support\Facades\Schema::hasColumn($table, 'deleted_at')) $q->whereNull('deleted_at');
+                $n += $q->count();
+            } catch (\Throwable) {
+            }
+        }
+        return $n;
     }
 
     public function destroy(string $type, int $id)
     {
         $meta = $this->meta($type);
         $item = $meta['model']::findOrFail($id);
+
+        if ($n = $this->utilisations($meta, $id)) {
+            return redirect()->route('admin.referentiel-rh.index', $type)
+                ->with('error', "« {$item->{$meta['col']['libelle']}} » est utilisé par {$n} enregistrement(s) : suppression impossible. Passez-le en « Inactif » pour qu'il ne soit plus proposé.");
+        }
         $item->delete();
 
-        return redirect()->route('admin.referentiel-rh.index', $type)->with('success', $meta['singulier'] . ' supprimé(e).');
+        return redirect()->route('admin.referentiel-rh.index', $type)->with('success', $meta['singulier'].' supprimé(e).');
     }
 
     // ═══════════════════════════════════════════════════════════════
-    // EXPORT / IMPORT
+    // EXPORT / IMPORT — colonnes : code, libelle, description, ordre, statut + champs supplémentaires
     // ═══════════════════════════════════════════════════════════════
+    private function colonnesFichier(array $meta): array
+    {
+        $cols = ['code', 'libelle'];
+        if ($meta['col']['description']) $cols[] = 'description';
+        if ($meta['col']['ordre'])       $cols[] = 'ordre';
+        if ($meta['col']['statut'])      $cols[] = 'statut';
+        foreach ($meta['extras'] as $e) $cols[] = $e['champ'];
+        return $cols;
+    }
+
     public function export(Request $request, string $type): StreamedResponse
     {
         $meta = $this->meta($type);
         $q = $this->buildQuery($request, $meta);
+        $cols = $this->colonnesFichier($meta);
 
         return $this->telechargerTableur(
             strtolower((string) $request->query('format', 'csv')),
-            Str::slug($meta['libelle']), $meta['libelle'], self::COLONNES,
-            fn(\Closure $ecrire) => $q->chunk(500, fn($items) => $items->each(fn($it) => $ecrire([
-                $it->code,
-                $it->libelle,
-                $it->description,
-                $it->ordre,
-                $it->statut == 1 ? 'actif' : 'inactif',
-            ]))),
+            Str::slug($meta['libelle']), $meta['libelle'], $cols,
+            fn(\Closure $ecrire) => $q->chunk(500, fn($items) => $items->each(function ($it) use ($meta, $cols, $ecrire) {
+                $l = $this->versLigne($meta, $it);
+                $ecrire(array_map(fn($c) => match ($c) {
+                    'statut' => $l['statut'] == 1 ? 'actif' : 'inactif',
+                    'code', 'libelle', 'description', 'ordre' => $l[$c],
+                    default => is_bool($l['extras'][$c] ?? null) ? ($l['extras'][$c] ? 'oui' : 'non') : ($l['extras'][$c] ?? ''),
+                }, $cols));
+            })),
         );
     }
 
     public function importTemplate(string $type): StreamedResponse
     {
         $meta = $this->meta($type);
+        $cols = $this->colonnesFichier($meta);
+        $exemple = fn(int $n) => array_map(fn($c) => match ($c) {
+            'code' => $meta['code_format'] === 'iso2' ? ['GA', 'CM'][$n - 1] : ($meta['code_format'] === 'slug' ? "exemple-{$n}" : "EXEMPLE_{$n}"),
+            'libelle' => $meta['singulier']." exemple {$n}",
+            'description' => $n === 1 ? 'Description facultative' : '',
+            'ordre' => (string) $n,
+            'statut' => $n === 1 ? 'actif' : 'inactif',
+            default => '',
+        }, $cols);
 
-        return response()->streamDownload(function () use ($meta) {
+        return response()->streamDownload(function () use ($cols, $exemple) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, self::COLONNES, ';');
-            fputcsv($out, self::safeCsvRow(['EXEMPLE_1', $meta['singulier'].' exemple 1', 'Description facultative', '1', 'actif']), ';');
-            fputcsv($out, self::safeCsvRow(['EXEMPLE_2', $meta['singulier'].' exemple 2', '', '2', 'inactif']), ';');
+            fputcsv($out, $cols, ';');
+            fputcsv($out, self::safeCsvRow($exemple(1)), ';');
+            fputcsv($out, self::safeCsvRow($exemple(2)), ';');
             fclose($out);
         }, Str::slug($meta['libelle']).'-modele.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
@@ -241,32 +402,31 @@ class ReferentielRhController extends Controller
     {
         $meta = $this->meta($type);
         $request->validate([
-            'fichier'        => ['required', 'file', 'mimes:csv,txt,xlsx', 'max:5120'], // 5 Mo max
+            'fichier'        => ['required', 'file', 'mimes:csv,txt,xlsx', 'max:5120'],
             'mettre_a_jour'  => ['nullable', 'boolean'],
             'ignore_erreurs' => ['nullable', 'boolean'],
         ]);
 
         $rows = $this->lireTableur($request->file('fichier'));
-        if ($rows === null) {
-            return back()->with('error', 'Impossible de lire le fichier ou fichier vide.');
-        }
+        if ($rows === null) return back()->with('error', 'Impossible de lire le fichier ou fichier vide.');
 
         $header = array_map(fn($h) => strtolower(trim((string) $h)), array_shift($rows));
-        $missing = array_diff(['code', 'libelle'], $header);
-        if (!empty($missing)) {
+        $obligatoires = $meta['code_requis'] ? ['code', 'libelle'] : ['libelle'];
+        if ($missing = array_diff($obligatoires, $header)) {
             return back()->with('error', 'Colonnes obligatoires manquantes : '.implode(', ', $missing));
         }
 
         $majExistants = (bool) $request->input('mettre_a_jour');
         $ignore       = (bool) $request->input('ignore_erreurs');
+        $colCode      = $meta['col']['code'];
 
-        // Existants par code, y compris supprimés (l'unicité DB les inclut)
-        $existants = $this->applyTypeFilter($meta['model']::withTrashed(), $meta)->get()->keyBy('code');
+        $base = $meta['soft'] ? $meta['model']::withTrashed() : $meta['model']::query();
+        $existants = $colCode ? $this->applyTypeFilter($base, $meta)->get()->keyBy($colCode) : collect();
 
         $operations = [];
         $erreurs    = [];
         $vus        = [];
-        $lineNum    = 1; // en-tête = ligne 1
+        $lineNum    = 1;
 
         foreach ($rows as $row) {
             $lineNum++;
@@ -274,50 +434,61 @@ class ReferentielRhController extends Controller
             $val = fn(string $k) => ($data[$k] ?? '') !== '' ? $data[$k] : null;
 
             $errs = [];
-            $code = strtoupper(Str::slug((string) $val('code'), '_'));
-            $existant = $existants[$code] ?? null;
+            $code = $colCode ? $this->formaterCode($meta, $val('code'), $val('libelle')) : null;
+            $existant = $code !== null ? ($existants[$code] ?? null) : null;
 
-            if ($code === '') $errs[] = 'code vide';
-            elseif (mb_strlen($code) > 50) $errs[] = 'code trop long (max 50)';
-            elseif (isset($vus[$code])) $errs[] = "code {$code} en double dans le fichier (ligne {$vus[$code]})";
-            elseif ($existant && !$majExistants) $errs[] = "code {$code} déjà existant (cochez « Mettre à jour les existants »)";
-            if ($code !== '') $vus[$code] = $lineNum;
-
+            if ($colCode) {
+                if ($code === '') $errs[] = 'code vide ou invalide';
+                elseif (isset($vus[$code])) $errs[] = "code {$code} en double dans le fichier (ligne {$vus[$code]})";
+                elseif ($existant && !$majExistants) $errs[] = "code {$code} déjà existant (cochez « Mettre à jour les existants »)";
+                if ($code !== '') $vus[$code] = $lineNum;
+            }
             if (!$val('libelle')) $errs[] = 'libellé vide';
             elseif (mb_strlen($val('libelle')) > 255) $errs[] = 'libellé trop long (max 255)';
 
             $ordre = $val('ordre');
             if ($ordre !== null && !ctype_digit($ordre)) $errs[] = 'ordre doit être un entier positif';
-
             $statut = null;
-            if ($val('statut') !== null && ($statut = self::parseStatut($val('statut'))) === null) {
-                $errs[] = 'statut invalide (actif / inactif)';
+            if ($val('statut') !== null && ($statut = self::parseStatut($val('statut'))) === null) $errs[] = 'statut invalide (actif / inactif)';
+
+            $extras = [];
+            foreach ($meta['extras'] as $e) {
+                $x = $val($e['champ']);
+                if ($x === null) continue;
+                if ($e['type'] === 'bool') {
+                    $b = self::parseStatut($x); // oui/non, 1/0
+                    if ($b === null) { $errs[] = "{$e['champ']} : oui ou non attendu"; continue; }
+                    $extras[$e['champ']] = (bool) $b;
+                } elseif ($e['type'] === 'number') {
+                    if (!preg_match('/^-?\d+$/', $x) || $x < ($e['min'] ?? PHP_INT_MIN) || $x > ($e['max'] ?? PHP_INT_MAX)) { $errs[] = "{$e['champ']} : nombre invalide"; continue; }
+                    $extras[$e['champ']] = (int) $x;
+                } elseif ($e['type'] === 'color') {
+                    if (!preg_match('/^#[0-9A-Fa-f]{6}$/', $x)) { $errs[] = "{$e['champ']} : couleur #RRGGBB attendue"; continue; }
+                    $extras[$e['champ']] = $x;
+                } else {
+                    $extras[$e['champ']] = mb_substr($x, 0, $e['max'] ?? 255);
+                }
             }
 
-            if (!empty($errs)) {
-                $erreurs[] = ['ligne' => $lineNum, 'motifs' => $errs];
-                continue;
-            }
+            if ($errs) { $erreurs[] = ['ligne' => $lineNum, 'motifs' => $errs]; continue; }
 
-            $operations[] = [
-                'item'  => $existant,
-                'attrs' => array_filter([
-                    'code'        => $code,
-                    'libelle'     => $val('libelle'),
-                    'description' => $val('description'),
-                    'ordre'       => $ordre !== null ? (int) $ordre : null,
-                    'statut'      => $statut,
-                ], fn($v) => $v !== null),
-            ];
+            $v = ['code' => $code, 'libelle' => $val('libelle'), 'description' => $val('description'), 'extras' => $extras];
+            if ($ordre !== null) $v['ordre'] = (int) $ordre;
+            if ($statut !== null) $v['statut'] = $statut;
+            $attrs = $this->versAttributs($meta, $v, !$existant);
+            // Mise à jour : les cellules vides ne remplacent pas les valeurs existantes
+            if ($existant) {
+                if ($val('description') === null && $meta['col']['description']) unset($attrs[$meta['col']['description']]);
+                if ($ordre === null && $meta['col']['ordre']) unset($attrs[$meta['col']['ordre']]);
+            }
+            $operations[] = ['item' => $existant, 'attrs' => $attrs];
         }
 
-        if (!empty($erreurs) && !$ignore) {
-            return back()
-                ->with('error', count($erreurs).' ligne(s) en erreur — corrigez le fichier ou cochez « Ignorer les lignes en erreur ».')
+        if ($erreurs && !$ignore) {
+            return back()->with('error', count($erreurs).' ligne(s) en erreur — corrigez le fichier ou cochez « Ignorer les lignes en erreur ».')
                 ->with('import_erreurs', array_slice($erreurs, 0, 30));
         }
-
-        if (empty($operations)) {
+        if (!$operations) {
             return back()->with('error', 'Aucune ligne valide à importer.')->with('import_erreurs', array_slice($erreurs, 0, 30));
         }
 
@@ -325,18 +496,11 @@ class ReferentielRhController extends Controller
         DB::transaction(function () use ($operations, $meta, &$compteurs) {
             foreach ($operations as $op) {
                 if ($item = $op['item']) {
-                    if ($item->trashed()) {
-                        $item->restore();
-                        $compteurs['restaures']++;
-                    }
+                    if ($meta['soft'] && $item->trashed()) { $item->restore(); $compteurs['restaures']++; }
                     $item->update($op['attrs']);
                     $compteurs['majs']++;
                 } else {
-                    $meta['model']::create($op['attrs'] + array_filter([
-                        'ordre'  => 0,
-                        'statut' => 1,
-                        'type'   => $meta['type_filter'] ?? null,
-                    ], fn($v) => $v !== null));
+                    $meta['model']::create($op['attrs']);
                     $compteurs['crees']++;
                 }
             }
@@ -347,25 +511,21 @@ class ReferentielRhController extends Controller
         $msg .= '.';
         if ($erreurs) $msg .= ' '.count($erreurs).' ligne(s) ignorée(s).';
 
-        return redirect()->route('admin.referentiel-rh.index', $type)
-            ->with('success', $msg)
-            ->with('import_erreurs', array_slice($erreurs, 0, 30));
+        return redirect()->route('admin.referentiel-rh.index', $type)->with('success', $msg)->with('import_erreurs', array_slice($erreurs, 0, 30));
     }
 
-    /**
-     * Endpoint JSON pour autocomplete Tom Select (RH employee form).
-     * URL : /api/referentiel/{type}/options?q=...
-     */
+    /** Endpoint JSON pour autocomplétion (Tom Select). */
     public function options(Request $request, string $type)
     {
         $meta = $this->meta($type);
-        $model = $meta['model'];
-        $items = $this->applyTypeFilter($model::actif(), $meta)
-            ->when($request->q, fn($q, $s) => $q->where('libelle', 'ilike', "%$s%"))
-            ->orderBy('libelle')
+        $c = $meta['col'];
+        $items = $this->applyTypeFilter($meta['model']::query(), $meta)
+            ->when($c['statut'], fn($q) => $q->where($c['statut'], 1))
+            ->when($request->q, fn($q, $s) => $q->where($c['libelle'], 'ilike', "%$s%"))
+            ->orderBy($c['libelle'])
             ->limit(50)
-            ->get(['id', 'code', 'libelle']);
+            ->get();
 
-        return response()->json($items);
+        return response()->json($items->map(fn($it) => ['id' => $it->getKey(), 'code' => $c['code'] ? $it->{$c['code']} : null, 'libelle' => $it->{$c['libelle']}]));
     }
 }

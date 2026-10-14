@@ -146,8 +146,14 @@ document.getElementById('btnDownloadIdentifiants').addEventListener('click', fun
             <div class="col-md-6"><label class="form-label">Prénoms</label><input type="text" name="prenoms" class="form-control" maxlength="100"></div>
             <div class="col-md-6"><label class="form-label">Nom <span class="text-danger">*</span></label><input type="text" name="name" class="form-control" required maxlength="100"></div>
             <div class="col-md-6"><label class="form-label">Email <span class="text-danger">*</span></label><input type="email" name="email" class="form-control" required maxlength="150"></div>
+            <div class="col-md-6"><label class="form-label">Email secondaire <span class="text-muted small">(facultatif)</span></label><input type="email" name="email_secondaire" class="form-control" maxlength="150" value="{{ old('email_secondaire') }}"></div>
             <div class="col-md-6"><label class="form-label">Matricule</label><input type="text" name="matricule" class="form-control" maxlength="50"></div>
-            <div class="col-md-6"><label class="form-label">Poste</label><input type="text" name="poste" class="form-control" maxlength="150"></div>
+            <div class="col-md-6"><label class="form-label">Poste</label>
+                <select name="poste" class="form-select js-poste" data-placeholder="Choisir un poste…">
+                    <option value=""></option>
+                    @foreach($postes as $p)<option value="{{ $p }}" @selected(old('poste') === $p)>{{ $p }}</option>@endforeach
+                </select>
+            </div>
             <div class="col-md-6"><label class="form-label">Contact</label><input type="text" name="contact" class="form-control" maxlength="30"></div>
             <div class="col-12"><label class="form-label">Mot de passe <span class="text-muted small">(vide = généré automatiquement)</span></label><input type="text" name="password" class="form-control" minlength="8" placeholder="Laisser vide pour génération auto"></div>
             <div class="col-12"><label class="form-label">Rôles</label>
@@ -166,7 +172,7 @@ document.getElementById('btnDownloadIdentifiants').addEventListener('click', fun
         <div class="alert alert-info" style="font-size:.82rem;">
             <div class="d-flex justify-content-between align-items-start gap-2">
                 <div>
-                    Colonnes reconnues : <code>nom</code>*, <code>email</code>*, <code>prenoms</code>, <code>matricule</code>, <code>poste</code>, <code>contact</code>,
+                    Colonnes reconnues : <code>nom</code>*, <code>email</code>*, <code>prenoms</code>, <code>email_secondaire</code>, <code>matricule</code>, <code>poste</code> (intitulé du référentiel Postes), <code>contact</code>,
                     <code>roles</code> (séparés par virgule), <code>statut</code> (actif / inactif), <code>mot_de_passe</code> (vide = généré).
                     <div class="mt-1">Un fichier exporté depuis cette page peut être réimporté tel quel. Les cellules vides ne modifient pas les valeurs existantes.</div>
                 </div>
@@ -194,8 +200,15 @@ document.getElementById('btnDownloadIdentifiants').addEventListener('click', fun
                 <div class="col-md-6"><label class="form-label">Prénoms</label><input type="text" name="prenoms" class="form-control" value="{{ $u->prenoms }}"></div>
                 <div class="col-md-6"><label class="form-label">Nom *</label><input type="text" name="name" class="form-control" value="{{ $u->name }}" required></div>
                 <div class="col-md-6"><label class="form-label">Email *</label><input type="email" name="email" class="form-control" value="{{ $u->email }}" required></div>
+                <div class="col-md-6"><label class="form-label">Email secondaire <span class="text-muted small">(facultatif)</span></label><input type="email" name="email_secondaire" class="form-control" maxlength="150" value="{{ $u->email_secondaire }}"></div>
                 <div class="col-md-6"><label class="form-label">Matricule</label><input type="text" name="matricule" class="form-control" value="{{ $u->matricule }}"></div>
-                <div class="col-md-6"><label class="form-label">Poste</label><input type="text" name="poste" class="form-control" value="{{ $u->poste }}"></div>
+                <div class="col-md-6"><label class="form-label">Poste</label>
+                    <select name="poste" class="form-select js-poste" data-placeholder="Choisir un poste…">
+                        <option value=""></option>
+                        @if($u->poste && !$postes->contains($u->poste))<option value="{{ $u->poste }}" selected>{{ $u->poste }} (hors référentiel)</option>@endif
+                        @foreach($postes as $p)<option value="{{ $p }}" @selected($u->poste === $p)>{{ $p }}</option>@endforeach
+                    </select>
+                </div>
                 <div class="col-md-6"><label class="form-label">Contact</label><input type="text" name="contact" class="form-control" value="{{ $u->contact }}"></div>
                 <div class="col-12"><label class="form-label">Rôles</label>
                     <div class="d-flex flex-wrap gap-3">@foreach($roles as $r)@php $checked = $u->roles->contains('name', $r->name); @endphp<div class="form-check"><input class="form-check-input" type="checkbox" name="roles[]" value="{{ $r->name }}" id="editRole-{{ $u->id }}-{{ $r->id }}" @checked($checked)><label class="form-check-label" for="editRole-{{ $u->id }}-{{ $r->id }}">{{ $r->name }}</label></div>@endforeach</div>
@@ -216,3 +229,21 @@ document.getElementById('btnDownloadIdentifiants').addEventListener('click', fun
     </form></div></div>
 @endforeach
 @endsection
+
+@push('styles')
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
+<style>.ts-dropdown { z-index: 10060; }</style>
+@endpush
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+<script>
+// Liste « Poste » avec recherche, initialisée à l'ouverture de la modale (dimensions correctes)
+document.addEventListener('shown.bs.modal', function (e) {
+    e.target.querySelectorAll('select.js-poste').forEach(function (el) {
+        if (el.tomselect || typeof TomSelect === 'undefined') return;
+        new TomSelect(el, { dropdownParent: 'body', allowEmptyOption: true, maxOptions: null, placeholder: el.dataset.placeholder });
+    });
+});
+</script>
+@endpush
