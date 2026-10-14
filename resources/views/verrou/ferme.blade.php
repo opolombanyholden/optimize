@@ -1,5 +1,5 @@
 {{-- Anciennes adresses verrouillées : « Accès refusé. » uniquement.
-     Le formulaire du code n'apparaît que sur /acces-verrouille (motif « formulaire »). --}}
+     Le formulaire du code n'apparaît que sur /code (motif « formulaire »). --}}
 <!DOCTYPE html>
 <html lang="fr">
 <head>

@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Bloque l'application sur les anciennes adresses (config/verrou.php) :
- * page « Accès refusé. » tant que le code d'accès n'a pas été saisi (sur /acces-verrouille),
+ * page « Accès refusé. » tant que le code d'accès n'a pas été saisi (sur /code),
  * puis accès réservé aux rôles autorisés. Sans effet sur l'adresse principale.
  */
 class VerrouAncienneAdresse
@@ -20,7 +20,7 @@ class VerrouAncienneAdresse
     {
         if (!self::estVerrouille($request)) return $next($request);
 
-        // Saisie du code (adresse discrète /acces-verrouille) et déconnexion toujours possibles
+        // Saisie du code (adresse discrète /code) et déconnexion toujours possibles
         if ($request->routeIs('verrou.formulaire', 'verrou.deverrouiller', 'logout')) return $next($request);
 
         if (!self::codeValide($request->cookie(self::COOKIE))) {

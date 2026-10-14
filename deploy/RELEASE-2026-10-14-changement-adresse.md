@@ -100,4 +100,4 @@ Le verrou redevient inactif et `APP_URL` revient à `https://anpiconnect.ga`. Le
 
 ## Mise à jour : page réduite à « Accès refusé. »
 `https://anpiconnect.ga` n'affiche plus que **« Accès refusé. »**, sans lien ni formulaire (l'API répond de même en 403).
-Le champ du code d'accès se trouve uniquement à l'adresse discrète **`https://anpiconnect.ga/acces-verrouille`**. Une fois le code saisi, la suite ne change pas : seuls les comptes admin et super-admin entrent.
+Le champ du code d'accès se trouve uniquement à l'adresse discrète **`https://anpiconnect.ga/code`**. Une fois le code saisi, la suite ne change pas : seuls les comptes admin et super-admin entrent.
