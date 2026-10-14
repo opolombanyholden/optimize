@@ -18,6 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
             'password.current' => \App\Http\Middleware\EnsurePasswordIsCurrent::class,
         ]);
+        // Anciennes adresses verrouillées (config/verrou.php) — avant tout le reste
+        $middleware->appendToGroup('web', \App\Http\Middleware\VerrouAncienneAdresse::class);
+        $middleware->append(\App\Http\Middleware\VerrouAncienneAdresseApi::class);
         // Force le changement de mot de passe sur toutes les requêtes web authentifiées
         $middleware->appendToGroup('web', \App\Http\Middleware\EnsurePasswordIsCurrent::class);
         // Présence en ligne pour la messagerie instantanée

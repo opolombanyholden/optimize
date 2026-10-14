@@ -72,6 +72,9 @@ Route::post('/p/g/{token}', [PointageGeneriqueController::class, 'check'])->name
 Route::get('/login', [App\Http\Controllers\Auth\LoginController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [App\Http\Controllers\Auth\LoginController::class, 'login']);
 Route::post('/logout', [App\Http\Controllers\Auth\LoginController::class, 'logout'])->name('logout');
+// Code d'accès des anciennes adresses verrouillées (voir VerrouAncienneAdresse)
+Route::post('/acces-verrouille', [App\Http\Controllers\VerrouController::class, 'deverrouiller'])
+    ->middleware('throttle:5,1')->name('verrou.deverrouiller');
 
 // Changement de mot de passe forcé (post-reset admin) — accessible avant que le middleware ne bloque
 Route::middleware(['auth'])->group(function () {
