@@ -70,11 +70,11 @@ class UserController extends Controller
 
         $user = User::create([
             'name'                  => $data['name'],
-            'prenoms'               => $data['prenoms'] ?? null,
+            'prenoms'               => $data['prenoms'] ?? '', // NOT NULL en base
             'email'                 => $data['email'],
             'email_secondaire'      => $data['email_secondaire'] ?? null,
             'matricule'             => $data['matricule'] ?? null,
-            'contact'               => $data['contact'] ?? null,
+            'contact'               => $data['contact'] ?? '', // NOT NULL en base
             'poste'                 => $data['poste'] ?? null,
             'statut'                => 1,
             'password'              => Hash::make($data['password']),
@@ -100,11 +100,11 @@ class UserController extends Controller
 
         $user->update([
             'name'      => $data['name'],
-            'prenoms'   => $data['prenoms'] ?? null,
+            'prenoms'   => $data['prenoms'] ?? '',
             'email'     => $data['email'],
             'email_secondaire' => $data['email_secondaire'] ?? null,
             'matricule' => $data['matricule'] ?? null,
-            'contact'   => $data['contact'] ?? null,
+            'contact'   => $data['contact'] ?? '',
             'poste'     => $data['poste'] ?? null,
         ]);
 
