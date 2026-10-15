@@ -14,6 +14,7 @@ use App\Models\Intranet\ContactOrganisation;
 use App\Services\Mail\EnvoiMail;
 use App\Services\Mail\MailException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -270,6 +271,9 @@ class MailController extends Controller
             ...self::reglesClassement(),
             'crm_cibles'     => 'nullable|array|max:20',
             'crm_cibles.*'   => ['string', 'regex:/^(contact|organisation|opportunite):\d+$/'],
+            'nouveaux_contacts'   => 'nullable|array|max:50',
+            'nouveaux_contacts.*.email' => 'required|email|max:255',
+            'nouveaux_contacts.*.nom'   => 'nullable|string|max:200',
         ]);
 
         $compte = MailCompte::findOrFail($data['compte_id']);
@@ -339,6 +343,10 @@ class MailController extends Controller
 
         foreach ($data['pieces_tmp'] ?? [] as $id) $this->supprimerTemporaire($request, $id);
 
+        // Destinataires inconnus que l'utilisateur a choisi d'enregistrer comme contacts CRM
+        // (avant l'historique CRM, pour que le mail y soit aussi journalisé)
+        $contactsCrees = $this->enregistrerContacts($request->user(), $data['nouveaux_contacts'] ?? [], $destinataires);
+
         // Historique CRM des cibles cochées
         $journalises = 0;
         foreach (array_unique($data['crm_cibles'] ?? []) as $cle) {
@@ -373,7 +381,7 @@ class MailController extends Controller
         } catch (MailException) {}
 
         return redirect()->route('intranet.mails.index', ['compte' => $compte->id])
-            ->with('success', 'Mail envoyé.'.$liesMsg.($journalises ? " Ajouté à l'historique CRM ({$journalises} fiche(s))." : '').($copie ? '' : ' (Copie non enregistrée dans « Envoyés » : dossier introuvable.)'));
+            ->with('success', 'Mail envoyé.'.$liesMsg.($contactsCrees ? " {$contactsCrees} contact(s) ajouté(s) au CRM." : '').($journalises ? " Ajouté à l'historique CRM ({$journalises} fiche(s))." : '').($copie ? '' : ' (Copie non enregistrée dans « Envoyés » : dossier introuvable.)'));
     }
 
     // ═══ Classement & liens vers les modules ═════════════════
@@ -539,30 +547,98 @@ class MailController extends Controller
         return back()->with($ajouts ? 'success' : 'error', $msg);
     }
 
-    /** Autocomplétion des destinataires : contacts et organisations CRM ayant une adresse mail. */
+    /**
+     * Destinataires depuis les répertoires : collaborateurs (annuaire, tous les utilisateurs connectés)
+     * et contacts / organisations du CRM (droit read:contact).
+     * `source` : tous (autocomplétion) | collaborateurs | crm (fenêtre « Répertoire », recherche vide permise).
+     */
     public function destinataires(Request $request)
     {
-        if (!$request->user()->can('read:contact')) return response()->json([]);
+        $source = in_array($request->query('source'), ['collaborateurs', 'crm'], true) ? $request->query('source') : 'tous';
         $q = trim((string) $request->query('q', ''));
-        if (mb_strlen($q) < 2) return response()->json([]);
+        if ($source === 'tous' && mb_strlen($q) < 2) return response()->json([]);
         $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q).'%';
+        $limite = $source === 'tous' ? 10 : 200;
+        $res = collect();
 
-        $contacts = Contact::with('organisation:id,nom')->whereNotNull('email')->where('email', '!=', '')
-            ->where(fn($w) => $w->where('nom', 'ilike', $like)->orWhere('prenoms', 'ilike', $like)->orWhere('email', 'ilike', $like))
-            ->orderBy('nom')->limit(15)->get(['id', 'nom', 'prenoms', 'email', 'organisation_id'])
-            ->map(fn($c) => [
-                'valeur' => trim("{$c->prenoms} {$c->nom}").' <'.strtolower($c->email).'>',
-                'nom'    => trim("{$c->prenoms} {$c->nom}"),
-                'email'  => strtolower($c->email),
-                'info'   => $c->organisation?->nom ?? 'Contact',
+        if ($source !== 'crm') {
+            $res = $res->concat(User::actif()->whereKeyNot($request->user()->id)->where('email', '!=', '')
+                ->when($q !== '', fn($b) => $b->where(fn($w) => $w->where('name', 'ilike', $like)->orWhere('prenoms', 'ilike', $like)
+                    ->orWhere('email', 'ilike', $like)->orWhere('email_secondaire', 'ilike', $like)->orWhere('poste', 'ilike', $like)))
+                ->orderBy('name')->orderBy('prenoms')->limit($limite)->get(['id', 'name', 'prenoms', 'email', 'email_secondaire', 'poste'])
+                ->flatMap(function ($u) {
+                    $nom = trim("{$u->prenoms} {$u->name}");
+                    $lignes = [self::entree($nom, $u->email, $u->poste ?: 'Collaborateur', 'collaborateur')];
+                    if ($u->email_secondaire) $lignes[] = self::entree($nom, $u->email_secondaire, 'Adresse secondaire', 'collaborateur');
+                    return $lignes;
+                }));
+        }
+
+        if ($source !== 'collaborateurs' && $request->user()->can('read:contact')) {
+            $res = $res->concat(Contact::with('organisation:id,nom')->whereNotNull('email')->where('email', '!=', '')
+                ->when($q !== '', fn($b) => $b->where(fn($w) => $w->where('nom', 'ilike', $like)->orWhere('prenoms', 'ilike', $like)->orWhere('email', 'ilike', $like)))
+                ->orderBy('nom')->limit($limite)->get(['id', 'nom', 'prenoms', 'email', 'organisation_id'])
+                ->map(fn($c) => self::entree(trim("{$c->prenoms} {$c->nom}"), $c->email, $c->organisation?->nom ?? 'Contact CRM', 'contact')));
+            $res = $res->concat(ContactOrganisation::whereNotNull('email')->where('email', '!=', '')
+                ->when($q !== '', fn($b) => $b->where(fn($w) => $w->where('nom', 'ilike', $like)->orWhere('email', 'ilike', $like)))
+                ->orderBy('nom')->limit($source === 'tous' ? 5 : 30)->get(['id', 'nom', 'email'])
+                ->map(fn($o) => self::entree($o->nom, $o->email, 'Organisation CRM', 'organisation')));
+        }
+
+        return response()->json($res->unique('email')->values());
+    }
+
+    private static function entree(string $nom, string $email, string $info, string $type): array
+    {
+        $email = mb_strtolower(trim($email));
+        $nom = str_replace(['<', '>', '"', ','], '', $nom);
+        return ['valeur' => ($nom !== '' ? "{$nom} " : '').'<'.$email.'>', 'nom' => $nom ?: $email, 'email' => $email, 'info' => $info, 'type' => $type];
+    }
+
+    /** Adresses saisies absentes de tous les répertoires (proposées à l'enregistrement comme contact CRM). */
+    public function inconnus(Request $request)
+    {
+        if (!$request->user()->can('create:contact')) return response()->json([]);
+        $emails = collect((array) $request->query('emails', []))->take(50)
+            ->map(fn($e) => mb_strtolower(trim((string) $e)))->filter(fn($e) => filter_var($e, FILTER_VALIDATE_EMAIL))->unique();
+        if ($emails->isEmpty()) return response()->json([]);
+
+        $connus = collect()
+            ->concat(User::whereIn(DB::raw('LOWER(email)'), $emails)->pluck('email'))
+            ->concat(User::whereIn(DB::raw('LOWER(email_secondaire)'), $emails)->pluck('email_secondaire'))
+            ->concat(Contact::whereIn(DB::raw('LOWER(email)'), $emails)->pluck('email'))
+            ->concat(ContactOrganisation::whereIn(DB::raw('LOWER(email)'), $emails)->pluck('email'))
+            ->map(fn($e) => mb_strtolower($e))->all();
+
+        return response()->json($emails->diff($connus)->values());
+    }
+
+    /** Crée les contacts CRM demandés (adresses parmi les destinataires, encore inconnues). */
+    private function enregistrerContacts(User $user, array $demandes, array $destinataires): int
+    {
+        if (!$user->can('create:contact') || !$demandes) return 0;
+        $parEmail = [];
+        foreach ($destinataires as $adresses) {
+            foreach ($adresses as $a) $parEmail[mb_strtolower($a->getAddress())] = $a->getName();
+        }
+        $crees = 0;
+        foreach ($demandes as $d) {
+            $email = mb_strtolower(trim((string) ($d['email'] ?? '')));
+            $nom = $d['nom'] ?? '';
+            if (!isset($parEmail[$email]) || Contact::whereRaw('LOWER(email) = ?', [$email])->exists()) continue;
+            $nom = trim(strip_tags((string) $nom)) ?: $parEmail[$email] ?: strstr($email, '@', true);
+            $morceaux = preg_split('/\s+/u', mb_substr($nom, 0, 200));
+            $famille = count($morceaux) > 1 ? array_pop($morceaux) : $morceaux[0];
+            Contact::create([
+                'nom'        => mb_strtoupper($famille),
+                'prenoms'    => count($morceaux) && $famille !== $morceaux[0] ? implode(' ', $morceaux) : null,
+                'email'      => $email,
+                'source'     => 'mail',
+                'created_by' => $user->id,
             ]);
-
-        $orgs = ContactOrganisation::whereNotNull('email')->where('email', '!=', '')
-            ->where(fn($w) => $w->where('nom', 'ilike', $like)->orWhere('email', 'ilike', $like))
-            ->orderBy('nom')->limit(5)->get(['id', 'nom', 'email'])
-            ->map(fn($o) => ['valeur' => $o->nom.' <'.strtolower($o->email).'>', 'nom' => $o->nom, 'email' => strtolower($o->email), 'info' => 'Organisation']);
-
-        return response()->json($contacts->concat($orgs)->unique('email')->values());
+            $crees++;
+        }
+        return $crees;
     }
 
     /** Fiches CRM correspondant aux destinataires saisis (cases « historique CRM » de la rédaction). */

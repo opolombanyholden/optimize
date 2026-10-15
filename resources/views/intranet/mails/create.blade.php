@@ -6,6 +6,7 @@
     $sigDefaut = $signatures->firstWhere('par_defaut', true);
     $sigChoisie = old('signature_id', $sigDefaut?->id);
     $peutCrm = auth()->user()->can('read:contact');
+    $peutCreerContact = auth()->user()->can('create:contact');
 @endphp
 
 @section('title', $titre.' — Mails')
@@ -75,6 +76,19 @@
 .wm-classement summary { font-size:.85rem; font-weight:600; color:#1E293B; cursor:pointer; }
 .wm-crm { margin:0 1rem 1rem; border:1px solid #E0E7FF; background:#F8FAFF; border-radius:10px; padding:.65rem .8rem; font-size:.8rem; }
 .wm-crm-titre { font-weight:600; color:#3730A3; }
+.wm-type { display:inline-block; font-size:.6rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; padding:.05rem .35rem; border-radius:4px; margin-left:.35rem; vertical-align:middle; }
+.wm-type-collaborateur { background:#ECFDF5; color:#047857; }
+.wm-type-contact { background:#EEF2FF; color:#4338CA; }
+.wm-type-organisation { background:#FFF7ED; color:#C2410C; }
+.wm-nouveaux { margin:0 1rem 1rem; border:1px dashed #CBD5E1; border-radius:10px; padding:.65rem .8rem; font-size:.8rem; }
+.wm-nouveaux .ligne { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin-top:.35rem; }
+.wm-nouveaux .ligne code { font-size:.78rem; color:#334155; }
+.wm-nouveaux .ligne input[type=text] { max-width:230px; font-size:.8rem; padding:.2rem .5rem; }
+#wmRepListe { max-height:50vh; overflow:auto; }
+#wmRepListe label { display:flex; align-items:center; gap:.6rem; padding:.45rem .25rem; border-bottom:1px solid #F1F5F9; cursor:pointer; margin:0; }
+#wmRepListe label:hover { background:#F8FAFC; }
+#wmRepListe .nom { font-weight:600; font-size:.85rem; }
+#wmRepListe .info { font-size:.74rem; color:#64748B; }
 .wm-crm .form-check { margin:.2rem 1rem .2rem 0; display:inline-flex; align-items:center; gap:.35rem; }
 .wm-crm .type { font-size:.65rem; text-transform:uppercase; letter-spacing:.04em; color:#6366F1; font-weight:700; }
 </style>
@@ -111,7 +125,8 @@
         <div class="wm-field">
             <label for="wmA">À</label>
             <div class="d-flex align-items-center">
-                <div class="flex-grow-1"><input type="text" name="a" id="wmA" class="form-control" value="{{ old('a', $brouillon['a']) }}" required placeholder="Nom, email ou contact du CRM…" autocomplete="off"></div>
+                <div class="flex-grow-1"><input type="text" name="a" id="wmA" class="form-control" value="{{ old('a', $brouillon['a']) }}" required placeholder="Nom ou email d'un collaborateur, d'un contact CRM…" autocomplete="off"></div>
+                <button type="button" class="btn btn-sm btn-link text-decoration-none text-nowrap" id="wmRepertoire" data-bs-toggle="modal" data-bs-target="#wmRepModal" title="Choisir dans l'annuaire des collaborateurs ou les contacts du CRM"><i class="fas fa-address-book me-1"></i>Répertoire</button>
                 <button type="button" class="btn btn-sm btn-link text-decoration-none text-nowrap" id="wmToggleCc">Cc / Cci</button>
             </div>
         </div>
@@ -202,6 +217,15 @@
             </div>
         </details>
 
+        {{-- ══ Adresses absentes des répertoires : enregistrement comme contact CRM (au choix) ══ --}}
+        @if($peutCreerContact)
+        <div class="wm-nouveaux d-none" id="wmNouveaux">
+            <div class="wm-crm-titre" style="color:#334155;"><i class="fas fa-user-plus me-1"></i>Adresses absentes de vos répertoires</div>
+            <div class="text-muted" style="font-size:.74rem;">Cochez celles à enregistrer comme contacts CRM à l'envoi du mail.</div>
+            <div id="wmNouveauxListe"></div>
+        </div>
+        @endif
+
         {{-- ══ CRM : historique des fiches correspondant aux destinataires ══ --}}
         @if($peutCrm)
         <div class="wm-crm d-none" id="wmCrm">
@@ -211,6 +235,36 @@
         @endif
     </div>
 </form>
+
+{{-- ══ Répertoire : collaborateurs (annuaire) et contacts CRM ══ --}}
+<div class="modal fade" id="wmRepModal" tabindex="-1" aria-labelledby="wmRepTitre">
+    <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="wmRepTitre"><i class="fas fa-address-book me-2"></i>Choisir des destinataires</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body pt-2">
+                <ul class="nav nav-pills nav-fill mb-2" style="font-size:.85rem;">
+                    <li class="nav-item"><button type="button" class="nav-link active" data-rep-source="collaborateurs"><i class="fas fa-users me-1"></i>Collaborateurs</button></li>
+                    @if($peutCrm)
+                    <li class="nav-item"><button type="button" class="nav-link" data-rep-source="crm"><i class="fas fa-handshake me-1"></i>Contacts CRM</button></li>
+                    @endif
+                </ul>
+                <input type="search" class="form-control mb-2" id="wmRepRecherche" placeholder="Rechercher un nom, un email, un poste…" autocomplete="off">
+                <div id="wmRepListe" aria-live="polite"></div>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <span class="text-muted" style="font-size:.8rem;" id="wmRepCompte">Aucune sélection</span>
+                <div class="btn-group">
+                    <button type="button" class="btn btn-primary" data-rep-ajout="0" disabled>Ajouter en À</button>
+                    <button type="button" class="btn btn-outline-primary" data-rep-ajout="1" disabled>Cc</button>
+                    <button type="button" class="btn btn-outline-primary" data-rep-ajout="2" disabled>Cci</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
@@ -224,6 +278,7 @@
         piece: @json(route('intranet.mails.pieces.store')),
         destinataires: @json(route('intranet.mails.destinataires')),
         crm: @json(route('intranet.mails.crm-correspondants')),
+        inconnus: @json(route('intranet.mails.inconnus')),
     };
     const form = document.getElementById('wmForm');
     const btnEnvoyer = document.getElementById('wmSend');
@@ -245,6 +300,7 @@
     });
 
     // ── Destinataires : autocomplétion CRM (Tom Select) ───
+    const TYPES = { collaborateur: 'Collaborateur', contact: 'CRM', organisation: 'Organisation' };
     const estEmail = v => /<?[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+>?\s*$/.test(v);
     const adresse = v => ((v.match(/<([^>]+)>/) || [])[1] || v).trim().toLowerCase();
     const champs = ['wmA', 'wmCc', 'wmCci'].map(function (id) {
@@ -259,18 +315,117 @@
                     .then(r => r.ok ? r.json() : []).then(cb).catch(() => cb());
             },
             render: {
-                option: (d, esc) => '<div><div>' + esc(d.nom || d.valeur) + '</div><div class="wm-opt-info">' + esc(d.email || '') + (d.info ? ' · ' + esc(d.info) : '') + '</div></div>',
+                option: (d, esc) => '<div><div>' + esc(d.nom || d.valeur) + (d.type ? '<span class="wm-type wm-type-' + esc(d.type) + '">' + esc(TYPES[d.type] || '') + '</span>' : '') + '</div><div class="wm-opt-info">' + esc(d.email || '') + (d.info ? ' · ' + esc(d.info) : '') + '</div></div>',
                 item: (d, esc) => '<div class="' + (estEmail(d.valeur) ? '' : 'invalide') + '" title="' + esc(adresse(d.valeur)) + '">' + esc(d.nom || d.valeur) + '</div>',
                 option_create: (d, esc) => '<div class="create">Ajouter <strong>' + esc(d.input) + '</strong></div>',
                 no_results: () => '<div class="no-results">Tapez une adresse email complète</div>',
             },
-            onChange: () => majCrm(),
+            onChange: () => { majCrm(); majNouveaux(); },
         });
     });
     document.getElementById('wmToggleCc').addEventListener('click', function () {
         document.querySelectorAll('[data-cc]').forEach(el => el.classList.remove('d-none'));
         champs[1].focus();
     });
+
+    // ── Répertoire : choix multiple dans l'annuaire ou le CRM ──
+    const repModal = document.getElementById('wmRepModal');
+    const repListe = document.getElementById('wmRepListe');
+    const repRecherche = document.getElementById('wmRepRecherche');
+    const repCompte = document.getElementById('wmRepCompte');
+    const repChoix = new Map(); // email → entrée
+    let repSource = 'collaborateurs', repTimer = null, repRequete = 0;
+    function repMessage(texte, classe) {
+        repListe.textContent = '';
+        const d = document.createElement('div'); d.className = (classe || 'text-muted') + ' p-3 text-center'; d.style.fontSize = '.85rem'; d.textContent = texte;
+        repListe.appendChild(d);
+    }
+    function repMajCompte() {
+        repCompte.textContent = repChoix.size ? repChoix.size + ' sélectionné(s)' : 'Aucune sélection';
+        repModal.querySelectorAll('[data-rep-ajout]').forEach(b => b.disabled = !repChoix.size);
+    }
+    function repCharger() {
+        const n = ++repRequete;
+        repMessage('Chargement…');
+        fetch(URLS.destinataires + '?source=' + repSource + '&q=' + encodeURIComponent(repRecherche.value.trim()), { headers: { 'Accept': 'application/json' } })
+            .then(r => r.ok ? r.json() : []).then(function (entrees) {
+                if (n !== repRequete) return;
+                if (!entrees.length) { repMessage('Aucun résultat avec une adresse email.'); return; }
+                repListe.textContent = '';
+                const deja = new Set(champs.flatMap(ts => ts.items).map(adresse));
+                entrees.forEach(function (e) {
+                    const lab = document.createElement('label');
+                    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'form-check-input m-0 flex-shrink-0';
+                    cb.checked = repChoix.has(e.email); cb.disabled = deja.has(e.email);
+                    cb.addEventListener('change', () => { cb.checked ? repChoix.set(e.email, e) : repChoix.delete(e.email); repMajCompte(); });
+                    const txt = document.createElement('div'); txt.className = 'flex-grow-1'; txt.style.minWidth = '0';
+                    const nom = document.createElement('div'); nom.className = 'nom text-truncate'; nom.textContent = e.nom;
+                    const type = document.createElement('span'); type.className = 'wm-type wm-type-' + e.type; type.textContent = TYPES[e.type] || '';
+                    nom.appendChild(type);
+                    const info = document.createElement('div'); info.className = 'info text-truncate';
+                    info.textContent = e.email + (e.info ? ' · ' + e.info : '') + (deja.has(e.email) ? ' · déjà ajouté' : '');
+                    txt.append(nom, info); lab.append(cb, txt); repListe.appendChild(lab);
+                });
+            }).catch(() => repMessage('Chargement impossible.', 'text-danger'));
+    }
+    repModal.querySelectorAll('[data-rep-source]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            repModal.querySelectorAll('[data-rep-source]').forEach(x => x.classList.toggle('active', x === b));
+            repSource = b.dataset.repSource; repCharger();
+        });
+    });
+    repRecherche.addEventListener('input', () => { clearTimeout(repTimer); repTimer = setTimeout(repCharger, 250); });
+    repModal.addEventListener('shown.bs.modal', function () { repChoix.clear(); repMajCompte(); repCharger(); repRecherche.focus(); });
+    repModal.querySelectorAll('[data-rep-ajout]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            const i = +b.dataset.repAjout, ts = champs[i];
+            if (i > 0) document.querySelectorAll('[data-cc]').forEach(el => el.classList.remove('d-none'));
+            repChoix.forEach(e => { ts.addOption(e); ts.addItem(e.valeur, true); });
+            ts.refreshItems(); majCrm(); majNouveaux();
+            bootstrap.Modal.getInstance(repModal).hide();
+        });
+    });
+
+    // ── Adresses inconnues : proposer de les enregistrer comme contacts CRM ──
+    const nvZone = document.getElementById('wmNouveaux');
+    const nvListe = document.getElementById('wmNouveauxListe');
+    const nvEtat = new Map(); // email → { coche, nom }
+    let nvTimer = null;
+    function nomAffiche(v) { const m = v.match(/^\s*"?([^"<]*?)"?\s*<[^>]+>\s*$/); return m ? m[1].trim() : ''; }
+    function majNouveaux() {
+        if (!nvZone) return;
+        clearTimeout(nvTimer);
+        nvTimer = setTimeout(function () {
+            const valeurs = champs.flatMap(ts => ts.items).filter(v => estEmail(v));
+            if (!valeurs.length) { nvZone.classList.add('d-none'); nvListe.textContent = ''; return; }
+            const params = new URLSearchParams(); valeurs.map(adresse).forEach(e => params.append('emails[]', e));
+            fetch(URLS.inconnus + '?' + params, { headers: { 'Accept': 'application/json' } })
+                .then(r => r.ok ? r.json() : []).then(function (inconnus) {
+                    nvListe.textContent = '';
+                    inconnus.forEach(function (email) {
+                        const etat = nvEtat.get(email) || { coche: false, nom: nomAffiche(valeurs.find(v => adresse(v) === email) || '') };
+                        nvEtat.set(email, etat);
+                        const ligne = document.createElement('div'); ligne.className = 'ligne';
+                        const id = 'nv-' + email.replace(/[^a-z0-9]/g, '-');
+                        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'form-check-input m-0'; cb.id = id; cb.checked = etat.coche;
+                        const lab = document.createElement('label'); lab.htmlFor = id; lab.className = 'm-0';
+                        const code = document.createElement('code'); code.textContent = email; lab.appendChild(code);
+                        const nom = document.createElement('input'); nom.type = 'text'; nom.className = 'form-control form-control-sm';
+                        nom.placeholder = 'Prénom Nom'; nom.value = etat.nom; nom.disabled = !etat.coche;
+                        nom.setAttribute('aria-label', 'Nom du contact pour ' + email);
+                        const i = nvListe.children.length;
+                        nom.name = 'nouveaux_contacts[' + i + '][nom]';
+                        const cache = document.createElement('input'); cache.type = 'hidden'; cache.name = 'nouveaux_contacts[' + i + '][email]'; cache.value = email; cache.disabled = !etat.coche;
+                        cb.addEventListener('change', () => { etat.coche = cb.checked; nom.disabled = cache.disabled = !cb.checked; if (cb.checked) nom.focus(); });
+                        nom.addEventListener('input', () => etat.nom = nom.value);
+                        ligne.append(cb, lab, nom, cache); nvListe.appendChild(ligne);
+                    });
+                    nvZone.classList.toggle('d-none', !inconnus.length);
+                }).catch(() => {});
+        }, 450);
+    }
+    majNouveaux();
+
 
     // ── CRM : fiches correspondant aux destinataires ──────
     const crmZone = document.getElementById('wmCrm');
