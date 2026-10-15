@@ -237,6 +237,10 @@
     @endauth
     @endauth
 
+    @auth
+    {{-- Mentions de contenus de l'ERP (`@_`) : discussions de groupe, messagerie instantanée, mails --}}
+    <script src="{{ asset('js/mentions-erp.js') }}?v={{ @filemtime(public_path('js/mentions-erp.js')) }}" data-mention-url="{{ route('social.mention.autocomplete') }}" id="mentionsErpScript"></script>
+    @endauth
     <!-- Bootstrap 5 JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
@@ -492,6 +496,7 @@
                     const send = () => sendChatMsg(u, input);
                     win.querySelector('.chat-win-send').onclick = send;
                     input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+                    if (window.MentionsErp) MentionsErp.textarea(input, { url: document.getElementById('mentionsErpScript')?.dataset.mentionUrl });
                     input.focus();
 
                     if (u.conversation_id) pollWindow(u.id);
@@ -516,7 +521,7 @@
                     body.querySelector('.chat-win-empty')?.remove();
                     const bubble = document.createElement('div');
                     bubble.className = 'chat-bubble ' + (m.mine ? 'mine' : 'theirs');
-                    const txt = document.createElement('div'); txt.className = 'chat-bubble-text'; txt.textContent = m.contenu;
+                    const txt = document.createElement('div'); txt.className = 'chat-bubble-text'; txt.innerHTML = m.contenu_html || ''; // échappé côté serveur
                     const time = document.createElement('div'); time.className = 'chat-bubble-time'; time.textContent = m.heure;
                     bubble.append(txt, time);
                     body.appendChild(bubble);

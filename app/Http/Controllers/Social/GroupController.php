@@ -7,6 +7,7 @@ use App\Models\Social\SocialGroup;
 use App\Models\Social\SocialGroupMember;
 use App\Models\Social\SocialGroupMessage;
 use App\Models\User;
+use App\Services\Social\Mentions;
 use App\Services\Social\ShareableResolver;
 use Illuminate\Http\Request;
 
@@ -149,15 +150,12 @@ class GroupController extends Controller
             }
         }
 
-        // 2) Fallback : syntaxe inline `@_module&@_section&@_titre` dans le texte
-        if (!$sharedType && $contenu) {
-            $inline = ShareableResolver::parseInlineShare($contenu, $user);
-            if ($inline) {
-                $sharedType = ShareableResolver::TYPES[$inline['type']];
-                $sharedId   = $inline['id'];
-                // Retire la mention du contenu (garde le texte restant s'il y en a)
-                $contenu = $inline['clean'];
-            }
+        // 2) Mentions dans le texte (`@[Titre](type:id)` ou ancienne syntaxe `@_module&@_section&@_titre`) :
+        //    vérifiées et gardées dans le texte (liens cliquables) ; la première sert aussi de carte d'aperçu
+        $contenu = Mentions::normaliser($contenu, $user);
+        if (!$sharedType && ($premiere = Mentions::premiere($contenu))) {
+            $sharedType = ShareableResolver::TYPES[$premiere[0]];
+            $sharedId   = $premiere[1];
         }
 
         $msg = $group->messages()->create([
@@ -200,7 +198,8 @@ class GroupController extends Controller
         }
         return [
             'id'        => $msg->id,
-            'contenu'   => $msg->contenu, // brut : le client utilise textContent
+            'contenu'   => Mentions::texte($msg->contenu), // texte brut (aperçus)
+            'contenu_html' => Mentions::html($msg->contenu), // échappé, mentions en liens
             'sender'    => trim(($msg->sender?->prenoms ?? '').' '.($msg->sender?->name ?? '')),
             'sender_id' => $msg->sender_id,
             'date'      => $msg->created_at->format('H:i'),
@@ -317,7 +316,10 @@ class GroupController extends Controller
             $type = ShareableResolver::SECTIONS[$module][$section] ?? null;
             if (!$type) return response()->json(['items' => []]);
             $results = ShareableResolver::search($request->user(), $q, 10, 'all', $type, allowEmpty: true);
-            $items = array_map(fn ($r) => ['title' => $r['title'], 'excerpt' => $r['excerpt']], $results);
+            $items = array_map(fn ($r) => [
+                'title' => $r['title'], 'excerpt' => $r['excerpt'], 'type' => $r['type'], 'id' => $r['id'],
+                'url' => $r['url'] ?? null, 'icon' => $r['icon'] ?? 'fa-link', 'label' => $r['label'] ?? '',
+            ], $results);
             return response()->json(['items' => $items]);
         }
 

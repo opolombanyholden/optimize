@@ -301,9 +301,11 @@
     // ── Éditeur ───────────────────────────────────────────
     const quill = new Quill('#wmEditor', {
         theme: 'snow',
-        placeholder: 'Rédigez votre message…',
+        placeholder: 'Rédigez votre message… (tapez @_ pour insérer le lien d\'un contenu de l\'ERP)',
         modules: { toolbar: [[{ header: [false, 2, 3] }], ['bold', 'italic', 'underline', 'strike'], [{ color: [] }, { background: [] }], [{ list: 'ordered' }, { list: 'bullet' }], ['blockquote', 'link'], ['clean']] }
     });
+    // `@_module&@_section&@_titre` : insère un lien vers un contenu de l'ERP
+    if (window.MentionsErp) MentionsErp.quill(quill, { url: document.getElementById('mentionsErpScript')?.dataset.mentionUrl });
     const ancien = @json(old('html'));
     if (ancien) quill.clipboard.dangerouslyPasteHTML(ancien);
 

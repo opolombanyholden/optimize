@@ -87,7 +87,8 @@ class MessagerieController extends Controller
         $user = $this->autoriser($request, $conversation);
         $data = $request->validate(['contenu' => 'required|string|max:4000']);
 
-        $contenu = trim($data['contenu']);
+        // Mentions de contenus de l'ERP vérifiées (`@[Titre](type:id)`, rendues en liens)
+        $contenu = trim((string) \App\Services\Social\Mentions::normaliser(trim($data['contenu']), $user));
         abort_if($contenu === '', 422, 'Message vide.');
 
         $message = DB::transaction(function () use ($conversation, $user, $contenu) {
@@ -181,7 +182,8 @@ class MessagerieController extends Controller
     {
         return [
             'id'      => $m->id,
-            'contenu' => $m->contenu, // brut : le client utilise textContent
+            'contenu' => \App\Services\Social\Mentions::texte($m->contenu), // texte brut (aperçus)
+            'contenu_html' => \App\Services\Social\Mentions::html($m->contenu), // échappé, mentions en liens
             'mine'    => $m->sender_id === $user->id,
             'heure'   => $m->created_at->format('H:i'),
             'date'    => $m->created_at->toDateString(),

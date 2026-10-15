@@ -368,6 +368,7 @@ body.nl-sans-defilement { overflow:hidden; }
                     placeholder: bloc.pleine ? 'Rédigez votre newsletter : textes, titres, images, liens, couleurs… Tout est possible ici.' : 'Votre texte…',
                     modules: { toolbar: LECTURE_SEULE ? false : { container: BARRE_TEXTE, handlers: { image: function () { insererImage(q); } } } } });
                 if (!LECTURE_SEULE) outilsImage(q, corps);
+                if (!LECTURE_SEULE && window.MentionsErp) MentionsErp.quill(q, { url: document.getElementById('mentionsErpScript')?.dataset.mentionUrl });
                 if (bloc.html) q.clipboard.dangerouslyPasteHTML(bloc.html);
                 q.on('text-change', () => { bloc.html = q.root.innerHTML === '<p><br></p>' ? '' : q.root.innerHTML; marquer(); });
             });

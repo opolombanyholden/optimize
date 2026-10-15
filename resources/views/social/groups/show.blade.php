@@ -238,7 +238,7 @@
                     @endif
                     <div class="sc-bulle">
                         <div class="sc-auteur" style="color:{{ $couleurDe($msg->sender_id) }};">{{ trim($msg->sender?->prenoms.' '.$msg->sender?->name) }}</div>
-                        @if($msg->contenu)<div class="sc-texte">{{ $msg->contenu }}</div>@endif
+                        @if($msg->contenu)<div class="sc-texte">{!! \App\Services\Social\Mentions::html($msg->contenu) !!}</div>@endif
                         @if($msg->piecesJointes->count())
                             <div class="gc-msg-pjs">
                                 @foreach($msg->piecesJointes as $pj)
@@ -296,7 +296,6 @@
                 <input type="hidden" name="shared_id" id="gcSharedId">
                 <div class="gc-composer-input-wrap">
                     <textarea name="contenu" id="gcMsgInput" rows="1" placeholder="Écrire un message…" title="Entrée pour envoyer · Maj+Entrée pour aller à la ligne · @_ pour partager un contenu de l'ERP" maxlength="2000" autocomplete="off" aria-label="Votre message"></textarea>
-                    <div class="gc-mention-popup" id="gcMentionPopup" hidden></div>
                 </div>
                 <button type="submit" title="Envoyer (Entrée)" aria-label="Envoyer" class="gc-composer-send"><i class="fas fa-paper-plane"></i></button>
             </div>
@@ -492,7 +491,8 @@ document.addEventListener('DOMContentLoaded', function () {
         var sender = document.createElement('div'); sender.className = 'sc-auteur'; sender.style.color = couleurDe(m.sender_id); sender.textContent = m.sender;
         body.appendChild(sender);
         if (m.contenu) {
-            var text = document.createElement('div'); text.className = 'sc-texte'; text.textContent = m.contenu;
+            // HTML préparé et échappé par le serveur (mentions en liens)
+            var text = document.createElement('div'); text.className = 'sc-texte'; text.innerHTML = m.contenu_html || '';
             body.appendChild(text);
         }
         if (Array.isArray(m.pieces) && m.pieces.length) {
@@ -784,130 +784,8 @@ document.addEventListener('DOMContentLoaded', function () {
         modalEl.addEventListener('hidden.bs.modal', reset);
     })();
 
-    // ── Autocomplete `@_module&@_section&@_titre` ────────────────
-    (function () {
-        var mentionUrl = composer.dataset.mentionUrl;
-        var popup = document.getElementById('gcMentionPopup');
-        var msgInput = document.getElementById('gcMsgInput');
-        if (!popup || !msgInput || !mentionUrl) return;
-
-        var currentItems = [];
-        var activeIdx = 0;
-        var currentContext = null; // { step, module, section, queryStart, queryEnd, prefix }
-
-        function hide() {
-            popup.hidden = true;
-            popup.innerHTML = '';
-            currentContext = null;
-        }
-        function render(items, headerText) {
-            currentItems = items;
-            activeIdx = 0;
-            popup.innerHTML = '';
-            if (headerText) {
-                var h = document.createElement('div'); h.className = 'gc-mention-header'; h.textContent = headerText;
-                popup.appendChild(h);
-            }
-            if (!items.length) {
-                var e = document.createElement('div'); e.className = 'gc-mention-empty';
-                e.textContent = 'Aucun élément.'; popup.appendChild(e);
-            } else {
-                items.forEach(function (it, idx) {
-                    var el = document.createElement('div'); el.className = 'gc-mention-item'; el.dataset.idx = idx;
-                    if (it.key) {
-                        var k = document.createElement('span'); k.className = 'gc-mention-key'; k.textContent = it.key;
-                        el.appendChild(k);
-                        el.appendChild(document.createTextNode(it.label));
-                    } else {
-                        el.textContent = it.title || it.label || '';
-                        if (it.excerpt) { var ex = document.createElement('span'); ex.className = 'gc-mention-excerpt'; ex.textContent = it.excerpt; el.appendChild(ex); }
-                    }
-                    if (idx === 0) el.classList.add('is-active');
-                    el.addEventListener('mousedown', function (ev) { ev.preventDefault(); pick(idx); });
-                    popup.appendChild(el);
-                });
-            }
-            popup.hidden = false;
-        }
-        function highlight(newIdx) {
-            var items = popup.querySelectorAll('.gc-mention-item');
-            if (!items.length) return;
-            activeIdx = (newIdx + items.length) % items.length;
-            items.forEach(function (el, i) { el.classList.toggle('is-active', i === activeIdx); });
-            items[activeIdx]?.scrollIntoView({block: 'nearest'});
-        }
-        function pick(idx) {
-            var it = currentItems[idx]; if (!it) return;
-            var val = msgInput.value;
-            var caret = msgInput.selectionStart;
-            var before = val.substring(0, currentContext.queryStart);
-            var after = val.substring(caret);
-            var inserted;
-            if (currentContext.step === 'modules') {
-                inserted = it.key + '&@_';
-            } else if (currentContext.step === 'sections') {
-                inserted = it.key + '&@_';
-            } else {
-                inserted = it.title;
-            }
-            msgInput.value = before + inserted + after;
-            var newCaret = before.length + inserted.length;
-            msgInput.focus();
-            msgInput.setSelectionRange(newCaret, newCaret);
-            hide();
-            // Après insertion, re-évalue le contexte pour éventuellement enchaîner
-            handleInput();
-        }
-        function fetchAndRender(url, header) {
-            fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
-                .then(function (r) { return r.json(); })
-                .then(function (data) { render(data.items || [], header); })
-                .catch(function () { hide(); });
-        }
-
-        function handleInput() {
-            var val = msgInput.value;
-            var caret = msgInput.selectionStart;
-            var textBeforeCaret = val.substring(0, caret);
-
-            // Détecte le dernier `@_` NON précédé d'un modèle terminé et suit sa progression
-            // Chaîne cherchée : @_MOD&@_SEC&@_TITRE — les 3 étapes s'enchaînent
-            // On repère la dernière séquence commencée par `@_`
-            var m;
-            // Step 3 : `@_mod&@_sec&@_(query)`  — content search
-            m = textBeforeCaret.match(/@_([a-z0-9_-]+)&@_([a-z0-9_-]+)&@_([^\s]*)$/i);
-            if (m) {
-                currentContext = { step: 'contents', module: m[1].toLowerCase(), section: m[2].toLowerCase(), queryStart: caret - m[3].length };
-                fetchAndRender(mentionUrl + '?step=contents&module=' + encodeURIComponent(m[1]) + '&section=' + encodeURIComponent(m[2]) + '&q=' + encodeURIComponent(m[3]), 'Contenus : ' + m[1] + ' → ' + m[2]);
-                return;
-            }
-            // Step 2 : `@_mod&@_(sec)` — sections list
-            m = textBeforeCaret.match(/@_([a-z0-9_-]+)&@_([a-z0-9_-]*)$/i);
-            if (m) {
-                currentContext = { step: 'sections', module: m[1].toLowerCase(), queryStart: caret - m[2].length };
-                fetchAndRender(mentionUrl + '?step=sections&module=' + encodeURIComponent(m[1]), 'Sections : ' + m[1]);
-                return;
-            }
-            // Step 1 : `@_(mod)` — modules list
-            m = textBeforeCaret.match(/@_([a-z0-9_-]*)$/i);
-            if (m) {
-                currentContext = { step: 'modules', queryStart: caret - m[1].length };
-                fetchAndRender(mentionUrl + '?step=modules', 'Modules');
-                return;
-            }
-            hide();
-        }
-
-        msgInput.addEventListener('input', handleInput);
-        msgInput.addEventListener('keydown', function (e) {
-            if (popup.hidden) return;
-            if (e.key === 'ArrowDown') { e.preventDefault(); highlight(activeIdx + 1); }
-            else if (e.key === 'ArrowUp') { e.preventDefault(); highlight(activeIdx - 1); }
-            else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); pick(activeIdx); }
-            else if (e.key === 'Escape') { hide(); }
-        });
-        msgInput.addEventListener('blur', function () { setTimeout(hide, 150); });
-    })();
+    // ── Mentions `@_module&@_section&@_titre` → `@[Titre](type:id)`, rendues en liens ──
+    if (window.MentionsErp) MentionsErp.textarea(document.getElementById('gcMsgInput'), { url: composer.dataset.mentionUrl });
 
     // ── Envoi (FormData multipart) ───────────────────────────────
     composer.addEventListener('submit', function (e) {

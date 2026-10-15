@@ -149,7 +149,7 @@
                         $dm = $g->dernierMessage;
                         $n = (int) ($nonLus[$g->id] ?? 0);
                         $auteurDm = $dm ? ($dm->sender_id === auth()->id() ? 'Vous' : ($dm->sender?->prenoms ?: $dm->sender?->name)) : null;
-                        $texteDm = $dm ? ($dm->contenu ?: ($dm->shared_type ? 'a partagé un contenu' : 'a envoyé une pièce jointe')) : null;
+                        $texteDm = $dm ? (\App\Services\Social\Mentions::texte($dm->contenu) ?: ($dm->shared_type ? 'a partagé un contenu' : 'a envoyé une pièce jointe')) : null;
                     @endphp
                     <a href="{{ route('social.groups.show', $g) }}" class="sg-ligne {{ $n ? 'a-lire' : '' }}" data-nom="{{ mb_strtolower($g->nom.' '.$g->description) }}">
                         @include('social.groups._pastille', ['g' => $g, 'actif' => $dm && $dm->created_at->gt(now()->subMinutes(10))])

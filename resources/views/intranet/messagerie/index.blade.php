@@ -96,7 +96,7 @@
                                 <span class="im-item-time">{{ $c->last_message_at?->isToday() ? $c->last_message_at->format('H:i') : $c->last_message_at?->format('d/m') }}</span>
                             </div>
                             <div class="d-flex align-items-center gap-2">
-                                <span class="im-item-last flex-grow-1">@if($c->dernierMessage?->sender_id === $me->id)Vous : @endif{{ $c->dernierMessage?->contenu }}</span>
+                                <span class="im-item-last flex-grow-1">@if($c->dernierMessage?->sender_id === $me->id)Vous : @endif{{ \App\Services\Social\Mentions::texte($c->dernierMessage?->contenu) }}</span>
                                 @if($c->non_lus)<span class="im-badge">{{ $c->non_lus }}</span>@endif
                             </div>
                         </div>
@@ -136,7 +136,7 @@
                         <div class="im-day">{{ $m->created_at->isToday() ? "Aujourd'hui" : ($m->created_at->isYesterday() ? 'Hier' : $m->created_at->translatedFormat('l j F')) }}</div>
                     @endif
                     <div class="im-msg {{ $m->sender_id === $me->id ? 'mine' : 'theirs' }}" data-id="{{ $m->id }}">
-                        <div class="im-msg-text">{{ $m->contenu }}</div>
+                        <div class="im-msg-text">{!! \App\Services\Social\Mentions::html($m->contenu) !!}</div>
                         <div class="im-msg-meta">{{ $m->created_at->format('H:i') }}{{ $m->sender_id === $me->id && $m->lu_at ? ' · Lu' : '' }}</div>
                     </div>
                 @empty
@@ -145,7 +145,7 @@
             </div>
 
             <form class="im-composer" id="imForm" autocomplete="off">
-                <textarea class="form-control" id="imInput" rows="1" maxlength="4000" placeholder="Écrire un message…" title="Entrée pour envoyer, Maj+Entrée pour aller à la ligne" required></textarea>
+                <textarea class="form-control" id="imInput" rows="1" maxlength="4000" placeholder="Écrire un message…" title="Entrée pour envoyer, Maj+Entrée pour aller à la ligne, @_ pour citer un contenu de l'ERP" required></textarea>
                 <button class="btn btn-primary im-send" type="submit" title="Envoyer"><i class="fas fa-paper-plane"></i></button>
             </form>
         @else
@@ -211,6 +211,7 @@
     const thread = document.getElementById('imThread');
     const form = document.getElementById('imForm');
     const input = document.getElementById('imInput');
+    if (window.MentionsErp) MentionsErp.textarea(input, { url: document.getElementById('mentionsErpScript')?.dataset.mentionUrl });
     // Messages initiaux rendus côté serveur ; le polling reprend après le dernier
     let dernierId = {{ (int) $messages->last()?->id }}, derniereDate = @json($messages->last()?->created_at->toDateString()), luJusqua = 0;
 
@@ -233,7 +234,7 @@
         const el = document.createElement('div');
         el.className = 'im-msg ' + (m.mine ? 'mine' : 'theirs');
         el.dataset.id = m.id;
-        const txt = document.createElement('div'); txt.className = 'im-msg-text'; txt.textContent = m.contenu;
+        const txt = document.createElement('div'); txt.className = 'im-msg-text'; txt.innerHTML = m.contenu_html || ''; // échappé côté serveur
         const meta = document.createElement('div'); meta.className = 'im-msg-meta'; meta.textContent = m.heure;
         el.append(txt, meta);
         thread.appendChild(el);
