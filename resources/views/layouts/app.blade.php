@@ -344,7 +344,6 @@
                 rafraichir();
                 setInterval(rafraichir, 60000);
             })();
-            });
 
             // ── Chat Widget (messagerie instantanée 1-à-1, polling) ──
             (function () {
