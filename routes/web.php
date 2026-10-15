@@ -1168,6 +1168,9 @@ Route::middleware(['auth'])->group(function () {
             Route::get('crm-correspondants',                  [$ml, 'crmCorrespondants'])->name('crm-correspondants');
             Route::get('liens',                               [$ml, 'rechercherLiens'])->name('liens');
             Route::get('a-traiter',                           [$ml, 'aTraiter'])->name('a-traiter');
+            // Listes de diffusion (avant les routes {compte}/{uid})
+            Route::resource('listes', \App\Http\Controllers\Intranet\MailListeController::class)
+                ->parameters(['listes' => 'liste'])->except('show');
             Route::post('{compte}/{uid}/classer',             [$ml, 'classer'])->whereNumber('uid')->name('classer');
             Route::post('{compte}/{uid}/crm',                 [$ml, 'journaliserCrm'])->whereNumber('uid')->name('crm');
             Route::get('{compte}/{uid}',                      [$ml, 'show'])->whereNumber('uid')->name('show');

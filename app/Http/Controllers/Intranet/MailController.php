@@ -11,6 +11,7 @@ use App\Models\Intranet\MailSuivi;
 use App\Models\User;
 use App\Models\Intranet\Contact;
 use App\Models\Intranet\ContactOrganisation;
+use App\Services\Mail\Diffusion;
 use App\Services\Mail\EnvoiMail;
 use App\Services\Mail\MailException;
 use Illuminate\Http\Request;
@@ -31,6 +32,7 @@ class MailController extends Controller
     public const QUOTA_TOTAL   = 25 * 1024 * 1024;  // par mail (limite courante des serveurs SMTP)
     public const QUOTA_FICHIER = 20 * 1024 * 1024;  // par fichier
     public const QUOTA_NOMBRE  = 10;                // fichiers par mail
+    public const MAX_DESTINATAIRES = 300;           // après développement des listes, entités et équipes
     private const QUOTA_TEMPORAIRE = 60 * 1024 * 1024; // espace temporaire max par utilisateur
 
     public function index(Request $request)
@@ -279,18 +281,46 @@ class MailController extends Controller
         $compte = MailCompte::findOrFail($data['compte_id']);
         $this->autoriser($request, $compte);
 
+        // Adresses saisies + groupes (listes de diffusion, entités, équipes) développés en adresses.
+        // Une même adresse n'est gardée qu'une fois, dans le premier champ où elle apparaît (À, puis Cc, puis Cci).
         $destinataires = [];
+        $vues = [];
+        $groupesVides = [];
         foreach (['a', 'cc', 'cci'] as $champ) {
-            [$valides, $invalides] = self::adresses($data[$champ] ?? '');
+            $saisies = [];
+            $groupes = [];
+            foreach (preg_split('/[,;\n]+/', (string) ($data[$champ] ?? '')) as $morceau) {
+                Diffusion::estJeton($morceau) ? $groupes[] = trim($morceau) : $saisies[] = $morceau;
+            }
+            [$valides, $invalides] = self::adresses(implode(',', $saisies));
             if ($invalides) {
                 return back()->withInput()->with('error', 'Adresse(s) invalide(s) : '.implode(', ', $invalides));
             }
-            $destinataires[$champ] = $valides;
+            foreach ($groupes as $jeton) {
+                $adresses = Diffusion::adresses($jeton, $request->user());
+                if ($adresses === null) return back()->withInput()->with('error', 'Groupe introuvable ou non autorisé : '.Diffusion::libelle($jeton));
+                if (!$adresses) $groupesVides[] = Diffusion::libelle($jeton);
+                array_push($valides, ...$adresses);
+            }
+            $destinataires[$champ] = [];
+            foreach ($valides as $adr) {
+                $cle = mb_strtolower($adr->getAddress());
+                if (isset($vues[$cle])) continue;
+                $vues[$cle] = true;
+                $destinataires[$champ][] = $adr;
+            }
         }
-        if (!$destinataires['a']) return back()->withInput()->with('error', 'Indiquez au moins un destinataire.');
+        if ($groupesVides && !$vues) {
+            return back()->withInput()->with('error', 'Aucun membre avec une adresse email dans : '.implode(', ', $groupesVides).'.');
+        }
+        if (!$destinataires['a']) {
+            return back()->withInput()->with('error', 'Indiquez au moins un destinataire dans « À » (un groupe peut aussi y figurer).');
+        }
 
-        $total = count($destinataires['a']) + count($destinataires['cc']) + count($destinataires['cci']);
-        if ($total > 50) return back()->withInput()->with('error', 'Maximum 50 destinataires par envoi.');
+        $total = count($vues);
+        if ($total > self::MAX_DESTINATAIRES) {
+            return back()->withInput()->with('error', "Trop de destinataires ({$total}) : maximum ".self::MAX_DESTINATAIRES.' par envoi.');
+        }
 
         // Pièces : téléversées à l'avance (pieces_tmp), envoyées avec le formulaire (repli sans JS)
         // et pièces du mail d'origine (transfert)
@@ -554,12 +584,18 @@ class MailController extends Controller
      */
     public function destinataires(Request $request)
     {
-        $source = in_array($request->query('source'), ['collaborateurs', 'crm'], true) ? $request->query('source') : 'tous';
+        $source = in_array($request->query('source'), ['collaborateurs', 'crm', 'groupes'], true) ? $request->query('source') : 'tous';
         $q = trim((string) $request->query('q', ''));
         if ($source === 'tous' && mb_strlen($q) < 2) return response()->json([]);
         $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q).'%';
         $limite = $source === 'tous' ? 10 : 200;
         $res = collect();
+
+        // Listes de diffusion, entités et équipes (envoi groupé)
+        if (in_array($source, ['tous', 'groupes'], true)) {
+            $res = $res->concat(Diffusion::groupes($request->user(), $q, $source === 'tous' ? 4 : 100));
+            if ($source === 'groupes') return response()->json($res);
+        }
 
         if ($source !== 'crm') {
             $res = $res->concat(User::actif()->whereKeyNot($request->user()->id)->where('email', '!=', '')
@@ -585,7 +621,7 @@ class MailController extends Controller
                 ->map(fn($o) => self::entree($o->nom, $o->email, 'Organisation CRM', 'organisation')));
         }
 
-        return response()->json($res->unique('email')->values());
+        return response()->json($res->unique(fn($e) => $e['email'] ?: $e['valeur'])->values());
     }
 
     private static function entree(string $nom, string $email, string $info, string $type): array

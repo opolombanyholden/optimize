@@ -7,6 +7,10 @@
     $sigChoisie = old('signature_id', $sigDefaut?->id);
     $peutCrm = auth()->user()->can('read:contact');
     $peutCreerContact = auth()->user()->can('create:contact');
+    // Groupes déjà présents (lien « Écrire » d'une liste, retour après erreur) : libellés pour l'affichage
+    $groupesInitiaux = collect(preg_split('/[,;]+/', old('a', $brouillon['a']).','.old('cc', $brouillon['cc']).','.old('cci')))
+        ->map(fn($v) => trim($v))->filter(fn($v) => \App\Services\Mail\Diffusion::estJeton($v))->unique()
+        ->map(fn($v) => ['valeur' => $v, 'nom' => \App\Services\Mail\Diffusion::libelle($v), 'email' => '', 'info' => '', 'type' => explode(':', $v)[0]])->values();
 @endphp
 
 @section('title', $titre.' — Mails')
@@ -80,6 +84,11 @@
 .wm-type-collaborateur { background:#ECFDF5; color:#047857; }
 .wm-type-contact { background:#EEF2FF; color:#4338CA; }
 .wm-type-organisation { background:#FFF7ED; color:#C2410C; }
+.wm-type-liste { background:#F5F3FF; color:#6D28D9; }
+.wm-type-entite { background:#FFF7ED; color:#C2410C; }
+.wm-type-equipe { background:#FDF2F8; color:#BE185D; }
+.ts-control .wm-groupe { font-weight:600; }
+.ts-control .wm-groupe i { color:#6D28D9; margin-right:.25rem; }
 .wm-nouveaux { margin:0 1rem 1rem; border:1px dashed #CBD5E1; border-radius:10px; padding:.65rem .8rem; font-size:.8rem; }
 .wm-nouveaux .ligne { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin-top:.35rem; }
 .wm-nouveaux .ligne code { font-size:.78rem; color:#334155; }
@@ -250,7 +259,9 @@
                     @if($peutCrm)
                     <li class="nav-item"><button type="button" class="nav-link" data-rep-source="crm"><i class="fas fa-handshake me-1"></i>Contacts CRM</button></li>
                     @endif
+                    <li class="nav-item"><button type="button" class="nav-link" data-rep-source="groupes"><i class="fas fa-people-group me-1"></i>Groupes</button></li>
                 </ul>
+                <div class="text-muted mb-2 d-none" style="font-size:.75rem;" id="wmRepAideGroupes">Listes de diffusion, entités et équipes : les adresses sont ajoutées à l'envoi. En <strong>Cci</strong>, les membres ne voient pas les adresses des autres. <a href="{{ route('intranet.mails.listes.index') }}" target="_blank">Gérer mes listes</a></div>
                 <input type="search" class="form-control mb-2" id="wmRepRecherche" placeholder="Rechercher un nom, un email, un poste…" autocomplete="off">
                 <div id="wmRepListe" aria-live="polite"></div>
             </div>
@@ -300,15 +311,18 @@
     });
 
     // ── Destinataires : autocomplétion CRM (Tom Select) ───
-    const TYPES = { collaborateur: 'Collaborateur', contact: 'CRM', organisation: 'Organisation' };
+    const TYPES = { collaborateur: 'Collaborateur', contact: 'CRM', organisation: 'Organisation', liste: 'Liste', entite: 'Entité', equipe: 'Équipe' };
+    const estGroupe = v => /^(liste|entite|equipe):\d+$/.test(v);
+    const GROUPES_INITIAUX = @json($groupesInitiaux);
     const estEmail = v => /<?[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+>?\s*$/.test(v);
     const adresse = v => ((v.match(/<([^>]+)>/) || [])[1] || v).trim().toLowerCase();
     const champs = ['wmA', 'wmCc', 'wmCci'].map(function (id) {
         return new TomSelect('#' + id, {
             delimiter: ',', persist: false, create: true, createOnBlur: true, maxOptions: 20,
-            valueField: 'valeur', labelField: 'valeur', searchField: ['nom', 'email', 'valeur'],
+            valueField: 'valeur', labelField: 'valeur', searchField: ['nom', 'email', 'valeur', 'info'],
             dropdownParent: 'body', loadThrottle: 250,
             createFilter: v => estEmail(v),
+            options: GROUPES_INITIAUX,
             shouldLoad: q => q.length >= 2,
             load: function (q, cb) {
                 fetch(URLS.destinataires + '?q=' + encodeURIComponent(q), { headers: { 'Accept': 'application/json' } })
@@ -316,11 +330,15 @@
             },
             render: {
                 option: (d, esc) => '<div><div>' + esc(d.nom || d.valeur) + (d.type ? '<span class="wm-type wm-type-' + esc(d.type) + '">' + esc(TYPES[d.type] || '') + '</span>' : '') + '</div><div class="wm-opt-info">' + esc(d.email || '') + (d.info ? ' · ' + esc(d.info) : '') + '</div></div>',
-                item: (d, esc) => '<div class="' + (estEmail(d.valeur) ? '' : 'invalide') + '" title="' + esc(adresse(d.valeur)) + '">' + esc(d.nom || d.valeur) + '</div>',
+                item: (d, esc) => estGroupe(d.valeur)
+                    ? '<div class="wm-groupe" title="' + esc(TYPES[d.type] || 'Groupe') + ' — développé en adresses à l\'envoi"><i class="fas fa-people-group"></i>' + esc(d.nom || d.valeur) + '</div>'
+                    : '<div class="' + (estEmail(d.valeur) ? '' : 'invalide') + '" title="' + esc(adresse(d.valeur)) + '">' + esc(d.nom || d.valeur) + '</div>',
                 option_create: (d, esc) => '<div class="create">Ajouter <strong>' + esc(d.input) + '</strong></div>',
                 no_results: () => '<div class="no-results">Tapez une adresse email complète</div>',
             },
             onChange: () => { majCrm(); majNouveaux(); },
+            // Efface la recherche après chaque choix (sinon la saisie suivante s'y ajoute)
+            onItemAdd: function () { this.setTextboxValue(''); this.refreshOptions(false); },
         });
     });
     document.getElementById('wmToggleCc').addEventListener('click', function () {
@@ -352,18 +370,19 @@
                 if (n !== repRequete) return;
                 if (!entrees.length) { repMessage('Aucun résultat avec une adresse email.'); return; }
                 repListe.textContent = '';
-                const deja = new Set(champs.flatMap(ts => ts.items).map(adresse));
+                const deja = new Set(champs.flatMap(ts => ts.items).map(v => estGroupe(v) ? v : adresse(v)));
                 entrees.forEach(function (e) {
                     const lab = document.createElement('label');
                     const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'form-check-input m-0 flex-shrink-0';
-                    cb.checked = repChoix.has(e.email); cb.disabled = deja.has(e.email);
-                    cb.addEventListener('change', () => { cb.checked ? repChoix.set(e.email, e) : repChoix.delete(e.email); repMajCompte(); });
+                    const cle = e.email || e.valeur;
+                    cb.checked = repChoix.has(cle); cb.disabled = deja.has(cle);
+                    cb.addEventListener('change', () => { cb.checked ? repChoix.set(cle, e) : repChoix.delete(cle); repMajCompte(); });
                     const txt = document.createElement('div'); txt.className = 'flex-grow-1'; txt.style.minWidth = '0';
                     const nom = document.createElement('div'); nom.className = 'nom text-truncate'; nom.textContent = e.nom;
                     const type = document.createElement('span'); type.className = 'wm-type wm-type-' + e.type; type.textContent = TYPES[e.type] || '';
                     nom.appendChild(type);
                     const info = document.createElement('div'); info.className = 'info text-truncate';
-                    info.textContent = e.email + (e.info ? ' · ' + e.info : '') + (deja.has(e.email) ? ' · déjà ajouté' : '');
+                    info.textContent = [e.email, e.info].filter(Boolean).join(' · ') + (deja.has(cle) ? ' · déjà ajouté' : '');
                     txt.append(nom, info); lab.append(cb, txt); repListe.appendChild(lab);
                 });
             }).catch(() => repMessage('Chargement impossible.', 'text-danger'));
@@ -372,6 +391,7 @@
         b.addEventListener('click', function () {
             repModal.querySelectorAll('[data-rep-source]').forEach(x => x.classList.toggle('active', x === b));
             repSource = b.dataset.repSource; repCharger();
+            document.getElementById('wmRepAideGroupes').classList.toggle('d-none', repSource !== 'groupes');
         });
     });
     repRecherche.addEventListener('input', () => { clearTimeout(repTimer); repTimer = setTimeout(repCharger, 250); });
