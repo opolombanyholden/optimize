@@ -77,6 +77,12 @@
                     <span class="sb-badge-alert {{ empty($messagesNonLus) ? 'd-none' : '' }}" data-badge="chat">{{ $messagesNonLus ?? 0 }}</span>
                 </a>
             </li>
+            <li>
+                <a href="{{ route('social.groups.index') }}" class="sb-link {{ request()->routeIs('social.groups.*') ? 'active' : '' }}">
+                    <span class="sb-icon"><i class="fas fa-people-group"></i></span>
+                    <span class="sb-label">Discussion de groupe</span>
+                </a>
+            </li>
         </ul>
 
         @php
@@ -363,12 +369,6 @@
                 <a href="{{ route('social.dashboard', ['filter' => 'mine']) }}" class="sb-link {{ request()->routeIs('social.dashboard') && request()->query('filter') === 'mine' ? 'active' : '' }}">
                     <span class="sb-icon"><i class="fas fa-user-pen"></i></span>
                     <span class="sb-label">Mes publications</span>
-                </a>
-            </li>
-            <li>
-                <a href="{{ route('social.groups.index') }}" class="sb-link {{ request()->routeIs('social.groups.*') ? 'active' : '' }}">
-                    <span class="sb-icon"><i class="fas fa-people-group"></i></span>
-                    <span class="sb-label">Discussion de groupe</span>
                 </a>
             </li>
         </ul>
