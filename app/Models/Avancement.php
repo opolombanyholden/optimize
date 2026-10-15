@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Avancement extends Model
 {
+    use SoftDeletes;
+
     public const STATUT_PROPOSE = 'propose';
     public const STATUT_VALIDE  = 'valide';
     public const STATUT_REFUSE  = 'refuse';

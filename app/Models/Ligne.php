@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Ligne extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'id_titre', 'nature', 'seuil', 'libelle', 'description',
         'attribut1', 'attribut2', 'attribut3', 'effacer',

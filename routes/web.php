@@ -1286,6 +1286,16 @@ Route::middleware(['auth'])->group(function () {
 
     // ===== ADMINISTRATION / PARAMÉTRAGE =====
     Route::prefix('admin')->name('admin.')->middleware('role:super-admin|admin')->group(function () {
+        // Corbeille : super-admin uniquement
+        Route::prefix('corbeille')->name('corbeille.')->middleware('role:super-admin')->group(function () {
+            $cb = \App\Http\Controllers\Admin\CorbeilleController::class;
+            Route::get('/',                 [$cb, 'index'])->name('index');
+            Route::get('{type}/{id}',       [$cb, 'show'])->name('show');
+            Route::post('restaurer',        [$cb, 'restaurer'])->name('restaurer');
+            Route::delete('supprimer',      [$cb, 'supprimer'])->name('supprimer');
+            Route::delete('vider',          [$cb, 'vider'])->name('vider');
+        });
+
 
         // ── Utilisateurs (CRUD + rôles + reset password + activation) ─────
         $uc = \App\Http\Controllers\Admin\UserController::class;

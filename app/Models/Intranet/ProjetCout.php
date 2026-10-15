@@ -2,7 +2,10 @@
 namespace App\Models\Intranet;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 class ProjetCout extends Model {
+    use SoftDeletes;
+
     protected $table = 'intranet_projet_couts';
     protected $fillable = ['projet_id','phase_id','tache_id','activite_id','libelle','categorie','montant_estime','montant_reel','date_cout','notes','created_by'];
     protected $casts = ['date_cout'=>'date','montant_estime'=>'decimal:2','montant_reel'=>'decimal:2'];

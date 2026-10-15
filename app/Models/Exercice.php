@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Exercice extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'exercice', 'libelle', 'id_regroupement', 'dateeffect',
         'datedebut', 'datefin', 'entite', 'budgetglobalinitial',

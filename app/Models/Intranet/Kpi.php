@@ -2,7 +2,10 @@
 namespace App\Models\Intranet;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 class Kpi extends Model {
+    use SoftDeletes;
+
     protected $table = 'intranet_kpi';
     protected $fillable = ['titre','description','objectif_id','valeur_cible','valeur_actuelle','unite','tendance','periodicite','created_by'];
     protected $casts = ['valeur_cible'=>'decimal:4','valeur_actuelle'=>'decimal:4'];

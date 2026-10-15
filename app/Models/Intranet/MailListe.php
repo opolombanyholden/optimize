@@ -5,10 +5,13 @@ namespace App\Models\Intranet;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** Liste de diffusion du Mail pro (voir App\Services\Mail\Diffusion). */
 class MailListe extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'mail_listes';
 
     protected $fillable = ['nom', 'description', 'proprietaire_id', 'visibilite'];

@@ -90,6 +90,11 @@ Les anciennes tables ERP (`absences`, `commande_fournisseurs`, `dysfonctionnemen
 - Nouvelle entité : ajouter les permissions au `RolePermissionSeeder` et, si elle a un propriétaire, une ligne dans `config/proprietes.php` puis `php artisan db:seed --class=PermissionsPropresSeeder`.
 - Dans les vues, passer le modèle : `@can('update:affilie', $affilie)` accepte le propriétaire.
 
+### Corbeille et unicité
+- Les suppressions passent par SoftDeletes ; `App\Support\Corbeille` + `corbeille_journal` (qui a supprimé quoi). Écran **Administration → Corbeille**, super-admin uniquement : restaurer / supprimer définitivement.
+- Les contraintes d'unicité des tables à corbeille sont des index partiels `WHERE deleted_at IS NULL`, et les règles `unique` / `exists` ignorent la corbeille (`App\Support\VerificateurPresence`). Un email ou un code d'un élément supprimé est donc réutilisable ; une restauration en conflit est refusée.
+- Nouvelle table à corbeille : ajouter `softDeletes()` + le trait ; toute contrainte unique doit être créée en index partiel (`->where('deleted_at', null)` n'existe pas en Blueprint : `DB::statement('CREATE UNIQUE INDEX … WHERE deleted_at IS NULL')`). Pas d'`upsert()` sur ces tables.
+
 ### Liens optionnels
 - Tâche peut être liée à un projet (`projet_id` nullable) ou autonome
 - Tâche peut être liée à un objectif stratégique (`objectif_id` nullable)

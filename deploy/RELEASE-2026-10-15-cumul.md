@@ -11,13 +11,16 @@ Archive : `deploy/dist/optimize-20261015-cumul.zip`. Elle reprend tout ce qui a 
 | **Menu mobile** | Le menu latéral et la messagerie instantanée réagissent de nouveau (erreur JavaScript corrigée) |
 | **Mail pro — destinataires** | Suggestions depuis l'annuaire des collaborateurs et le CRM ; bouton **Répertoire** ; enregistrement facultatif des adresses inconnues comme contacts CRM |
 | **Newsletters** (Intranet → Communication → Newsletters) | **Rédaction libre** dans un éditeur visuel complet (titres, polices, tailles, couleurs, alignement, listes, liens, images insérées et redimensionnables, plein écran) et blocs (titre, texte, image, bouton, séparateur, **contenus de l'intranet** : actualités, annonces, événements, wiki, documents), aperçu en direct ordinateur / mobile, envoi de test, envoi via un compte Mail pro en copie cachée par lots de 50, publication sans envoi, archive en ligne pour tous, duplication. Droits `create / update / delete / publish : newsletter` (et « propres ») donnés à super-admin et admin |
+| **Corbeille** (Administration → Corbeille, super-admin uniquement) | Tout ce que les utilisateurs suppriment y arrive, avec l'auteur et la date ; restauration ou suppression définitive (unitaire, sélection, ou toute une catégorie). Les emails, codes, matricules… d'éléments en corbeille redeviennent disponibles : **un utilisateur supprimé peut être recréé**. Suppression douce étendue (éléments de projet, KPI, jalons, listes de diffusion, plannings, soldes de congés, avancements, exercices, comptes, lignes, entités…) |
 | **Mail pro — envoi groupé** | **Listes de diffusion** (privées, partagées avec des personnes, entités ou équipes, publiques) ; envoi à une **entité** de l'annuaire (sous-entités comprises) ou à une **équipe** ; dédoublonnage ; 300 destinataires au maximum |
 
-2 nouvelles migrations, additives et réversibles :
+3 nouvelles migrations :
 ```
 2026_10_15_100000_create_mail_listes   (mail_listes, mail_liste_membres, mail_liste_acces)
 2026_10_15_110000_create_newsletters   (intranet_newsletters)
+2026_10_16_100000_corbeille            (colonnes deleted_at, corbeille_journal, contraintes uniques limitées aux éléments actifs)
 ```
+La migration `corbeille` remplace les contraintes uniques des tables à corbeille par des index partiels (`WHERE deleted_at IS NULL`). Elle n'échoue pas sur des doublons existants, puisqu'elle rend la règle plus souple. Son retour arrière garde ces index.
 
 ## Déploiement (terminal cPanel)
 ```bash
@@ -50,13 +53,14 @@ tail -20 storage/logs/laravel.log
 - [ ] Annuaire → Services : rattacher des collaborateurs pour pouvoir écrire à une entité
 - [ ] Intranet → Communication → **Newsletters** → Nouvelle newsletter : « Contenu de l'intranet » → « Les 3 plus récents », un bloc Texte, Enregistrer → l'aperçu se met à jour
 - [ ] Envoyer → « M'envoyer un test » : le mail arrive avec ses images
+- [ ] Supprimer un utilisateur, puis le recréer avec le même email → accepté ; **Administration → Corbeille** (super-admin) : l'ancien compte y figure, « supprimé par » renseigné ; « Restaurer » est refusé tant que l'email est repris
 - [ ] Un agent (rôle user) voit l'archive des newsletters publiées mais pas le bouton « Nouvelle newsletter"
 
 ## Retour arrière
 ```bash
 cd ~/public_html
 php artisan down
-php artisan migrate:rollback --step=2 --force     # retire les tables des newsletters et des listes de diffusion
+php artisan migrate:rollback --step=3 --force     # retire corbeille_journal, les newsletters et les listes de diffusion
 tar xzf ~/backups/optimize-site-<STAMP>.tar.gz -C ~/public_html
 php artisan optimize:clear && php artisan config:cache && php artisan route:cache && php artisan view:cache
 php artisan up

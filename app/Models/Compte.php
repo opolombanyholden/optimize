@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Compte extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'code', 'nom', 'filename', 'type', 'entite_id',
         'solde', 'solde_initial', 'devise', 'actif',

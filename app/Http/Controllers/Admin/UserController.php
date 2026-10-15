@@ -220,11 +220,11 @@ class UserController extends Controller
         $mustChange   = (bool) $request->input('must_change_password', true);
         $estSuperAdmin = auth()->user()->hasRole('super-admin');
 
-        // ── Caches : rôles valides + comptes existants (y compris supprimés, l'unicité DB les inclut) ──
+        // ── Caches : rôles valides + comptes actifs (les comptes en corbeille ne bloquent plus l'email ni le matricule) ──
         $rolesValides = Role::pluck('name')->all();
-        $existantsParEmail = User::withTrashed()->with('roles:id,name')->get()
+        $existantsParEmail = User::with('roles:id,name')->get()
             ->keyBy(fn($u) => mb_strtolower($u->email));
-        $matricules = User::withTrashed()->whereNotNull('matricule')->pluck('id', 'matricule')->all();
+        $matricules = User::whereNotNull('matricule')->pluck('id', 'matricule')->all();
         // Postes valides : référentiel RH, comparaison insensible à la casse et aux espaces multiples
         $cle = fn(?string $p) => mb_strtolower(preg_replace('/\s+/u', ' ', trim((string) $p)));
         $postesValides = Poste::actif()->pluck('libelle')->keyBy(fn($l) => $cle($l))->all();
@@ -247,7 +247,6 @@ class UserController extends Controller
             if (!$val('nom')) $errs[] = 'nom vide';
             if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errs[] = 'email invalide';
             elseif (isset($vusEmail[$email])) $errs[] = "email en double dans le fichier (ligne {$vusEmail[$email]})";
-            elseif ($existant?->trashed()) $errs[] = 'email appartenant à un compte supprimé';
             elseif ($existant && !$majExistants) $errs[] = 'email déjà utilisé (cochez « Mettre à jour les existants »)';
             if ($email) $vusEmail[$email] = $lineNum;
 

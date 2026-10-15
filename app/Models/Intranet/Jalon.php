@@ -7,10 +7,11 @@ use App\Traits\Intranet\HasPiecesJointes;
 use App\Traits\Intranet\HasProtection;
 use App\Traits\Intranet\HasValidation;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Jalon extends Model
 {
-    use HasValidation, HasPiecesJointes, HasProtection;
+    use HasValidation, HasPiecesJointes, HasProtection, SoftDeletes;
 
     protected $table = 'intranet_jalons';
 

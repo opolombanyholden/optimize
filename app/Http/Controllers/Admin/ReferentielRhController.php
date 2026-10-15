@@ -178,10 +178,10 @@ class ReferentielRhController extends Controller
         };
     }
 
-    /** Code libre ? (unicité scopée par type pour les tables polymorphes, hors élément courant) */
+    /** Code libre parmi les éléments actifs ? (unicité scopée par type pour les tables polymorphes, hors élément courant ; la corbeille ne bloque pas) */
     private function codeDisponible(array $meta, string $code, ?int $excludeId = null): bool
     {
-        $q = $meta['soft'] ? $meta['model']::withTrashed() : $meta['model']::query();
+        $q = $meta['model']::query();
         return !$this->applyTypeFilter($q, $meta)
             ->where($meta['col']['code'], $code)
             ->when($excludeId, fn($w) => $w->whereKeyNot($excludeId))

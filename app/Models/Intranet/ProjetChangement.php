@@ -3,8 +3,9 @@ namespace App\Models\Intranet;
 use App\Models\User;
 use App\Traits\Intranet\HasCommentaires;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 class ProjetChangement extends Model {
-    use HasCommentaires;
+    use HasCommentaires, SoftDeletes;
     protected $table = 'intranet_projet_changements';
     protected $fillable = ['projet_id','titre','description','type','justification','impact_cout','impact_delai_jours','impact_qualite','impact_risques','statut','demandeur_id','approuve_par','date_soumission','date_decision','decision_commentaire','created_by'];
     protected $casts = ['date_soumission'=>'date','date_decision'=>'date'];

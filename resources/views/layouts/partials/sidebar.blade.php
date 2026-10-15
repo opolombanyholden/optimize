@@ -1625,6 +1625,13 @@
             <li><a href="{{ route('admin.config.index') }}" class="sb-link {{ request()->routeIs('admin.config.*') ? 'active' : '' }}">
                 <span class="sb-icon"><i class="fas fa-sliders"></i></span><span class="sb-label">Configuration</span>
             </a></li>
+            @if(auth()->user()?->hasRole('super-admin'))
+            @php $nbCorbeille = \App\Support\Corbeille::total(); @endphp
+            <li><a href="{{ route('admin.corbeille.index') }}" class="sb-link {{ request()->routeIs('admin.corbeille.*') ? 'active' : '' }}">
+                <span class="sb-icon"><i class="fas fa-trash-can"></i></span><span class="sb-label">Corbeille</span>
+                @if($nbCorbeille)<span class="sb-badge-alert">{{ $nbCorbeille > 999 ? '999+' : $nbCorbeille }}</span>@endif
+            </a></li>
+            @endif
         </ul>
 
         <div class="sb-section-header admin">

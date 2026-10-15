@@ -8,7 +8,11 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    public function register(): void {}
+    public function register(): void
+    {
+        // Validation unique / exists : les éléments en corbeille ne comptent pas
+        $this->app->extend('validation.presence', fn($v, $app) => new \App\Support\VerificateurPresence($app['db']));
+    }
 
     public function boot(): void
     {
@@ -16,6 +20,7 @@ class AppServiceProvider extends ServiceProvider
         Paginator::useBootstrapFive();
 
         $this->droitsPropres();
+        $this->corbeille();
 
         // Observer : cascade objectif → évaluation lors d'un changement de statut final
         \App\Models\Intranet\Objectif::observe(\App\Observers\ObjectifObserver::class);
@@ -106,5 +111,23 @@ class AppServiceProvider extends ServiceProvider
             if ($modele) return \App\Support\Proprietaire::estProprietaire($user, $modele, $entite) ? true : null;
             return \App\Support\Proprietaire::estRestreinte($entite) ? true : null;
         });
+    }
+
+    /** Journal de corbeille : qui a supprimé quoi (suppression douce), effacé à la restauration ou à la suppression définitive. */
+    private function corbeille(): void
+    {
+        \Illuminate\Support\Facades\Event::listen('eloquent.deleted: *', function (string $evenement, array $donnees) {
+            $m = $donnees[0] ?? null;
+            if ($m instanceof \Illuminate\Database\Eloquent\Model && method_exists($m, 'isForceDeleting') && !$m->isForceDeleting()) {
+                try { \App\Support\Corbeille::journaliser($m); } catch (\Throwable) {}
+            }
+        });
+        foreach (['restored', 'forceDeleted'] as $e) {
+            \Illuminate\Support\Facades\Event::listen("eloquent.{$e}: *", function (string $evenement, array $donnees) {
+                if (($m = $donnees[0] ?? null) instanceof \Illuminate\Database\Eloquent\Model) {
+                    try { \App\Support\Corbeille::oublier($m); } catch (\Throwable) {}
+                }
+            });
+        }
     }
 }
