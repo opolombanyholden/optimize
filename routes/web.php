@@ -1180,6 +1180,27 @@ Route::middleware(['auth'])->group(function () {
             Route::delete('{compte}/{uid}',                   [$ml, 'destroy'])->whereNumber('uid')->name('destroy');
         });
 
+        // ─── NEWSLETTERS ─────────────────────────────────
+        Route::prefix('newsletters')->name('newsletters.')->group(function () {
+            $nl = \App\Http\Controllers\Intranet\NewsletterController::class;
+            $rediger = 'permission:create:newsletter|update:newsletter';
+            Route::get('/',                                [$nl, 'index'])->name('index');
+            Route::get('nouvelle',                         [$nl, 'create'])->middleware('permission:create:newsletter')->name('create');
+            Route::post('/',                               [$nl, 'store'])->middleware('permission:create:newsletter')->name('store');
+            Route::post('apercu',                          [$nl, 'apercu'])->middleware([$rediger, 'throttle:120,1'])->name('apercu');
+            Route::get('contenus',                         [$nl, 'contenus'])->middleware($rediger)->name('contenus');
+            Route::post('images',                          [$nl, 'image'])->middleware([$rediger, 'throttle:30,1'])->name('images');
+            Route::get('{newsletter}',                     [$nl, 'show'])->whereNumber('newsletter')->name('show');
+            Route::get('{newsletter}/modifier',            [$nl, 'edit'])->middleware('permission:update:newsletter')->name('edit');
+            Route::put('{newsletter}',                     [$nl, 'update'])->middleware('permission:update:newsletter')->name('update');
+            Route::delete('{newsletter}',                  [$nl, 'destroy'])->middleware('permission:delete:newsletter')->name('destroy');
+            Route::post('{newsletter}/dupliquer',          [$nl, 'dupliquer'])->middleware('permission:create:newsletter')->name('dupliquer');
+            Route::get('{newsletter}/destinataires',       [$nl, 'compter'])->middleware('permission:publish:newsletter')->name('compter');
+            Route::post('{newsletter}/test',               [$nl, 'test'])->middleware(['permission:publish:newsletter', 'throttle:10,1'])->name('test');
+            Route::post('{newsletter}/publier',            [$nl, 'publier'])->middleware('permission:publish:newsletter')->name('publier');
+            Route::post('{newsletter}/envoyer',            [$nl, 'envoyer'])->middleware(['permission:publish:newsletter', 'throttle:5,1'])->name('envoyer');
+        });
+
         // ─── ANNUAIRE ─────────────────────────────────────
         Route::prefix('annuaire')->name('annuaire.')->group(function () {
             // Collaborateurs (lecture seule)

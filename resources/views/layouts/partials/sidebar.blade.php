@@ -81,7 +81,7 @@
 
         @php
         $accOpen = [
-            'communication' => request()->routeIs('intranet.annonces.*','intranet.news.*'),
+            'communication' => request()->routeIs('intranet.annonces.*','intranet.news.*','intranet.newsletters.*'),
             'agenda'        => request()->routeIs('intranet.calendrier','intranet.evenements.*'),
             'crm'           => request()->routeIs('intranet.contacts.*','intranet.organisations.*','intranet.opportunites.*','intranet.pipeline'),
             'documents'     => request()->routeIs('intranet.courriers.*','intranet.ressources.*','intranet.mediatheque.*','intranet.archives.*','intranet.templates.*'),
@@ -124,6 +124,12 @@
                             <a href="{{ route('intranet.news.index') }}" class="sb-link {{ request()->routeIs('intranet.news.*') ? 'active' : '' }}">
                                 <span class="sb-icon"><i class="fas fa-newspaper"></i></span>
                                 <span class="sb-label">Actualités</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('intranet.newsletters.index') }}" class="sb-link {{ request()->routeIs('intranet.newsletters.*') ? 'active' : '' }}">
+                                <span class="sb-icon"><i class="fas fa-envelope-open-text"></i></span>
+                                <span class="sb-label">Newsletters</span>
                             </a>
                         </li>
                     </ul>

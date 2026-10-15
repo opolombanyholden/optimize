@@ -72,5 +72,6 @@ return [
         'organisation_crm'   => [Intranet\ContactOrganisation::class, ['col:created_by']],
         'opportunite'        => [Intranet\Opportunite::class,        ['col:created_by']],
         'groupe'             => [Intranet\Groupe::class,             ['col:created_by']],
+        'newsletter'         => [Intranet\Newsletter::class,         ['col:created_by']],
     ],
 ];

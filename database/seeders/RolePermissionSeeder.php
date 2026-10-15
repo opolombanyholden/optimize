@@ -43,7 +43,7 @@ class RolePermissionSeeder extends Seeder
                 'projet_intranet', 'tache_intranet', 'rapport',
                 'objectif', 'kpi', 'evaluation', 'plan_action',
                 'wiki', 'contact', 'organisation_crm',
-                'opportunite', 'groupe',
+                'opportunite', 'groupe', 'newsletter',
             ],
         ];
 
