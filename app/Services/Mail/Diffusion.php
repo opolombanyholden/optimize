@@ -2,8 +2,11 @@
 
 namespace App\Services\Mail;
 
+use App\Models\Intranet\Contact;
+use App\Models\Intranet\ContactOrganisation;
 use App\Models\Intranet\Groupe;
 use App\Models\Intranet\MailListe;
+use App\Models\Intranet\SecteurActivite;
 use App\Models\Intranet\Service;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -11,12 +14,20 @@ use Symfony\Component\Mime\Address;
 
 /**
  * Envoi groupé du Mail pro : listes de diffusion, entités (services de l'annuaire,
- * sous-entités comprises) et équipes. Dans les champs À / Cc / Cci, un groupe est
- * un jeton `liste:12`, `entite:3` ou `equipe:5`, remplacé par les adresses à l'envoi.
+ * sous-entités comprises), équipes et groupes de contacts CRM. Dans les champs À / Cc / Cci,
+ * un groupe est un jeton remplacé par les adresses à l'envoi :
+ *   liste:12, entite:3, equipe:5            — collaborateurs / listes
+ *   crm:0                                   — tous les contacts CRM
+ *   crmcat:client                           — contacts CRM d'une catégorie
+ *   crmorg:7                                — contacts d'une organisation CRM (+ son adresse)
+ *   secteur:4                               — contacts des organisations d'un secteur d'activité
+ * Les groupes CRM demandent le droit read:contact.
  */
 class Diffusion
 {
-    public const MOTIF_JETON = '/^(liste|entite|equipe):(\d+)$/';
+    public const MOTIF_JETON = '/^(?:(liste|entite|equipe|crm|crmorg|secteur):(\d+)|(crmcat):([a-z_]{2,30}))$/';
+
+    public const CATEGORIES_CRM = ['client' => 'Clients', 'fournisseur' => 'Fournisseurs', 'partenaire' => 'Partenaires', 'sponsor' => 'Sponsors', 'prospect' => 'Prospects', 'autre' => 'Autres contacts'];
 
     /** Groupes proposés à l'utilisateur (autocomplétion / fenêtre Répertoire). */
     public static function groupes(User $user, string $q = '', int $limite = 100): Collection
@@ -39,7 +50,32 @@ class Diffusion
         $equipes = $filtre(Groupe::query()->withCount('membres'), 'nom')->orderBy('nom')->limit($limite)->get()
             ->map(fn($g) => self::entree("equipe:{$g->id}", $g->nom, 'equipe', $g->membres_count.' membre(s)'));
 
-        return $listes->concat($entites)->concat($equipes)->values();
+        $crm = collect();
+        if ($user->can('read:contact')) {
+            $avecEmail = fn($b) => $b->whereNotNull('email')->where('email', '!=', '');
+            $tous = $avecEmail(Contact::query())->count();
+            if ($tous && ($q === '' || mb_stripos('tous les contacts crm', $q) !== false)) {
+                $crm->push(self::entree('crm:0', 'Tous les contacts CRM', 'crm', $tous.' contact(s)'));
+            }
+            $parCategorie = $avecEmail(Contact::query())->whereNotNull('categorie')->groupBy('categorie')
+                ->selectRaw('categorie, count(*) as n')->pluck('n', 'categorie');
+            foreach (self::CATEGORIES_CRM as $code => $nom) {
+                if (($parCategorie[$code] ?? 0) && ($q === '' || mb_stripos($nom, $q) !== false)) {
+                    $crm->push(self::entree("crmcat:{$code}", 'CRM — '.$nom, 'crm', $parCategorie[$code].' contact(s)'));
+                }
+            }
+            $crm = $crm->concat($filtre(SecteurActivite::query(), 'nom')->orderBy('nom')->limit($limite)->get()
+                ->map(function ($sa) use ($avecEmail) {
+                    $n = $avecEmail(Contact::whereHas('organisation', fn($o) => $o->where('secteur_id', $sa->id)))->count();
+                    return $n ? self::entree("secteur:{$sa->id}", 'Secteur — '.$sa->nom, 'crm', $n.' contact(s)') : null;
+                })->filter());
+            $crm = $crm->concat($filtre(ContactOrganisation::query()->withCount(['contacts' => fn($c) => $avecEmail($c)]), 'nom')
+                ->orderBy('nom')->limit($q === '' ? 30 : $limite)->get()
+                ->filter(fn($o) => $o->contacts_count || $o->email)
+                ->map(fn($o) => self::entree("crmorg:{$o->id}", $o->nom, 'crmorg', $o->contacts_count.' contact(s)'.($o->email ? " + adresse de l'organisation" : ''))));
+        }
+
+        return $listes->concat($entites)->concat($equipes)->concat($crm)->values();
     }
 
     private static function entree(string $jeton, string $nom, string $type, string $info): array
@@ -59,9 +95,19 @@ class Diffusion
     public static function adresses(string $jeton, User $user): ?array
     {
         if (!preg_match(self::MOTIF_JETON, trim($jeton), $m)) return null;
-        [, $type, $id] = $m;
+        $type = ($m[1] ?? '') !== '' ? $m[1] : $m[3];
+        $id = ($m[1] ?? '') !== '' ? $m[2] : $m[4];
+        if (in_array($type, ['crm', 'crmcat', 'crmorg', 'secteur'], true) && !$user->can('read:contact')) return null;
 
         $paires = match ($type) {
+            'crm'     => self::membresContacts(Contact::query()),
+            'crmcat'  => isset(self::CATEGORIES_CRM[$id]) ? self::membresContacts(Contact::where('categorie', $id)) : null,
+            'crmorg'  => ($org = ContactOrganisation::find($id))
+                            ? [...($org->email ? [[$org->email, $org->nom]] : []), ...self::membresContacts(Contact::where('organisation_id', $id))]
+                            : null,
+            'secteur' => SecteurActivite::whereKey($id)->exists()
+                            ? self::membresContacts(Contact::whereHas('organisation', fn($o) => $o->where('secteur_id', $id)))
+                            : null,
             'liste'  => self::membresListe((int) $id, $user),
             'entite' => self::membresUtilisateurs(User::actif()->whereHas('services', fn($s) => $s
                             ->whereIn('intranet_services.id', self::idsEntite((int) $id))->whereNull('intranet_service_user.date_depart'))),
@@ -82,10 +128,16 @@ class Diffusion
     public static function libelle(string $jeton): string
     {
         if (!preg_match(self::MOTIF_JETON, $jeton, $m)) return $jeton;
-        $nom = match ($m[1]) {
-            'liste'  => MailListe::whereKey($m[2])->value('nom'),
-            'entite' => Service::whereKey($m[2])->value('nom'),
-            'equipe' => Groupe::whereKey($m[2])->value('nom'),
+        $type = ($m[1] ?? '') !== '' ? $m[1] : $m[3];
+        $id = ($m[1] ?? '') !== '' ? $m[2] : $m[4];
+        $nom = match ($type) {
+            'liste'   => MailListe::whereKey($id)->value('nom'),
+            'entite'  => Service::whereKey($id)->value('nom'),
+            'equipe'  => Groupe::whereKey($id)->value('nom'),
+            'crm'     => 'Tous les contacts CRM',
+            'crmcat'  => isset(self::CATEGORIES_CRM[$id]) ? 'CRM — '.self::CATEGORIES_CRM[$id] : null,
+            'crmorg'  => ContactOrganisation::whereKey($id)->value('nom'),
+            'secteur' => ($n = SecteurActivite::whereKey($id)->value('nom')) ? 'Secteur — '.$n : null,
         };
         return $nom ?? $jeton;
     }
@@ -104,6 +156,18 @@ class Diffusion
             }
             return [$m->email, $m->nom];
         })->filter()->values()->all();
+    }
+
+    private static function membresContacts($requete): array
+    {
+        return $requete->whereNotNull('email')->where('email', '!=', '')->get(['email', 'nom', 'prenoms'])
+            ->map(fn($c) => [$c->email, trim($c->prenoms.' '.$c->nom)])->all();
+    }
+
+    /** Type d'un jeton (liste, entite, equipe, crm, crmcat, crmorg, secteur). */
+    public static function typeJeton(string $jeton): ?string
+    {
+        return preg_match(self::MOTIF_JETON, trim($jeton), $m) ? (($m[1] ?? '') !== '' ? $m[1] : $m[3]) : null;
     }
 
     private static function membresUtilisateurs($requete): array

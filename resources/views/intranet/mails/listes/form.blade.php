@@ -96,7 +96,9 @@
 <script>
 (function () {
     const URL_DEST = @json(route('intranet.mails.destinataires'));
-    const LIBELLES = { collaborateur: 'Collaborateur', contact: 'CRM', organisation: 'Organisation', externe: 'Adresse libre', entite: 'Entité', equipe: 'Équipe' };
+    const LIBELLES = { collaborateur: 'Collaborateur', contact: 'CRM', organisation: 'Organisation', externe: 'Adresse libre', entite: 'Entité', equipe: 'Équipe', liste: 'Liste', crm: 'Groupe CRM', crmorg: 'Organisation CRM' };
+    const URL_DEV = @json(route('intranet.mails.developper'));
+    const estGroupe = v => /^((liste|entite|equipe|crm|crmorg|secteur):\d+|crmcat:[a-z_]+)$/.test(v);
     const estEmail = v => /<?[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+>?\s*$/.test(v);
     const option = (d, esc) => '<div><div>' + esc(d.nom || d.valeur) + (d.type ? '<span class="ld-type ld-type-' + esc(d.type) + '">' + esc(LIBELLES[d.type] || '') + '</span>' : '') + '</div><div class="ld-info">' + esc(d.email || '') + (d.info ? (d.email ? ' · ' : '') + esc(d.info) : '') + '</div></div>';
 
@@ -107,10 +109,21 @@
         options: @json($membres), plugins: ['remove_button'], dropdownParent: 'body', loadThrottle: 250,
         createFilter: v => estEmail(v), shouldLoad: q => q.length >= 2,
             // Efface la recherche après chaque choix (sinon la saisie suivante s'y ajoute)
-            onItemAdd: function () { this.setTextboxValue(''); this.refreshOptions(false); },
+            onItemAdd: function (valeur) {
+                this.setTextboxValue(''); this.refreshOptions(false);
+                // Groupe choisi : remplacé par ses membres, un par un
+                if (!estGroupe(valeur)) return;
+                const ts = this;
+                ts.removeItem(valeur, true);
+                fetch(URL_DEV + '?jeton=' + encodeURIComponent(valeur), { headers: { 'Accept': 'application/json' } })
+                    .then(r => r.ok ? r.json() : []).then(function (membres) {
+                        membres.forEach(m => { ts.addOption(m); ts.addItem(m.valeur, true); });
+                        ts.refreshItems();
+                    }).catch(() => {});
+            },
         load: function (q, cb) {
-            Promise.all(['collaborateurs', 'crm'].map(s => fetch(URL_DEST + '?source=' + s + '&q=' + encodeURIComponent(q), { headers: { 'Accept': 'application/json' } }).then(r => r.ok ? r.json() : []).catch(() => [])))
-                .then(r => cb(r.flat().filter(e => e.email))).catch(() => cb());
+            Promise.all(['collaborateurs', 'crm', 'groupes'].map(s => fetch(URL_DEST + '?source=' + s + '&q=' + encodeURIComponent(q), { headers: { 'Accept': 'application/json' } }).then(r => r.ok ? r.json() : []).catch(() => [])))
+                .then(r => cb(r.flat().filter(e => e.email || estGroupe(e.valeur)))).catch(() => cb());
         },
         render: {
             option: option,

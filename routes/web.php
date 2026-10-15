@@ -1165,6 +1165,7 @@ Route::middleware(['auth'])->group(function () {
             Route::delete('pieces/{id}',                      [$ml, 'destroyPiece'])->name('pieces.destroy');
             Route::get('destinataires',                       [$ml, 'destinataires'])->name('destinataires');
             Route::get('inconnus',                           [$ml, 'inconnus'])->name('inconnus');
+            Route::get('developper',                         [$ml, 'developper'])->name('developper');
             Route::get('crm-correspondants',                  [$ml, 'crmCorrespondants'])->name('crm-correspondants');
             Route::get('liens',                               [$ml, 'rechercherLiens'])->name('liens');
             Route::get('a-traiter',                           [$ml, 'aTraiter'])->name('a-traiter');

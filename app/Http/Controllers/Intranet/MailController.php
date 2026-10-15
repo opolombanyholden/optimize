@@ -631,6 +631,23 @@ class MailController extends Controller
         return ['valeur' => ($nom !== '' ? "{$nom} " : '').'<'.$email.'>', 'nom' => $nom ?: $email, 'email' => $email, 'info' => $info, 'type' => $type];
     }
 
+    /** Membres d'un groupe (liste, entité, équipe, groupe CRM) un par un : ajout en bloc dans une liste de diffusion. */
+    public function developper(Request $request)
+    {
+        $jeton = (string) $request->query('jeton', '');
+        $adresses = Diffusion::adresses($jeton, $request->user());
+        abort_if($adresses === null, 404);
+        $emails = array_map(fn($a) => mb_strtolower($a->getAddress()), $adresses);
+        $users = User::whereIn(DB::raw('LOWER(email)'), $emails)->pluck('poste', DB::raw('LOWER(email)'));
+        $contacts = Contact::with('organisation:id,nom')->whereIn(DB::raw('LOWER(email)'), $emails)->get()->keyBy(fn($c) => mb_strtolower($c->email));
+        return response()->json(array_map(function ($a) use ($users, $contacts) {
+            $e = mb_strtolower($a->getAddress());
+            [$info, $type] = $users->has($e) ? [$users[$e] ?: 'Collaborateur', 'collaborateur']
+                : (isset($contacts[$e]) ? [$contacts[$e]->organisation?->nom ?? 'Contact CRM', 'contact'] : ['Adresse', 'externe']);
+            return self::entree($a->getName(), $e, $info, $type);
+        }, $adresses));
+    }
+
     /** Adresses saisies absentes de tous les répertoires (proposées à l'enregistrement comme contact CRM). */
     public function inconnus(Request $request)
     {

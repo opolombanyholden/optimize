@@ -10,7 +10,8 @@
     // Groupes déjà présents (lien « Écrire » d'une liste, retour après erreur) : libellés pour l'affichage
     $groupesInitiaux = collect(preg_split('/[,;]+/', old('a', $brouillon['a']).','.old('cc', $brouillon['cc']).','.old('cci')))
         ->map(fn($v) => trim($v))->filter(fn($v) => \App\Services\Mail\Diffusion::estJeton($v))->unique()
-        ->map(fn($v) => ['valeur' => $v, 'nom' => \App\Services\Mail\Diffusion::libelle($v), 'email' => '', 'info' => '', 'type' => explode(':', $v)[0]])->values();
+        ->map(fn($v) => ['valeur' => $v, 'nom' => \App\Services\Mail\Diffusion::libelle($v), 'email' => '', 'info' => '',
+            'type' => ['crmcat' => 'crm', 'secteur' => 'crm'][\App\Services\Mail\Diffusion::typeJeton($v)] ?? \App\Services\Mail\Diffusion::typeJeton($v)])->values();
 @endphp
 
 @section('title', $titre.' — Mails')
@@ -87,6 +88,7 @@
 .wm-type-liste { background:#F5F3FF; color:#6D28D9; }
 .wm-type-entite { background:#FFF7ED; color:#C2410C; }
 .wm-type-equipe { background:#FDF2F8; color:#BE185D; }
+.wm-type-crm, .wm-type-crmorg { background:#EEF2FF; color:#4338CA; }
 .ts-control .wm-groupe { font-weight:600; }
 .ts-control .wm-groupe i { color:#6D28D9; margin-right:.25rem; }
 .wm-nouveaux { margin:0 1rem 1rem; border:1px dashed #CBD5E1; border-radius:10px; padding:.65rem .8rem; font-size:.8rem; }
@@ -261,7 +263,7 @@
                     @endif
                     <li class="nav-item"><button type="button" class="nav-link" data-rep-source="groupes"><i class="fas fa-people-group me-1"></i>Groupes</button></li>
                 </ul>
-                <div class="text-muted mb-2 d-none" style="font-size:.75rem;" id="wmRepAideGroupes">Listes de diffusion, entités et équipes : les adresses sont ajoutées à l'envoi. En <strong>Cci</strong>, les membres ne voient pas les adresses des autres. <a href="{{ route('intranet.mails.listes.index') }}" target="_blank">Gérer mes listes</a></div>
+                <div class="text-muted mb-2 d-none" style="font-size:.75rem;" id="wmRepAideGroupes">Listes de diffusion, entités, équipes et groupes de contacts CRM (catégorie, secteur, organisation) : les adresses sont ajoutées à l'envoi. En <strong>Cci</strong>, les membres ne voient pas les adresses des autres. <a href="{{ route('intranet.mails.listes.index') }}" target="_blank">Gérer mes listes</a></div>
                 <input type="search" class="form-control mb-2" id="wmRepRecherche" placeholder="Rechercher un nom, un email, un poste…" autocomplete="off">
                 <div id="wmRepListe" aria-live="polite"></div>
             </div>
@@ -311,8 +313,8 @@
     });
 
     // ── Destinataires : autocomplétion CRM (Tom Select) ───
-    const TYPES = { collaborateur: 'Collaborateur', contact: 'CRM', organisation: 'Organisation', liste: 'Liste', entite: 'Entité', equipe: 'Équipe' };
-    const estGroupe = v => /^(liste|entite|equipe):\d+$/.test(v);
+    const TYPES = { collaborateur: 'Collaborateur', contact: 'CRM', organisation: 'Organisation', liste: 'Liste', entite: 'Entité', equipe: 'Équipe', crm: 'Groupe CRM', crmorg: 'Organisation CRM' };
+    const estGroupe = v => /^((liste|entite|equipe|crm|crmorg|secteur):\d+|crmcat:[a-z_]+)$/.test(v);
     const GROUPES_INITIAUX = @json($groupesInitiaux);
     const estEmail = v => /<?[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+>?\s*$/.test(v);
     const adresse = v => ((v.match(/<([^>]+)>/) || [])[1] || v).trim().toLowerCase();

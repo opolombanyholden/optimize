@@ -71,7 +71,7 @@ body.nl-sans-defilement { overflow:hidden; }
 #nlContenusListe .ligne .info { font-size:.74rem; color:#64748B; }
 .ts-dropdown { z-index:10060; }
 .nl-type { display:inline-block; font-size:.6rem; font-weight:700; text-transform:uppercase; padding:.05rem .35rem; border-radius:4px; margin-left:.35rem; background:#F1F5F9; color:#475569; }
-.nl-type-tous, .nl-type-liste { background:#F5F3FF; color:#6D28D9; } .nl-type-entite { background:#FFF7ED; color:#C2410C; } .nl-type-equipe { background:#FDF2F8; color:#BE185D; }
+.nl-type-tous, .nl-type-liste { background:#F5F3FF; color:#6D28D9; } .nl-type-crm, .nl-type-crmorg, .nl-type-contact { background:#EEF2FF; color:#4338CA; } .nl-type-entite { background:#FFF7ED; color:#C2410C; } .nl-type-equipe { background:#FDF2F8; color:#BE185D; }
 @media (max-width: 991.98px) { .nl-apercu { position:static; } .nl-apercu iframe { height:70vh; } }
 </style>
 @endpush
@@ -138,7 +138,7 @@ body.nl-sans-defilement { overflow:hidden; }
 
         <section class="nl-carte">
             <h2>Destinataires</h2>
-            <select id="nlDestinataires" multiple autocomplete="off" placeholder="Tous les collaborateurs, une liste, une entité, une équipe ou une adresse…"></select>
+            <select id="nlDestinataires" multiple autocomplete="off" placeholder="Collaborateurs, contacts CRM (tous, par catégorie, secteur, organisation), listes, entités, équipes ou adresses…"></select>
             <div class="row g-2 mt-1 align-items-end">
                 <div class="col-md-7">
                     <label class="form-label" for="nlCompte">Envoyée depuis</label>
@@ -245,7 +245,7 @@ body.nl-sans-defilement { overflow:hidden; }
     const marquer = () => { modifie = true; etat.textContent = 'Modifications non enregistrées'; planifierApercu(); };
 
     // ── Destinataires ──
-    const LIB = { tous: 'Tous', liste: 'Liste', entite: 'Entité', equipe: 'Équipe', collaborateur: 'Collaborateur', contact: 'CRM', organisation: 'Organisation', adresse: 'Adresse' };
+    const LIB = { tous: 'Tous', liste: 'Liste', entite: 'Entité', equipe: 'Équipe', collaborateur: 'Collaborateur', contact: 'Contact CRM', organisation: 'Organisation', adresse: 'Adresse', crm: 'Groupe CRM', crmorg: 'Organisation CRM' };
     const destinataires = new TomSelect('#nlDestinataires', {
         valueField: 'valeur', labelField: 'nom', searchField: ['nom', 'info', 'email'], plugins: ['remove_button'], dropdownParent: 'body',
         options: @json($destinatairesOptions), items: @json($newsletter->destinataires ?? []),
