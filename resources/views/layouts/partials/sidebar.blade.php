@@ -88,7 +88,7 @@
         @php
         $accOpen = [
             'communication' => request()->routeIs('intranet.annonces.*','intranet.news.*','intranet.newsletters.*'),
-            'agenda'        => request()->routeIs('intranet.calendrier','intranet.evenements.*'),
+            'agenda'        => request()->routeIs('intranet.calendrier','intranet.evenements.*','intranet.bloc-notes.*'),
             'crm'           => request()->routeIs('intranet.contacts.*','intranet.organisations.*','intranet.opportunites.*','intranet.pipeline'),
             'documents'     => request()->routeIs('intranet.courriers.*','intranet.ressources.*','intranet.mediatheque.*','intranet.archives.*','intranet.templates.*'),
             'connaissances' => request()->routeIs('intranet.wiki.*'),
@@ -171,6 +171,12 @@
                                 <span class="sb-icon"><i class="fas fa-calendar-check"></i></span>
                                 <span class="sb-label">Événements</span>
                                 @if(!empty($evenementsAVenir))<span class="sb-badge-alert">{{ $evenementsAVenir }}</span>@endif
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('intranet.bloc-notes.index') }}" class="sb-link {{ request()->routeIs('intranet.bloc-notes.*') ? 'active' : '' }}">
+                                <span class="sb-icon"><i class="fas fa-note-sticky"></i></span>
+                                <span class="sb-label">Bloc-notes</span>
                             </a>
                         </li>
                     </ul>

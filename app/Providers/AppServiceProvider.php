@@ -118,7 +118,8 @@ class AppServiceProvider extends ServiceProvider
     {
         \Illuminate\Support\Facades\Event::listen('eloquent.deleted: *', function (string $evenement, array $donnees) {
             $m = $donnees[0] ?? null;
-            if ($m instanceof \Illuminate\Database\Eloquent\Model && method_exists($m, 'isForceDeleting') && !$m->isForceDeleting()) {
+            if ($m instanceof \Illuminate\Database\Eloquent\Model && method_exists($m, 'isForceDeleting') && !$m->isForceDeleting()
+                && !$m instanceof \App\Models\Intranet\Note) {
                 try { \App\Support\Corbeille::journaliser($m); } catch (\Throwable) {}
             }
         });

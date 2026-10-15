@@ -1181,6 +1181,21 @@ Route::middleware(['auth'])->group(function () {
             Route::delete('{compte}/{uid}',                   [$ml, 'destroy'])->whereNumber('uid')->name('destroy');
         });
 
+        // ─── BLOC-NOTES (Agenda) : notes personnelles privées ─────────
+        Route::prefix('bloc-notes')->name('bloc-notes.')->group(function () {
+            $bn = \App\Http\Controllers\Intranet\BlocNotesController::class;
+            Route::get('/',                          [$bn, 'index'])->name('index');
+            Route::post('notes',                     [$bn, 'store'])->middleware('throttle:60,1')->name('notes.store');
+            Route::put('notes/{note}',               [$bn, 'update'])->whereNumber('note')->middleware('throttle:240,1')->name('notes.update');
+            Route::delete('notes/{note}',            [$bn, 'destroy'])->whereNumber('note')->name('notes.destroy');
+            Route::post('corbeille/{id}/restaurer',  [$bn, 'restaurer'])->whereNumber('id')->name('notes.restaurer');
+            Route::delete('corbeille/{id}',          [$bn, 'effacer'])->whereNumber('id')->name('notes.effacer');
+            Route::delete('corbeille',               [$bn, 'viderCorbeille'])->name('corbeille.vider');
+            Route::post('dossiers',                  [$bn, 'storeDossier'])->name('dossiers.store');
+            Route::put('dossiers/{dossier}',         [$bn, 'updateDossier'])->whereNumber('dossier')->name('dossiers.update');
+            Route::delete('dossiers/{dossier}',      [$bn, 'destroyDossier'])->whereNumber('dossier')->name('dossiers.destroy');
+        });
+
         // ─── NEWSLETTERS ─────────────────────────────────
         Route::prefix('newsletters')->name('newsletters.')->group(function () {
             $nl = \App\Http\Controllers\Intranet\NewsletterController::class;

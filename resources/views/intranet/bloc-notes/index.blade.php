@@ -1,0 +1,396 @@
+@extends('layouts.app')
+
+@section('title', 'Bloc-notes')
+
+@section('breadcrumb')
+<ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Intranet</a></li>
+    <li class="breadcrumb-item">Agenda</li>
+    <li class="breadcrumb-item active">Bloc-notes</li>
+</ol>
+@endsection
+
+@push('styles')
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet" integrity="sha384-VvSC4PGxeMkOaAmyuDGZECjY2dkqdO/IdBYBUK+BCYNc3WIvRxHLUzQ5OSgUaMA7" crossorigin="anonymous">
+<style>
+.bn { --trait:#E2E8F0; --gris:#64748B; --encre:#0F172A; display:grid; grid-template-columns:220px 330px 1fr; height:calc(100vh - 150px); min-height:520px;
+      background:#fff; border:1px solid var(--trait); border-radius:14px; overflow:hidden; }
+.bn-col { min-height:0; display:flex; flex-direction:column; }
+.bn-col + .bn-col { border-left:1px solid var(--trait); }
+
+/* Dossiers */
+.bn-dossiers { background:#F8FAFC; padding:.75rem .6rem; overflow:auto; }
+.bn-nav { list-style:none; margin:0; padding:0; }
+.bn-nav li { position:relative; }
+.bn-nav button.bn-lien { width:100%; display:flex; align-items:center; gap:.55rem; border:0; background:none; text-align:left; padding:.45rem .6rem; border-radius:8px; font-size:.85rem; color:#334155; }
+.bn-nav button.bn-lien:hover { background:#EEF2F6; }
+.bn-nav button.bn-lien.actif { background:#E0E7FF; color:#3730A3; font-weight:600; }
+.bn-nav .n { margin-left:auto; font-size:.72rem; color:var(--gris); }
+.bn-nav .bn-lien.actif .n { color:#4338CA; }
+.bn-nav .outils { position:absolute; right:.25rem; top:50%; transform:translateY(-50%); display:none; gap:.1rem; background:#EEF2F6; border-radius:6px; }
+.bn-nav li:hover .outils, .bn-nav li:focus-within .outils { display:flex; }
+.bn-nav .outils button { border:0; background:none; color:var(--gris); font-size:.72rem; padding:.2rem .35rem; }
+.bn-nav .outils button:hover { color:var(--encre); }
+.bn-titre-section { font-size:.66rem; text-transform:uppercase; letter-spacing:.08em; font-weight:700; color:#94A3B8; margin:.9rem .6rem .35rem; }
+
+/* Liste */
+.bn-tete { padding:.75rem .9rem; border-bottom:1px solid var(--trait); }
+.bn-tete h2 { font-size:.95rem; font-weight:700; margin:0; }
+.bn-liste { overflow:auto; padding:.6rem; flex:1; }
+.bn-carte { display:block; width:100%; text-align:left; border:1px solid transparent; border-radius:10px; padding:.6rem .7rem .6rem .85rem; margin-bottom:.45rem;
+            background:var(--fond); position:relative; color:var(--encre); transition:transform .12s, box-shadow .12s; }
+.bn-carte::before { content:''; position:absolute; left:0; top:8px; bottom:8px; width:3px; border-radius:3px; background:var(--accent); }
+.bn-carte:hover { box-shadow:0 6px 16px -12px rgba(15,23,42,.5); transform:translateY(-1px); }
+.bn-carte.actif { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+.bn-carte .t { font-weight:600; font-size:.88rem; display:flex; gap:.4rem; align-items:center; }
+.bn-carte .t .vide { color:#94A3B8; font-style:italic; font-weight:500; }
+.bn-carte .x { font-size:.78rem; color:#475569; margin-top:.15rem; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.bn-carte .d { font-size:.68rem; color:var(--gris); margin-top:.3rem; }
+.bn-carte .epingle { color:var(--accent); font-size:.75rem; }
+.bn-aucune { text-align:center; color:var(--gris); font-size:.86rem; padding:2.5rem 1rem; }
+
+/* Éditeur */
+.bn-editeur { background:var(--fond-page, #fff); transition:background .2s; }
+.bn-barre { display:flex; align-items:center; gap:.5rem; padding:.55rem .8rem; border-bottom:1px solid var(--trait); flex-wrap:wrap; background:rgba(255,255,255,.7); }
+.bn-barre select { max-width:180px; }
+.bn-pastilles { display:flex; gap:.3rem; }
+.bn-pastille { width:20px; height:20px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px var(--trait); background:var(--fond); padding:0; }
+.bn-pastille[aria-pressed="true"] { box-shadow:0 0 0 2px var(--accent); }
+.bn-etat { margin-left:auto; font-size:.74rem; color:var(--gris); }
+.bn-page { flex:1; overflow:auto; padding:1.2rem 1.6rem 2rem; }
+.bn-page input.bn-titre { width:100%; border:0; background:transparent; font-size:1.45rem; font-weight:700; color:var(--encre); padding:0; margin-bottom:.4rem; }
+.bn-page input.bn-titre:focus { outline:none; }
+.bn-page .ql-toolbar.ql-snow { border:0; border-bottom:1px solid rgba(15,23,42,.08); padding:.3rem 0; margin-bottom:.4rem; }
+.bn-page .ql-container.ql-snow { border:0; font-size:.98rem; font-family:inherit; }
+.bn-page .ql-editor { padding:0; min-height:300px; line-height:1.65; }
+.bn-page .ql-editor.ql-blank::before { left:0; font-style:normal; color:#94A3B8; }
+.bn-accueil { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--gris); text-align:center; padding:2rem; }
+.bn-accueil i { font-size:2.4rem; color:#CBD5E1; margin-bottom:.75rem; }
+.bn-retour { display:none; }
+.bn :focus-visible { outline:3px solid rgba(99,102,241,.45); outline-offset:2px; }
+.bn .ql-editor:focus-visible, .bn input.bn-titre:focus-visible { outline:none; }
+.bn-page .ql-snow .ql-picker.ql-header .ql-picker-label::before, .bn-page .ql-snow .ql-picker.ql-header .ql-picker-item::before { content:'Texte'; }
+.bn-page .ql-snow .ql-picker.ql-header .ql-picker-label[data-value="2"]::before, .bn-page .ql-snow .ql-picker.ql-header .ql-picker-item[data-value="2"]::before { content:'Titre'; }
+.bn-page .ql-snow .ql-picker.ql-header .ql-picker-label[data-value="3"]::before, .bn-page .ql-snow .ql-picker.ql-header .ql-picker-item[data-value="3"]::before { content:'Sous-titre'; }
+.bn-page .ql-snow .ql-tooltip::before { content:'Lien :'; } .bn-page .ql-snow .ql-tooltip[data-mode=link]::before { content:'Adresse du lien :'; }
+.bn-page .ql-snow .ql-tooltip a.ql-action::after { content:'Modifier'; } .bn-page .ql-snow .ql-tooltip.ql-editing a.ql-action::after { content:'Enregistrer'; }
+.bn-page .ql-snow .ql-tooltip a.ql-remove::before { content:'Retirer'; }
+.bn-page .ql-editor li[data-list="checked"] { color:#64748B; text-decoration:line-through; }
+
+/* Mobile : un volet à la fois */
+@media (max-width: 991.98px) {
+  .bn { grid-template-columns:1fr; height:calc(100vh - 130px); }
+  .bn-col + .bn-col { border-left:0; }
+  .bn[data-vue="dossiers"] .bn-col:not(.bn-dossiers), .bn[data-vue="liste"] .bn-col:not(.bn-col-liste), .bn[data-vue="editeur"] .bn-col:not(.bn-editeur) { display:none; }
+  .bn-retour { display:inline-flex; }
+}
+</style>
+@endpush
+
+@section('content')
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h4 mb-1"><i class="fas fa-note-sticky me-2" style="color:#CA8A04;"></i>Bloc-notes</h1>
+        <p class="text-muted mb-0" style="font-size:.85rem;">Vos notes personnelles, visibles par vous seul. Enregistrement automatique.</p>
+    </div>
+    <button type="button" class="btn btn-primary" data-nouvelle><i class="fas fa-plus me-1"></i>Nouvelle note</button>
+</div>
+
+<div class="bn" id="bn" data-vue="liste">
+    {{-- Dossiers --}}
+    <nav class="bn-col bn-dossiers" aria-label="Dossiers du bloc-notes">
+        <ul class="bn-nav" id="bnNavFixe"></ul>
+        <div class="bn-titre-section">Dossiers</div>
+        <ul class="bn-nav" id="bnNavDossiers"></ul>
+        <form class="px-1 mt-2" id="bnFormDossier" autocomplete="off">
+            <div class="input-group input-group-sm">
+                <input type="text" class="form-control" id="bnNomDossier" maxlength="80" placeholder="Nouveau dossier" aria-label="Nom du nouveau dossier">
+                <button class="btn btn-outline-secondary" aria-label="Créer le dossier"><i class="fas fa-plus"></i></button>
+            </div>
+        </form>
+    </nav>
+
+    {{-- Liste des notes --}}
+    <section class="bn-col bn-col-liste" aria-labelledby="bnTitreListe">
+        <div class="bn-tete">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <button type="button" class="btn btn-sm btn-light bn-retour" data-vue-cible="dossiers" aria-label="Voir les dossiers"><i class="fas fa-folder"></i></button>
+                <h2 id="bnTitreListe" class="flex-grow-1 text-truncate">Toutes les notes</h2>
+                <span class="text-muted" style="font-size:.75rem;" id="bnCompte"></span>
+            </div>
+            <input type="search" class="form-control form-control-sm" id="bnRecherche" placeholder="Rechercher dans les notes…" aria-label="Rechercher dans les notes">
+        </div>
+        <div class="bn-liste" id="bnListe" role="list"></div>
+    </section>
+
+    {{-- Éditeur --}}
+    <section class="bn-col bn-editeur" id="bnEditeur" aria-label="Note">
+        <div class="bn-accueil" id="bnAccueil">
+            <i class="fas fa-note-sticky"></i>
+            <div class="fw-semibold" style="color:#334155;">Choisissez une note ou créez-en une</div>
+            <div style="font-size:.85rem;">Idées, listes à cocher, comptes rendus rapides… tout reste privé.</div>
+            <button type="button" class="btn btn-primary btn-sm mt-3" data-nouvelle><i class="fas fa-plus me-1"></i>Nouvelle note</button>
+        </div>
+        <div class="d-none flex-column h-100" id="bnZone" style="min-height:0;">
+            <div class="bn-barre" id="bnBarre">
+                <button type="button" class="btn btn-sm btn-light bn-retour" data-vue-cible="liste" aria-label="Retour à la liste"><i class="fas fa-arrow-left"></i></button>
+                <select class="form-select form-select-sm" id="bnDossier" aria-label="Dossier de la note"></select>
+                <div class="bn-pastilles" role="group" aria-label="Couleur de la note" id="bnCouleurs"></div>
+                <button type="button" class="btn btn-sm btn-light" id="bnEpingler" aria-pressed="false" title="Épingler en haut de la liste"><i class="fas fa-thumbtack"></i></button>
+                <button type="button" class="btn btn-sm btn-light text-danger" id="bnSupprimer" title="Mettre à la corbeille" aria-label="Mettre la note à la corbeille"><i class="fas fa-trash"></i></button>
+                <span class="bn-etat" id="bnEtat" aria-live="polite"></span>
+            </div>
+            <div class="bn-barre d-none" id="bnBarreCorbeille">
+                <button type="button" class="btn btn-sm btn-light bn-retour" data-vue-cible="liste" aria-label="Retour à la liste"><i class="fas fa-arrow-left"></i></button>
+                <span class="text-muted" style="font-size:.82rem;"><i class="fas fa-trash me-1"></i>Note dans la corbeille</span>
+                <button type="button" class="btn btn-sm btn-success ms-auto" id="bnRestaurer"><i class="fas fa-rotate-left me-1"></i>Restaurer</button>
+                <button type="button" class="btn btn-sm btn-outline-danger" id="bnEffacer"><i class="fas fa-trash me-1"></i>Supprimer définitivement</button>
+            </div>
+            <div class="bn-page">
+                <input type="text" class="bn-titre" id="bnTitre" maxlength="200" placeholder="Titre" aria-label="Titre de la note">
+                <div id="bnTexte"></div>
+            </div>
+        </div>
+    </section>
+</div>
+@endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js" integrity="sha384-hcxmSutM10NL6iGBAA0LStIhy+kWJxfrhqWVMRuABZH5Vqztexq2nBz/Xnfllly9" crossorigin="anonymous"></script>
+<script>
+(function () {
+    const CSRF = document.querySelector('meta[name="csrf-token"]').content;
+    const BASE = @json(url('intranet/bloc-notes'));
+    const COULEURS = @json(\App\Models\Intranet\Note::COULEURS);
+    let notes = @json($notes);
+    let corbeille = @json($corbeille);
+    let dossiers = @json($dossiers);
+    let filtre = 'toutes';       // toutes | epinglees | sans | corbeille | dossier:ID
+    let courante = null;         // note ouverte (copie de travail)
+    let minuterie = null, enCours = Promise.resolve(), chargement = false;
+
+    const $ = id => document.getElementById(id);
+    const bn = $('bn');
+    const api = (methode, chemin, corps) => fetch(BASE + chemin, {
+        method: methode, headers: { 'X-CSRF-TOKEN': CSRF, Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: corps ? JSON.stringify(corps) : undefined,
+    }).then(r => r.ok ? r.json() : r.json().catch(() => ({})).then(e => Promise.reject(e)));
+    const quand = iso => {
+        if (!iso) return '';
+        const d = new Date(iso), s = (Date.now() - d) / 1000;
+        if (s < 60) return "à l'instant";
+        if (s < 3600) return 'il y a ' + Math.floor(s / 60) + ' min';
+        if (d.toDateString() === new Date().toDateString()) return "aujourd'hui à " + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+    };
+    const vue = v => { bn.dataset.vue = v; };
+
+    // ── Éditeur ──
+    const quill = new Quill('#bnTexte', {
+        theme: 'snow', placeholder: 'Écrivez votre note… (@_ pour citer un contenu de l\'ERP)',
+        modules: { toolbar: [[{ header: [2, 3, false] }], ['bold', 'italic', 'underline', 'strike'], [{ list: 'check' }, { list: 'bullet' }, { list: 'ordered' }], ['blockquote', 'link'], ['clean']] },
+    });
+    if (window.MentionsErp) MentionsErp.quill(quill, { url: document.getElementById('mentionsErpScript')?.dataset.mentionUrl });
+
+    // ── Navigation (dossiers) ──
+    function compte(f) {
+        if (f === 'toutes') return notes.length;
+        if (f === 'epinglees') return notes.filter(n => n.epinglee).length;
+        if (f === 'sans') return notes.filter(n => !n.dossier_id).length;
+        if (f === 'corbeille') return corbeille.length;
+        return notes.filter(n => 'dossier:' + n.dossier_id === f).length;
+    }
+    function lienNav(f, icone, libelle) {
+        const li = document.createElement('li');
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'bn-lien' + (filtre === f ? ' actif' : '');
+        b.innerHTML = '<i class="fas ' + icone + ' fa-fw"></i>';
+        const t = document.createElement('span'); t.className = 'text-truncate'; t.textContent = libelle; b.appendChild(t);
+        const n = document.createElement('span'); n.className = 'n'; n.textContent = compte(f) || ''; b.appendChild(n);
+        b.addEventListener('click', () => { filtre = f; rendre(); vue('liste'); });
+        li.appendChild(b);
+        return li;
+    }
+    function rendreNav() {
+        const fixe = $('bnNavFixe'); fixe.textContent = '';
+        fixe.append(lienNav('toutes', 'fa-note-sticky', 'Toutes les notes'), lienNav('epinglees', 'fa-thumbtack', 'Épinglées'), lienNav('sans', 'fa-inbox', 'Sans dossier'), lienNav('corbeille', 'fa-trash', 'Corbeille'));
+        const ul = $('bnNavDossiers'); ul.textContent = '';
+        dossiers.forEach(function (d) {
+            const li = lienNav('dossier:' + d.id, 'fa-folder', d.nom);
+            const o = document.createElement('span'); o.className = 'outils';
+            const ren = document.createElement('button'); ren.type = 'button'; ren.innerHTML = '<i class="fas fa-pen"></i>'; ren.setAttribute('aria-label', 'Renommer le dossier ' + d.nom);
+            ren.addEventListener('click', function (e) {
+                e.stopPropagation();
+                const nom = prompt('Nouveau nom du dossier :', d.nom); if (!nom || !nom.trim()) return;
+                api('PUT', '/dossiers/' + d.id, { nom: nom.trim() }).then(r => { d.nom = r.dossier.nom; rendre(); });
+            });
+            const sup = document.createElement('button'); sup.type = 'button'; sup.innerHTML = '<i class="fas fa-trash"></i>'; sup.setAttribute('aria-label', 'Supprimer le dossier ' + d.nom);
+            sup.addEventListener('click', function (e) {
+                e.stopPropagation();
+                if (!confirm('Supprimer le dossier « ' + d.nom + ' » ? Ses notes sont conservées, sans dossier.')) return;
+                api('DELETE', '/dossiers/' + d.id).then(() => {
+                    dossiers = dossiers.filter(x => x.id !== d.id);
+                    [...notes, ...corbeille].forEach(n => { if (n.dossier_id === d.id) n.dossier_id = null; });
+                    if (filtre === 'dossier:' + d.id) filtre = 'toutes';
+                    rendre();
+                });
+            });
+            o.append(ren, sup); li.appendChild(o); ul.appendChild(li);
+        });
+        // Liste de choix du dossier dans l'éditeur
+        const sel = $('bnDossier'); const v = sel.value; sel.textContent = '';
+        sel.appendChild(new Option('Sans dossier', ''));
+        dossiers.forEach(d => sel.appendChild(new Option(d.nom, d.id)));
+        sel.value = courante ? (courante.dossier_id || '') : v;
+    }
+    $('bnFormDossier').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const nom = $('bnNomDossier').value.trim(); if (!nom) return;
+        api('POST', '/dossiers', { nom }).then(r => { dossiers.push(r.dossier); $('bnNomDossier').value = ''; filtre = 'dossier:' + r.dossier.id; rendre(); });
+    });
+
+    // ── Liste des notes ──
+    function titreFiltre() {
+        return { toutes: 'Toutes les notes', epinglees: 'Épinglées', sans: 'Sans dossier', corbeille: 'Corbeille' }[filtre]
+            || (dossiers.find(d => 'dossier:' + d.id === filtre) || {}).nom || 'Notes';
+    }
+    function visibles() {
+        const q = $('bnRecherche').value.trim().toLowerCase();
+        let l = filtre === 'corbeille' ? corbeille : notes.filter(n =>
+            filtre === 'toutes' || (filtre === 'epinglees' && n.epinglee) || (filtre === 'sans' && !n.dossier_id) || 'dossier:' + n.dossier_id === filtre);
+        if (q) l = l.filter(n => n.texte.includes(q));
+        return filtre === 'corbeille' ? l : [...l].sort((a, b) => (b.epinglee - a.epinglee) || (b.modifiee || '').localeCompare(a.modifiee || ''));
+    }
+    function rendreListe() {
+        const l = visibles(), zone = $('bnListe'); zone.textContent = '';
+        $('bnTitreListe').textContent = titreFiltre();
+        $('bnCompte').textContent = l.length + ' note' + (l.length > 1 ? 's' : '');
+        if (filtre === 'corbeille' && corbeille.length) {
+            const v = document.createElement('button'); v.type = 'button'; v.className = 'btn btn-sm btn-outline-danger w-100 mb-2'; v.innerHTML = '<i class="fas fa-broom me-1"></i>Vider la corbeille';
+            v.addEventListener('click', () => { if (confirm('Supprimer définitivement les ' + corbeille.length + ' note(s) de la corbeille ?')) api('DELETE', '/corbeille').then(() => { corbeille = []; if (courante && courante.supprimee) fermer(); rendre(); }); });
+            zone.appendChild(v);
+        }
+        if (!l.length) {
+            const d = document.createElement('div'); d.className = 'bn-aucune';
+            d.textContent = $('bnRecherche').value.trim() ? 'Aucune note ne correspond à la recherche.' : (filtre === 'corbeille' ? 'La corbeille est vide.' : 'Aucune note ici pour l\'instant.');
+            zone.appendChild(d); return;
+        }
+        l.forEach(function (n) {
+            const c = COULEURS[n.couleur] || COULEURS.jaune;
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'bn-carte' + (courante && courante.id === n.id ? ' actif' : ''); b.setAttribute('role', 'listitem');
+            b.style.setProperty('--fond', c[0]); b.style.setProperty('--accent', c[1]);
+            const t = document.createElement('div'); t.className = 't';
+            if (n.epinglee) { const e = document.createElement('i'); e.className = 'fas fa-thumbtack epingle'; e.setAttribute('aria-label', 'Épinglée'); t.appendChild(e); }
+            const tt = document.createElement('span'); tt.className = 'text-truncate' + (n.titre ? '' : ' vide'); tt.textContent = n.titre || 'Sans titre'; t.appendChild(tt);
+            const x = document.createElement('div'); x.className = 'x'; x.textContent = n.extrait || '';
+            const d = document.createElement('div'); d.className = 'd'; d.textContent = filtre === 'corbeille' ? 'Supprimée ' + quand(n.supprimee) : quand(n.modifiee);
+            b.append(t, x, d);
+            b.addEventListener('click', () => ouvrir(n));
+            zone.appendChild(b);
+        });
+    }
+    $('bnRecherche').addEventListener('input', rendreListe);
+    function rendre() { rendreNav(); rendreListe(); }
+
+    // ── Ouverture / enregistrement ──
+    function appliquerCouleur(cle) {
+        const c = COULEURS[cle] || COULEURS.jaune;
+        $('bnEditeur').style.setProperty('--fond-page', 'color-mix(in srgb, ' + c[0] + ' 45%, #fff)');
+        $('bnCouleurs').querySelectorAll('.bn-pastille').forEach(p => p.setAttribute('aria-pressed', p.dataset.couleur === cle ? 'true' : 'false'));
+        $('bnCouleurs').style.setProperty('--accent', c[1]);
+    }
+    Object.entries(COULEURS).forEach(function ([cle, c]) {
+        const p = document.createElement('button'); p.type = 'button'; p.className = 'bn-pastille'; p.dataset.couleur = cle;
+        p.style.setProperty('--fond', c[0]); p.setAttribute('aria-label', 'Couleur ' + cle); p.setAttribute('aria-pressed', 'false');
+        p.addEventListener('click', () => { if (!courante) return; courante.couleur = cle; appliquerCouleur(cle); planifier(true); });
+        $('bnCouleurs').appendChild(p);
+    });
+
+    function ouvrir(n) {
+        flush().then(function () {
+            courante = { ...n };
+            chargement = true;
+            $('bnAccueil').classList.add('d-none'); $('bnZone').classList.remove('d-none'); $('bnZone').classList.add('d-flex');
+            $('bnTitre').value = n.titre || '';
+            quill.setContents([]); if (n.contenu) quill.clipboard.dangerouslyPasteHTML(n.contenu);
+            const enCorbeille = !!n.supprimee;
+            quill.enable(!enCorbeille); $('bnTitre').readOnly = enCorbeille;
+            $('bnBarre').classList.toggle('d-none', enCorbeille); $('bnBarreCorbeille').classList.toggle('d-none', !enCorbeille);
+            $('bnDossier').value = n.dossier_id || '';
+            $('bnEpingler').setAttribute('aria-pressed', n.epinglee ? 'true' : 'false'); $('bnEpingler').classList.toggle('btn-warning', !!n.epinglee);
+            appliquerCouleur(n.couleur || 'jaune');
+            $('bnEtat').textContent = n.id ? 'Modifiée ' + quand(n.modifiee) : 'Nouvelle note';
+            chargement = false;
+            rendreListe(); vue('editeur');
+            if (!n.id) $('bnTitre').focus();
+        });
+    }
+    function fermer() { courante = null; $('bnZone').classList.add('d-none'); $('bnZone').classList.remove('d-flex'); $('bnAccueil').classList.remove('d-none'); vue('liste'); }
+
+    function nouvelle() {
+        const dossier = filtre.startsWith('dossier:') ? +filtre.slice(8) : null;
+        if (filtre === 'corbeille') filtre = 'toutes';
+        ouvrir({ id: null, titre: '', contenu: '', couleur: 'jaune', epinglee: filtre === 'epinglees', dossier_id: dossier, texte: '' });
+    }
+    document.querySelectorAll('[data-nouvelle]').forEach(b => b.addEventListener('click', nouvelle));
+
+    function donnees() {
+        const html = quill.root.innerHTML;
+        return { titre: $('bnTitre').value, contenu: html === '<p><br></p>' ? '' : html, couleur: courante.couleur, epinglee: !!courante.epinglee, dossier_id: courante.dossier_id || null };
+    }
+    function planifier(immediat) {
+        if (!courante || chargement || courante.supprimee) return;
+        $('bnEtat').textContent = 'Modifications…';
+        clearTimeout(minuterie);
+        minuterie = setTimeout(enregistrer, immediat ? 50 : 700);
+    }
+    function enregistrer() {
+        clearTimeout(minuterie); minuterie = null;
+        if (!courante) return enCours;
+        const cible = courante, d = donnees();
+        // Note neuve jamais remplie : rien à créer
+        if (!cible.id && !d.titre.trim() && !d.contenu) return enCours;
+        enCours = enCours.then(() => (cible.id ? api('PUT', '/notes/' + cible.id, d) : api('POST', '/notes', d)).then(function (r) {
+            Object.assign(cible, r.note);
+            const i = notes.findIndex(n => n.id === r.note.id);
+            if (i >= 0) notes[i] = r.note; else notes.unshift(r.note);
+            if (courante === cible) $('bnEtat').textContent = 'Enregistrée ' + quand(r.note.modifiee);
+            rendre();
+        }).catch(function (e) { $('bnEtat').textContent = (e && e.message) || 'Échec de l\'enregistrement — vérifiez la connexion'; }));
+        return enCours;
+    }
+    function flush() { return minuterie ? enregistrer() : enCours; }
+    $('bnTitre').addEventListener('input', () => planifier());
+    quill.on('text-change', (d, o, source) => { if (source === 'user') planifier(); });
+    $('bnDossier').addEventListener('change', function () { if (!courante) return; courante.dossier_id = this.value ? +this.value : null; planifier(true); });
+    $('bnEpingler').addEventListener('click', function () {
+        if (!courante) return; courante.epinglee = !courante.epinglee;
+        this.setAttribute('aria-pressed', courante.epinglee ? 'true' : 'false'); this.classList.toggle('btn-warning', courante.epinglee); planifier(true);
+    });
+    $('bnSupprimer').addEventListener('click', function () {
+        if (!courante) return;
+        if (!courante.id) { fermer(); return; }
+        const id = courante.id;
+        flush().then(() => api('DELETE', '/notes/' + id)).then(function (r) {
+            notes = notes.filter(n => n.id !== id); corbeille.unshift(r.note); fermer(); rendre();
+        });
+    });
+    $('bnRestaurer').addEventListener('click', function () {
+        const id = courante.id;
+        api('POST', '/corbeille/' + id + '/restaurer').then(function (r) {
+            corbeille = corbeille.filter(n => n.id !== id); notes.unshift(r.note); filtre = 'toutes'; ouvrir(r.note); rendre();
+        });
+    });
+    $('bnEffacer').addEventListener('click', function () {
+        if (!confirm('Supprimer définitivement cette note ?')) return;
+        const id = courante.id;
+        api('DELETE', '/corbeille/' + id).then(() => { corbeille = corbeille.filter(n => n.id !== id); fermer(); rendre(); });
+    });
+    document.querySelectorAll('[data-vue-cible]').forEach(b => b.addEventListener('click', () => { flush(); vue(b.dataset.vueCible); }));
+    // Enregistre avant de quitter la page
+    window.addEventListener('beforeunload', function (e) { if (minuterie) { enregistrer(); e.preventDefault(); e.returnValue = ''; } });
+
+    rendre();
+    if (window.matchMedia('(min-width: 992px)').matches && notes.length) ouvrir(visibles()[0]);
+})();
+</script>
+@endpush

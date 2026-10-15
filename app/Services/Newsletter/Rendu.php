@@ -125,7 +125,7 @@ HTML;
     {
         if (trim($html) === '') return '';
         $prefixe = rtrim(asset('storage'), '/').'/';
-        $html = HtmlSur::nettoyer(self::classesVersStyles($html), [$prefixe]);
+        $html = HtmlSur::nettoyer(self::classesVersStyles(self::listes($html)), [$prefixe]);
         if ($html === '') return '';
 
         return preg_replace_callback('#<img\b([^>]*)>#i', function ($m) use ($prefixe, $mode) {
@@ -140,6 +140,15 @@ HTML;
             $largeur = preg_match('#\bwidth="(\d{1,3})%"#i', $attrs, $w) ? min(100, (int) $w[1]) : 100;
             $attrs = preg_replace('#\s(width|height|style)="[^"]*"#i', '', $attrs);
             return '<img'.$attrs.' width="'.(int) round(536 * $largeur / 100).'" style="width:'.$largeur.'%;max-width:100%;height:auto;border:0;border-radius:8px;">';
+        }, $html);
+    }
+
+    /** Quill 2 note toutes les listes en <ol> : celles à puces redeviennent des <ul> (sinon numérotées dans les mails). */
+    private static function listes(string $html): string
+    {
+        return preg_replace_callback('#<ol\b([^>]*)>(.*?)</ol>#is', function ($m) {
+            if (!str_contains($m[2], 'data-list="bullet"') || str_contains($m[2], 'data-list="ordered"')) return $m[0];
+            return '<ul'.$m[1].'>'.$m[2].'</ul>';
         }, $html);
     }
 

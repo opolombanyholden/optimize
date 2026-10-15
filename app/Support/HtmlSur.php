@@ -11,7 +11,7 @@ class HtmlSur
     private const BALISES = [
         'p' => ['style', 'align'], 'br' => [], 'div' => ['style', 'align'], 'span' => ['style'], 'strong' => ['style'], 'b' => ['style'],
         'em' => ['style'], 'i' => ['style'], 'u' => ['style'], 's' => ['style'], 'small' => ['style'], 'sup' => [], 'sub' => [],
-        'ul' => ['style'], 'ol' => ['style'], 'li' => ['style'], 'h1' => ['style'], 'h2' => ['style'], 'h3' => ['style'], 'h4' => ['style'],
+        'ul' => ['style'], 'ol' => ['style'], 'li' => ['style', 'data-list'], 'h1' => ['style'], 'h2' => ['style'], 'h3' => ['style'], 'h4' => ['style'],
         'blockquote' => ['style'], 'hr' => ['style', 'width', 'size', 'color'],
         'a' => ['href', 'title', 'style'], 'img' => ['src', 'alt', 'width', 'height', 'style', 'border', 'align'],
         // Tableaux : mise en page usuelle des signatures (compatibles Outlook)
@@ -95,6 +95,8 @@ class HtmlSur
                 if ($ok && in_array($nom, ['align', 'valign'], true)) $ok = (bool) preg_match('/^(left|right|center|top|middle|bottom|baseline|justify)$/i', $val);
                 if ($ok && in_array($nom, ['bgcolor', 'color'], true)) $ok = (bool) preg_match('/^(#[0-9a-f]{3,8}|[a-z]{3,20})$/i', $val);
                 if ($ok && $nom === 'role') $ok = $val === 'presentation';
+                // Listes de l'éditeur (Quill 2) : puces, numéros, cases à cocher
+                if ($ok && $nom === 'data-list') $ok = in_array($val, ['bullet', 'ordered', 'checked', 'unchecked'], true);
                 if ($ok && $nom === 'style') {
                     $val = self::css($val);
                     $ok = $val !== '';

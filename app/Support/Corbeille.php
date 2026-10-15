@@ -31,6 +31,9 @@ class Corbeille
         'Referentiel\\Poste' => 'Poste', 'Referentiel\\Departement' => 'Département', 'Exercice' => 'Exercice budgétaire', 'Entite' => 'Entité financière',
     ];
 
+    /** Données privées exclues de la corbeille globale (elles ont leur propre corbeille). */
+    private const PRIVES = [\App\Models\Intranet\Note::class];
+
     /** Colonnes essayées, dans l'ordre, pour nommer un enregistrement. */
     private const COLONNES_LIBELLE = ['titre', 'title', 'nom', 'label', 'libelle', 'objet', 'raison_sociale', 'designation', 'reference', 'numero', 'code', 'email', 'name'];
 
@@ -45,6 +48,7 @@ class Corbeille
                 $classe = 'App\\Models\\'.$relatif;
                 if (!class_exists($classe) || !is_subclass_of($classe, Model::class) || (new \ReflectionClass($classe))->isAbstract()) continue;
                 if (!in_array(SoftDeletes::class, class_uses_recursive($classe), true)) continue;
+                if (in_array($classe, self::PRIVES, true)) continue;
                 $types[self::cle($classe)] = $classe;
             }
             ksort($types);
