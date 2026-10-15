@@ -57,7 +57,8 @@ class NewsletterController extends Controller
 
     public function create(Request $request)
     {
-        return $this->editeur($request, new Newsletter(['statut' => 'brouillon', 'blocs' => [], 'destinataires' => [self::JETON_TOUS]]));
+        // Nouvelle newsletter : prête à être rédigée directement dans l'éditeur visuel
+        return $this->editeur($request, new Newsletter(['statut' => 'brouillon', 'blocs' => [['type' => 'texte', 'html' => '', 'pleine' => true]], 'destinataires' => [self::JETON_TOUS]]));
     }
 
     public function edit(Request $request, Newsletter $newsletter)
@@ -243,7 +244,7 @@ class NewsletterController extends Controller
     public static function blocsValides(array $blocs): array
     {
         $champs = [
-            'titre' => ['texte' => 300, 'niveau' => 1], 'texte' => ['html' => 50000],
+            'titre' => ['texte' => 300, 'niveau' => 1], 'texte' => ['html' => 300000, 'pleine' => 1],
             'image' => ['chemin' => 255, 'legende' => 300, 'lien' => 500], 'bouton' => ['libelle' => 100, 'url' => 500],
             'separateur' => [], 'intranet' => ['source' => 20, 'id' => 20, 'avec_image' => 1],
         ];
@@ -258,7 +259,7 @@ class NewsletterController extends Controller
                 $propre[$c] = match ($c) {
                     'niveau' => (int) $v === 3 ? 3 : 2,
                     'id' => (int) $v,
-                    'avec_image' => filter_var($v, FILTER_VALIDATE_BOOLEAN),
+                    'avec_image', 'pleine' => filter_var($v, FILTER_VALIDATE_BOOLEAN),
                     default => mb_substr((string) $v, 0, $max),
                 };
             }

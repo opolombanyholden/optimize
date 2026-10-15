@@ -35,8 +35,15 @@ class HtmlSur
     /** Valeurs d'attributs numériques / dimensions (width, height, cellpadding…). */
     private const ATTR_DIMENSION = ['width', 'height', 'border', 'cellpadding', 'cellspacing', 'colspan', 'rowspan', 'size'];
 
-    public static function nettoyer(string $html): string
+    /** Préfixes d'URL d'image acceptés en plus de https: et data: (ex. stockage de l'application). */
+    private static array $srcAutorises = [];
+
+    /**
+     * @param string[] $srcAutorises préfixes d'URL d'image supplémentaires autorisés (http local, stockage…)
+     */
+    public static function nettoyer(string $html, array $srcAutorises = []): string
     {
+        self::$srcAutorises = $srcAutorises;
         $html = trim($html);
         if ($html === '') return '';
 
@@ -82,7 +89,8 @@ class HtmlSur
                 $val = trim($attr->value);
                 $ok = in_array($nom, self::BALISES[$tag], true);
                 if ($ok && $nom === 'href') $ok = (bool) preg_match('#^(https?:|mailto:|tel:)#i', $val);
-                if ($ok && $nom === 'src')  $ok = (bool) preg_match('#^(https:|data:image/(png|jpe?g|gif|webp);base64,)#i', $val);
+                if ($ok && $nom === 'src')  $ok = (bool) preg_match('#^(https:|data:image/(png|jpe?g|gif|webp);base64,)#i', $val)
+                                               || array_filter(self::$srcAutorises, fn($p) => $p !== '' && str_starts_with($val, $p) && !str_contains($val, '..'));
                 if ($ok && in_array($nom, self::ATTR_DIMENSION, true)) $ok = (bool) preg_match('/^\d{1,4}%?$/', $val);
                 if ($ok && in_array($nom, ['align', 'valign'], true)) $ok = (bool) preg_match('/^(left|right|center|top|middle|bottom|baseline|justify)$/i', $val);
                 if ($ok && in_array($nom, ['bgcolor', 'color'], true)) $ok = (bool) preg_match('/^(#[0-9a-f]{3,8}|[a-z]{3,20})$/i', $val);

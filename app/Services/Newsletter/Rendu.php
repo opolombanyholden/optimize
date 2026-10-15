@@ -45,7 +45,9 @@ class Rendu
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{$titre}</title>
 <style>
   .nl-texte p { margin:0 0 12px; } .nl-texte ul, .nl-texte ol { margin:0 0 12px; padding-left:22px; }
-  .nl-texte a { color:{$couleur}; } .nl-texte blockquote { margin:0 0 12px; padding-left:12px; border-left:3px solid #CBD5E1; color:#475569; }
+  .nl-texte a { color:{$couleur}; } .nl-texte h1 { font-size:26px; line-height:1.25; margin:0 0 12px; color:#0F172A; }
+  .nl-texte h2 { font-size:21px; line-height:1.3; margin:18px 0 10px; color:#0F172A; } .nl-texte h3 { font-size:17px; margin:16px 0 8px; color:#0F172A; }
+  .nl-texte img { max-width:100%; height:auto; } .nl-texte blockquote { margin:0 0 12px; padding-left:12px; border-left:3px solid #CBD5E1; color:#475569; }
   @media (max-width:620px) { .nl-carte { width:100% !important; border-radius:0 !important; } .nl-pad { padding-left:20px !important; padding-right:20px !important; } }
 </style></head>
 <body style="margin:0;padding:0;background:#EEF2F6;">
@@ -76,7 +78,7 @@ HTML;
                 return '<tr><td '.sprintf($pad, '22px', '').'><div style="font-size:'.$taille.'px;font-weight:bold;color:#0F172A;line-height:1.3;">'.e($b['texte'] ?? '').'</div></td></tr>';
 
             case 'texte':
-                $html = HtmlSur::nettoyer((string) ($b['html'] ?? ''));
+                $html = self::texteRiche((string) ($b['html'] ?? ''), $mode);
                 return $html === '' ? '' : '<tr><td '.sprintf($pad, '10px', '').'><div class="nl-texte" style="font-size:15px;line-height:1.65;color:#334155;">'.$html.'</div></td></tr>';
 
             case 'image':
@@ -112,6 +114,55 @@ HTML;
                     .'</td></tr></table></td></tr>';
         }
         return '';
+    }
+
+    /**
+     * Texte de l'éditeur visuel → HTML pour messagerie : classes de l'éditeur (alignement, taille,
+     * police, retrait) converties en styles en ligne, liste blanche, images du stockage intégrées
+     * à l'envoi et ramenées à la largeur du mail.
+     */
+    public static function texteRiche(string $html, string $mode = 'apercu'): string
+    {
+        if (trim($html) === '') return '';
+        $prefixe = rtrim(asset('storage'), '/').'/';
+        $html = HtmlSur::nettoyer(self::classesVersStyles($html), [$prefixe]);
+        if ($html === '') return '';
+
+        return preg_replace_callback('#<img\b([^>]*)>#i', function ($m) use ($prefixe, $mode) {
+            $attrs = $m[1];
+            if (!preg_match('#\bsrc="#i', $attrs)) return ''; // image refusée par la liste blanche
+            if (preg_match('#\bsrc="([^"]+)"#i', $attrs, $src) && str_starts_with(html_entity_decode($src[1]), $prefixe)) {
+                $chemin = substr(html_entity_decode($src[1]), strlen($prefixe));
+                $nouvelle = self::image($chemin, $mode);
+                $attrs = $nouvelle ? str_replace($src[0], 'src="'.e($nouvelle).'"', $attrs) : $attrs;
+            }
+            // Largeur choisie dans l'éditeur (25–100 %) ou pleine largeur, jamais plus large que le mail
+            $largeur = preg_match('#\bwidth="(\d{1,3})%"#i', $attrs, $w) ? min(100, (int) $w[1]) : 100;
+            $attrs = preg_replace('#\s(width|height|style)="[^"]*"#i', '', $attrs);
+            return '<img'.$attrs.' width="'.(int) round(536 * $largeur / 100).'" style="width:'.$largeur.'%;max-width:100%;height:auto;border:0;border-radius:8px;">';
+        }, $html);
+    }
+
+    private static function classesVersStyles(string $html): string
+    {
+        $styles = [
+            'ql-align-center' => 'text-align:center', 'ql-align-right' => 'text-align:right', 'ql-align-justify' => 'text-align:justify',
+            'ql-size-small' => 'font-size:12px', 'ql-size-large' => 'font-size:20px', 'ql-size-huge' => 'font-size:28px;line-height:1.25',
+            'ql-font-serif' => 'font-family:Georgia,Times New Roman,serif', 'ql-font-monospace' => 'font-family:Courier New,monospace',
+        ];
+        return preg_replace_callback('#<([a-z0-9]+)\b([^>]*?)\sclass="([^"]*)"([^>]*)>#i', function ($m) use ($styles) {
+            $css = [];
+            foreach (preg_split('/\s+/', $m[3]) as $c) {
+                if (isset($styles[$c])) $css[] = $styles[$c];
+                elseif (preg_match('/^ql-indent-(\d)$/', $c, $n)) $css[] = 'padding-left:'.(2 * (int) $n[1]).'em';
+            }
+            $reste = $m[2].$m[4];
+            if (!$css) return '<'.$m[1].$reste.'>';
+            if (preg_match('#\sstyle="([^"]*)"#i', $reste, $st)) {
+                return '<'.$m[1].str_replace($st[0], ' style="'.rtrim($st[1], '; ').';'.implode(';', $css).'"', $reste).'>';
+            }
+            return '<'.$m[1].$reste.' style="'.implode(';', $css).'">';
+        }, $html);
     }
 
     /** Image du stockage public : URL (aperçu, web) ou data URI (email). */

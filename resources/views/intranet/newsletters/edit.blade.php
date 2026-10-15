@@ -28,7 +28,37 @@
 .nl-bloc-tete .poignee { cursor:grab; color:#94A3B8; padding:0 .2rem; }
 .nl-bloc-tete .btn { padding:.1rem .4rem; font-size:.75rem; }
 .nl-bloc-corps { padding:.6rem; }
-.nl-bloc-corps .ql-container { min-height:110px; font-size:.92rem; }
+.nl-bloc-corps .ql-container { min-height:110px; font-size:.95rem; }
+.nl-bloc.pleine .ql-container { min-height:420px; }
+.nl-bloc .ql-editor img { cursor:pointer; max-width:100%; }
+.nl-bloc .ql-editor img.choisie { outline:3px solid #6366F1; outline-offset:2px; }
+.nl-img-outils { position:absolute; z-index:5; display:none; gap:.25rem; background:#0F172A; padding:.3rem; border-radius:8px; box-shadow:0 8px 20px -10px rgba(0,0,0,.5); }
+.nl-img-outils button { border:0; background:transparent; color:#fff; font-size:.75rem; font-weight:600; padding:.2rem .5rem; border-radius:5px; }
+.nl-img-outils button:hover, .nl-img-outils button:focus-visible { background:rgba(255,255,255,.18); }
+.nl-bloc-corps { position:relative; }
+.nl-bloc.plein-ecran { position:fixed; inset:0; z-index:1060; margin:0; border-radius:0; display:flex; flex-direction:column; }
+.nl-bloc.plein-ecran .nl-bloc-corps { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+.nl-bloc.plein-ecran .nl-bloc-corps > div:last-child { flex:1; display:flex; flex-direction:column; min-height:0; }
+.nl-bloc.plein-ecran .ql-container { flex:1; overflow:auto; }
+.nl-bloc.plein-ecran .ql-editor { max-width:760px; margin:0 auto; }
+body.nl-sans-defilement { overflow:hidden; }
+/* Libellés de l'éditeur en français */
+.ql-snow .ql-picker.ql-header .ql-picker-label::before, .ql-snow .ql-picker.ql-header .ql-picker-item::before { content:'Paragraphe'; }
+.ql-snow .ql-picker.ql-header .ql-picker-label[data-value="1"]::before, .ql-snow .ql-picker.ql-header .ql-picker-item[data-value="1"]::before { content:'Titre 1'; }
+.ql-snow .ql-picker.ql-header .ql-picker-label[data-value="2"]::before, .ql-snow .ql-picker.ql-header .ql-picker-item[data-value="2"]::before { content:'Titre 2'; }
+.ql-snow .ql-picker.ql-header .ql-picker-label[data-value="3"]::before, .ql-snow .ql-picker.ql-header .ql-picker-item[data-value="3"]::before { content:'Titre 3'; }
+.ql-snow .ql-picker.ql-font .ql-picker-label::before, .ql-snow .ql-picker.ql-font .ql-picker-item::before { content:'Standard'; }
+.ql-snow .ql-picker.ql-font .ql-picker-label[data-value="serif"]::before, .ql-snow .ql-picker.ql-font .ql-picker-item[data-value="serif"]::before { content:'Serif'; }
+.ql-snow .ql-picker.ql-font .ql-picker-label[data-value="monospace"]::before, .ql-snow .ql-picker.ql-font .ql-picker-item[data-value="monospace"]::before { content:'Machine'; }
+.ql-snow .ql-picker.ql-size .ql-picker-label::before, .ql-snow .ql-picker.ql-size .ql-picker-item::before { content:'Normal'; }
+.ql-snow .ql-picker.ql-size .ql-picker-label[data-value="small"]::before, .ql-snow .ql-picker.ql-size .ql-picker-item[data-value="small"]::before { content:'Petit'; }
+.ql-snow .ql-picker.ql-size .ql-picker-label[data-value="large"]::before, .ql-snow .ql-picker.ql-size .ql-picker-item[data-value="large"]::before { content:'Grand'; }
+.ql-snow .ql-picker.ql-size .ql-picker-label[data-value="huge"]::before, .ql-snow .ql-picker.ql-size .ql-picker-item[data-value="huge"]::before { content:'Très grand'; }
+.ql-snow .ql-tooltip::before { content:'Lien :'; }
+.ql-snow .ql-tooltip[data-mode=link]::before { content:'Adresse du lien :'; }
+.ql-snow .ql-tooltip a.ql-action::after { content:'Modifier'; }
+.ql-snow .ql-tooltip.ql-editing a.ql-action::after { content:'Enregistrer'; }
+.ql-snow .ql-tooltip a.ql-remove::before { content:'Retirer'; }
 .nl-vide { border:2px dashed #CBD5E1; border-radius:12px; padding:1.5rem; text-align:center; color:#64748B; font-size:.88rem; }
 .nl-fiche { display:flex; gap:.6rem; align-items:center; font-size:.85rem; }
 .nl-fiche img { width:56px; height:42px; object-fit:cover; border-radius:6px; }
@@ -129,6 +159,7 @@
         <section class="nl-carte">
             <h2>Contenu</h2>
             <div class="nl-ajout mb-3">
+                <button type="button" class="btn btn-primary" data-ajout="libre"><i class="fas fa-pen-nib me-1"></i>Rédaction libre</button>
                 <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#nlContenusModal"><i class="fas fa-layer-group me-1"></i>Contenu de l'intranet</button>
                 <button type="button" class="btn btn-outline-secondary" data-ajout="titre"><i class="fas fa-heading me-1"></i>Titre</button>
                 <button type="button" class="btn btn-outline-secondary" data-ajout="texte"><i class="fas fa-paragraph me-1"></i>Texte</button>
@@ -137,7 +168,7 @@
                 <button type="button" class="btn btn-outline-secondary" data-ajout="separateur"><i class="fas fa-minus me-1"></i>Séparateur</button>
             </div>
             <div id="nlBlocs"></div>
-            <div class="nl-vide" id="nlVide">Composez la newsletter : ajoutez des contenus de l'intranet (actualités, annonces, événements…) ou vos propres blocs. Glissez les blocs pour les réordonner.</div>
+            <div class="nl-vide" id="nlVide">Composez la newsletter : rédigez librement (texte, images, liens, couleurs, mise en page), ajoutez des contenus de l'intranet (actualités, annonces, événements…) ou d'autres blocs. Glissez les blocs pour les réordonner.</div>
         </section>
         </fieldset>
     </div>
@@ -237,6 +268,62 @@
     const vide = document.getElementById('nlVide');
     const ICONES = { titre: 'fa-heading', texte: 'fa-paragraph', image: 'fa-image', bouton: 'fa-hand-pointer', separateur: 'fa-minus', intranet: 'fa-layer-group' };
     const NOMS = { titre: 'Titre', texte: 'Texte', image: 'Image', bouton: 'Bouton', separateur: 'Séparateur', intranet: 'Contenu de l\'intranet' };
+    const BARRE_TEXTE = [
+        [{ header: [1, 2, 3, false] }], [{ font: [] }], [{ size: ['small', false, 'large', 'huge'] }],
+        ['bold', 'italic', 'underline', 'strike'], [{ color: [] }, { background: [] }],
+        [{ align: [] }], [{ list: 'ordered' }, { list: 'bullet' }, { indent: '-1' }, { indent: '+1' }],
+        ['blockquote', 'link', 'image'], ['clean'],
+    ];
+    // Téléverse une image puis l'insère à l'emplacement du curseur
+    function insererImage(q) {
+        const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/png,image/jpeg,image/gif,image/webp';
+        f.addEventListener('change', function () {
+            if (!f.files[0]) return;
+            const fd = new FormData(); fd.append('image', f.files[0]);
+            etat.textContent = 'Téléversement de l\'image…';
+            fetch(URLS.images, { method: 'POST', headers: { 'X-CSRF-TOKEN': CSRF, Accept: 'application/json' }, body: fd })
+                .then(r => r.ok ? r.json() : r.json().then(e => Promise.reject(e)))
+                .then(function (d) {
+                    const sel = q.getSelection(true);
+                    q.insertEmbed(sel ? sel.index : q.getLength(), 'image', d.url, 'user');
+                    q.setSelection((sel ? sel.index : q.getLength()) + 1, 0);
+                })
+                .catch(e => erreur((e && e.message) || 'Image refusée (JPG, PNG, GIF ou WebP, 5 Mo maximum).'));
+        });
+        f.click();
+    }
+    // Petite barre de taille sur l'image cliquée (25 / 50 / 75 / 100 %)
+    function outilsImage(q, corps) {
+        const barre = document.createElement('div'); barre.className = 'nl-img-outils'; barre.setAttribute('role', 'toolbar'); barre.setAttribute('aria-label', 'Taille de l\'image');
+        let cible = null;
+        ['25%', '50%', '75%', '100%'].forEach(function (v) {
+            const b = document.createElement('button'); b.type = 'button'; b.textContent = v;
+            b.addEventListener('mousedown', e => e.preventDefault());
+            b.addEventListener('click', function () {
+                if (!cible) return;
+                const blot = Quill.find(cible); if (!blot) return;
+                q.formatText(q.getIndex(blot), 1, 'width', v === '100%' ? false : v, 'user');
+                fermer();
+            });
+            barre.appendChild(b);
+        });
+        corps.appendChild(barre);
+        function fermer() { if (cible) cible.classList.remove('choisie'); cible = null; barre.style.display = 'none'; }
+        q.root.addEventListener('click', function (e) {
+            if (e.target.tagName !== 'IMG') { fermer(); return; }
+            fermer(); cible = e.target; cible.classList.add('choisie');
+            const r = cible.getBoundingClientRect(), c = corps.getBoundingClientRect();
+            barre.style.display = 'flex'; barre.style.left = Math.max(8, r.left - c.left + 8) + 'px'; barre.style.top = Math.max(8, r.top - c.top + 8) + 'px';
+        });
+        q.on('text-change', () => { if (cible && !q.root.contains(cible)) fermer(); });
+    }
+    function pleinEcran(el, actif) {
+        el.classList.toggle('plein-ecran', actif);
+        document.body.classList.toggle('nl-sans-defilement', actif);
+        const b = el.querySelector('[data-plein-ecran]');
+        if (b) { b.innerHTML = actif ? '<i class="fas fa-compress"></i> Réduire' : '<i class="fas fa-expand"></i> Plein écran'; }
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.nl-bloc.plein-ecran').forEach(el => pleinEcran(el, false)); });
 
     function champ(bloc, cle, libelle, attrs) {
         const div = document.createElement('div'); div.className = 'mb-2';
@@ -256,6 +343,14 @@
         const suppr = document.createElement('button'); suppr.type = 'button'; suppr.className = 'btn btn-outline-danger'; suppr.innerHTML = '<i class="fas fa-trash"></i>';
         suppr.setAttribute('aria-label', 'Supprimer le bloc ' + NOMS[bloc.type]);
         suppr.addEventListener('click', () => { blocs = blocs.filter(b => b !== bloc); el.remove(); majVide(); marquer(); });
+        if (bloc.type === 'texte') {
+            el.classList.toggle('pleine', !!bloc.pleine);
+            tete.querySelector('.flex-grow-1').textContent = bloc.pleine ? 'Rédaction libre' : 'Texte';
+            const pe = document.createElement('button'); pe.type = 'button'; pe.className = 'btn btn-outline-secondary'; pe.dataset.pleinEcran = '1';
+            pe.innerHTML = '<i class="fas fa-expand"></i> Plein écran';
+            pe.addEventListener('click', () => pleinEcran(el, !el.classList.contains('plein-ecran')));
+            tete.appendChild(pe);
+        }
         if (!LECTURE_SEULE) tete.appendChild(suppr);
         const corps = document.createElement('div'); corps.className = 'nl-bloc-corps';
 
@@ -269,8 +364,10 @@
         } else if (bloc.type === 'texte') {
             const zone = document.createElement('div'); corps.appendChild(zone);
             setTimeout(() => {
-                const q = new Quill(zone, { theme: 'snow', readOnly: LECTURE_SEULE, placeholder: 'Votre texte…',
-                    modules: { toolbar: [['bold', 'italic', 'underline'], [{ list: 'ordered' }, { list: 'bullet' }], ['blockquote', 'link'], ['clean']] } });
+                const q = new Quill(zone, { theme: 'snow', readOnly: LECTURE_SEULE,
+                    placeholder: bloc.pleine ? 'Rédigez votre newsletter : textes, titres, images, liens, couleurs… Tout est possible ici.' : 'Votre texte…',
+                    modules: { toolbar: LECTURE_SEULE ? false : { container: BARRE_TEXTE, handlers: { image: function () { insererImage(q); } } } } });
+                if (!LECTURE_SEULE) outilsImage(q, corps);
                 if (bloc.html) q.clipboard.dangerouslyPasteHTML(bloc.html);
                 q.on('text-change', () => { bloc.html = q.root.innerHTML === '<p><br></p>' ? '' : q.root.innerHTML; marquer(); });
             });
@@ -314,7 +411,7 @@
     function ajouter(bloc) { blocs.push(bloc); conteneur.appendChild(rendreBloc(bloc)); majVide(); marquer(); }
     document.querySelectorAll('[data-ajout]').forEach(b => b.addEventListener('click', () => {
         const type = b.dataset.ajout;
-        ajouter(type === 'titre' ? { type, texte: '', niveau: 2 } : type === 'texte' ? { type, html: '' } : { type });
+        ajouter(type === 'libre' ? { type: 'texte', html: '', pleine: true } : type === 'titre' ? { type, texte: '', niveau: 2 } : type === 'texte' ? { type, html: '' } : { type });
         conteneur.lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }));
     if (!LECTURE_SEULE) {
