@@ -1,7 +1,7 @@
 # Mise en production — Mode IA OptimiZe — 16/10/2026
 
 Serveur : **net.anpiconnect.ga** — LWS `web43`, compte cPanel `anpiconnect`, application dans `~/public_html`.
-Archive : `deploy/dist/optimize-20261016-mode-ia.zip` (commit `b87fb0c`, différentiel depuis `66d687b`, dernier déploiement confirmé). Elle remplace `optimize-20261016-mode-ia.zip`, qui n'a pas été déployé.
+Archive : `deploy/dist/optimize-20261016-mode-ia.zip` (commit `b87fb0c`, différentiel depuis `66d687b`, dernier déploiement confirmé). Elle remplace `optimize-20261016-assistant.zip`, qui n'a pas été déployé.
 SHA-256 : `7b13cc7cdabffda5faee3ec463f40fac179ef62ab51b1fabc2b3d236ab807ed6`
 
 ## Contenu
@@ -62,7 +62,7 @@ Le serveur doit pouvoir joindre `https://api.anthropic.com` (HTTPS sortant).
 cd ~/public_html
 php artisan down
 php artisan migrate:rollback --step=1 --force     # retire les tables de l'assistant
-tar xzf ~/backups/optimize-site-<STAMP>.tar.gz -C ~/public_html     # remplacer <STAMP> par la date de la sauvegarde
+tar xzf "$(ls -t ~/backups/optimize-site-*.tar.gz | head -1)" -C ~/public_html     # dernière sauvegarde du site
 php artisan optimize:clear && php artisan config:cache && php artisan route:cache && php artisan view:cache
 php artisan up
 ```
