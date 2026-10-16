@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    // Assistant OptimiZe : recours à Claude quand le moteur local ne comprend pas (à la demande de l'utilisateur)
+    'anthropic' => [
+        'cle'    => env('ANTHROPIC_API_KEY'),
+        'modele' => env('ASSISTANT_MODELE', 'claude-sonnet-5-5'),
+        'max_par_heure' => (int) env('ASSISTANT_CLAUDE_MAX_HEURE', 30),   // par utilisateur
+    ],
+
 ];

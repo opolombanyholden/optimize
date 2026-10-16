@@ -1181,6 +1181,16 @@ Route::middleware(['auth'])->group(function () {
             Route::delete('{compte}/{uid}',                   [$ml, 'destroy'])->whereNumber('uid')->name('destroy');
         });
 
+        // ─── ASSISTANT OPTIMIZE (questions écrites ou dictées) ─────────
+        Route::prefix('assistant')->name('assistant.')->group(function () {
+            $as = \App\Http\Controllers\Intranet\AssistantController::class;
+            Route::get('/',                                   [$as, 'index'])->name('index');
+            Route::post('messages',                           [$as, 'envoyer'])->middleware('throttle:60,1')->name('envoyer');
+            Route::post('messages/{message}/claude',          [$as, 'claude'])->whereNumber('message')->middleware('throttle:10,1')->name('claude');
+            Route::post('messages/{message}/avis',            [$as, 'avis'])->whereNumber('message')->name('avis');
+            Route::delete('conversations/{conversation}',     [$as, 'destroy'])->whereNumber('conversation')->name('conversations.destroy');
+        });
+
         // ─── BLOC-NOTES (Agenda) : notes personnelles privées ─────────
         Route::prefix('bloc-notes')->name('bloc-notes.')->group(function () {
             $bn = \App\Http\Controllers\Intranet\BlocNotesController::class;
@@ -1306,6 +1316,17 @@ Route::middleware(['auth'])->group(function () {
 
     // ===== ADMINISTRATION / PARAMÉTRAGE =====
     Route::prefix('admin')->name('admin.')->middleware('role:super-admin|admin')->group(function () {
+        // Assistant : apprentissage collaboratif du moteur local
+        Route::prefix('assistant')->name('assistant.')->group(function () {
+            $aa = \App\Http\Controllers\Admin\AssistantApprentissageController::class;
+            Route::get('/',                          [$aa, 'index'])->name('index');
+            Route::post('expressions',               [$aa, 'store'])->name('store');
+            Route::put('expressions/{expression}',   [$aa, 'update'])->whereNumber('expression')->name('update');
+            Route::patch('expressions/{expression}/statut', [$aa, 'statut'])->whereNumber('expression')->name('statut');
+            Route::delete('expressions/{expression}', [$aa, 'destroy'])->whereNumber('expression')->name('destroy');
+            Route::post('ignorer',                   [$aa, 'ignorer'])->name('ignorer');
+        });
+
         // Corbeille : super-admin uniquement
         Route::prefix('corbeille')->name('corbeille.')->middleware('role:super-admin')->group(function () {
             $cb = \App\Http\Controllers\Admin\CorbeilleController::class;

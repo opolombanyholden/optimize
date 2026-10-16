@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Services\Assistant;
+
+use App\Models\User;
+use Illuminate\Support\Facades\Http;
+
+/**
+ * Recours à Claude (API Anthropic) pour les demandes que le moteur local ne comprend pas.
+ * Claude choisit les outils ; le serveur les exécute avec les droits de l'utilisateur et ne lui
+ * transmet que les résultats autorisés (titres, dates, statuts), jamais de données hors droits.
+ */
+class ClaudeAssistant
+{
+    private const URL = 'https://api.anthropic.com/v1/messages';
+    private const TOURS_MAX = 5;
+
+    public static function disponible(): bool
+    {
+        return (bool) config('services.anthropic.cle');
+    }
+
+    /**
+     * @param array $historique  derniers échanges [['role' => 'user'|'assistant', 'content' => '…'], …]
+     * @return array{texte: string, appels: array<int, array{outil: string, parametres: array, resultat: array}>}
+     */
+    public function repondre(User $u, string $question, array $historique = []): array
+    {
+        $messages = [...$historique, ['role' => 'user', 'content' => $question]];
+        $appels = [];
+        $texte = '';
+
+        for ($tour = 0; $tour < self::TOURS_MAX; $tour++) {
+            $r = Http::timeout(60)->withHeaders([
+                'x-api-key' => config('services.anthropic.cle'),
+                'anthropic-version' => '2023-06-01',
+            ])->post(self::URL, [
+                'model' => config('services.anthropic.modele'),
+                'max_tokens' => 1200,
+                'system' => $this->consignes($u),
+                'tools' => Outils::definitions(),
+                'messages' => $messages,
+            ]);
+            if ($r->failed()) {
+                throw new \RuntimeException('Claude indisponible ('.$r->status().') : '.($r->json('error.message') ?? 'erreur inconnue'));
+            }
+            $contenu = $r->json('content') ?? [];
+            $texte = trim(implode("\n", array_map(fn($b) => $b['text'] ?? '', array_filter($contenu, fn($b) => ($b['type'] ?? '') === 'text'))));
+            if ($r->json('stop_reason') !== 'tool_use') break;
+
+            // Exécution des outils demandés, avec les droits de l'utilisateur
+            $retours = [];
+            foreach (array_filter($contenu, fn($b) => ($b['type'] ?? '') === 'tool_use') as $b) {
+                $params = is_array($b['input'] ?? null) ? $b['input'] : [];
+                $resultat = Outils::executer((string) $b['name'], $params, $u);
+                $appels[] = ['outil' => (string) $b['name'], 'parametres' => $params, 'resultat' => $resultat];
+                $retours[] = ['type' => 'tool_result', 'tool_use_id' => $b['id'], 'content' => json_encode($this->pourClaude($resultat), JSON_UNESCAPED_UNICODE)];
+            }
+            $messages[] = ['role' => 'assistant', 'content' => $contenu];
+            $messages[] = ['role' => 'user', 'content' => $retours];
+        }
+
+        return ['texte' => $texte ?: "Je n'ai pas trouvé de réponse à cette demande.", 'appels' => $appels];
+    }
+
+    private function consignes(User $u): string
+    {
+        return "Tu es l'assistant d'OptimiZe, le logiciel de gestion de ".config('branding.name').'. '
+            ."Nous sommes le ".now()->translatedFormat('l j F Y').", il est ".now()->format('H\hi').'. '
+            ."Tu parles à ".trim($u->prenoms.' '.$u->name).($u->poste ? ', '.$u->poste : '').'. '
+            ."Réponds en français, brièvement et clairement. Pour toute donnée de l'entreprise, utilise les outils : n'invente jamais "
+            ."de tâche, de date, de nom ni de montant. Les résultats des outils sont aussi affichés à l'utilisateur sous forme de liste "
+            ."cliquable : ne recopie pas toute la liste, résume l'essentiel (nombre, urgences, prochaines échéances). "
+            ."Si un outil répond « Accès non autorisé », dis-le simplement. Si la demande ne concerne pas les données d'OptimiZe, "
+            ."réponds poliment en une phrase que tu ne peux aider que sur les données de l'entreprise.";
+    }
+
+    /** Version compacte d'un résultat pour Claude : sans liens, 20 éléments au plus. */
+    private function pourClaude(array $r): array
+    {
+        return [
+            'titre' => $r['titre'] ?? '', 'resume' => $r['resume'] ?? '', 'total' => $r['total'] ?? 0, 'refus' => $r['refus'] ?? false,
+            'elements' => array_map(fn($e) => array_filter(['titre' => $e['titre'] ?? null, 'detail' => $e['sous_titre'] ?? null, 'info' => $e['meta'] ?? null, 'statut' => $e['badge'] ?? null]),
+                array_slice($r['elements'] ?? [], 0, 20)),
+        ];
+    }
+}

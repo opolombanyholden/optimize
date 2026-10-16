@@ -64,6 +64,12 @@
                 </a>
             </li>
             <li>
+                <a href="{{ route('intranet.assistant.index') }}" class="sb-link {{ request()->routeIs('intranet.assistant.*') ? 'active' : '' }}">
+                    <span class="sb-icon"><i class="fas fa-wand-magic-sparkles"></i></span>
+                    <span class="sb-label">Assistant IA</span>
+                </a>
+            </li>
+            <li>
                 <a href="{{ route('intranet.mails.index') }}" class="sb-link sb-link-mail {{ request()->routeIs('intranet.mails.*') ? 'active' : '' }}">
                     <span class="sb-icon"><i class="fas fa-at"></i></span>
                     <span class="sb-label">Mail pro</span>
@@ -1630,6 +1636,9 @@
             </a></li>
             <li><a href="{{ route('admin.config.index') }}" class="sb-link {{ request()->routeIs('admin.config.*') ? 'active' : '' }}">
                 <span class="sb-icon"><i class="fas fa-sliders"></i></span><span class="sb-label">Configuration</span>
+            </a></li>
+            <li><a href="{{ route('admin.assistant.index') }}" class="sb-link {{ request()->routeIs('admin.assistant.*') ? 'active' : '' }}">
+                <span class="sb-icon"><i class="fas fa-wand-magic-sparkles"></i></span><span class="sb-label">Assistant IA</span>
             </a></li>
             @if(auth()->user()?->hasRole('super-admin'))
             @php $nbCorbeille = \App\Support\Corbeille::total(); @endphp

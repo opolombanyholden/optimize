@@ -154,6 +154,11 @@
             </div>
         </div>
 
+        {{-- Assistant IA --}}
+        <a href="{{ route('intranet.assistant.index') }}" class="navbar-icon-btn" title="Assistant OptimiZe" aria-label="Assistant OptimiZe">
+            <i class="fas fa-wand-magic-sparkles"></i>
+        </a>
+
         {{-- Outils ERP — ouvre le workspace picker global --}}
         <button type="button" class="navbar-icon-btn"
                 title="Changer d'espace de travail" aria-label="Changer d'espace de travail"
