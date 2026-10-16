@@ -19,6 +19,8 @@ class Apprentissage
     {
         $expr = Comprehension::normaliser($question);
         if (mb_strlen($expr) < 4 || mb_strlen($expr) > 300) return null;
+        // Déjà déclinaison d'une autre expression : rien de nouveau à apprendre
+        if ($autre = Expression::whereJsonContains('declinaisons', $expr)->first()) return $autre;
         ksort($parametres);
         $e = Expression::firstOrNew(['expression' => $expr]);
         if ($e->exists && $e->statut === 'rejetee') return $e;          // décision d'un admin : on ne revient pas dessus

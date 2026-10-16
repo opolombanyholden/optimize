@@ -26,7 +26,7 @@ class Comprehension
         'opportunites'   => ['opportunite' => 3, 'opportunites' => 3, 'pipeline' => 3, 'affaire' => 2, 'affaires' => 2, 'prospect' => 2, 'prospects' => 2, 'vente' => 1, 'ventes' => 1],
         'factures'       => ['facture' => 3, 'factures' => 3, 'impaye' => 3, 'impayes' => 3, 'impayee' => 3, 'impayees' => 3, 'creance' => 2, 'creances' => 2],
         'contacts'       => ['contact' => 3, 'contacts' => 3, 'client' => 2, 'clients' => 2, 'partenaire' => 1, 'coordonnees' => 2],
-        'collaborateurs' => ['collegue' => 3, 'collegues' => 3, 'collaborateur' => 3, 'collaborateurs' => 3, 'annuaire' => 3, 'qui est' => 2, 'poste de' => 2, 'telephone de' => 2, 'numero de' => 2, 'email de' => 2, 'mail de' => 1],
+        'collaborateurs' => ['collegue' => 3, 'collegues' => 3, 'collaborateur' => 3, 'collaborateurs' => 3, 'annuaire' => 3, 'agents' => 3, 'agent' => 2, 'utilisateurs' => 3, 'utilisateur' => 2, 'personnel' => 3, 'effectif' => 2, 'effectifs' => 2, 'employes' => 3, 'salaries' => 3, 'qui est' => 2, 'poste de' => 2, 'telephone de' => 2, 'numero de' => 2, 'email de' => 2, 'mail de' => 1],
         'mails'          => ['mail' => 2, 'mails' => 3, 'email' => 2, 'emails' => 3, 'courriel' => 3, 'courriels' => 3, 'messagerie' => 1, 'boite' => 1],
         'notes'          => ['note' => 2, 'notes' => 3, 'bloc notes' => 3, 'pense bete' => 3, 'memo' => 2],
         'recherche'      => ['cherche' => 2, 'recherche' => 2, 'trouve' => 2, 'trouver' => 2, 'retrouve' => 2],
@@ -131,25 +131,25 @@ class Comprehension
         $n = self::normaliser($question);
         if ($n === '') return null;
 
-        // 1. Expressions apprises (validées)
-        $exacte = Expression::where('statut', 'validee')->where('expression', $n)->first();
-        if ($exacte) return $this->resolution($exacte, []);
+        // 1. Expressions apprises (validées), avec leurs déclinaisons
+        $validees = Expression::where('statut', 'validee')->get(['id', 'expression', 'declinaisons', 'outil', 'parametres', 'reponse']);
+        foreach ($validees as $e) if (in_array($n, $e->formes(), true)) return $this->resolution($e, []);
 
         // Modèles à variables : le plus précis (le plus de texte fixe) l'emporte
-        $modeles = Expression::where('statut', 'validee')->where('expression', 'like', '%{%')->get(['id', 'expression', 'outil', 'parametres', 'reponse']);
         $retenu = null; $precision = -1;
-        foreach ($modeles as $e) {
-            $valeurs = self::correspondre($e->expression, $n, $question);
-            if ($valeurs === null) continue;
-            $p = strlen(preg_replace(self::VARIABLE, '', $e->expression));
+        foreach ($validees as $e) foreach ($e->formes() as $forme) {
+            if (!str_contains($forme, '{') || ($valeurs = self::correspondre($forme, $n, $question)) === null) continue;
+            $p = strlen(preg_replace(self::VARIABLE, '', $forme));
             if ($p > $precision) { $precision = $p; $retenu = [$e, $valeurs]; }
         }
         if ($retenu) return $this->resolution($retenu[0], $retenu[1]);
 
+        // Formulation proche (mots communs)
         $mots = array_values(array_unique(explode(' ', $n)));
         $meilleure = null; $score = 0;
-        foreach (Expression::where('statut', 'validee')->where('expression', 'not like', '%{%')->get(['id', 'expression', 'outil', 'parametres', 'reponse']) as $e) {
-            $em = array_unique(explode(' ', $e->expression));
+        foreach ($validees as $e) foreach ($e->formes() as $forme) {
+            if (str_contains($forme, '{')) continue;
+            $em = array_unique(explode(' ', $forme));
             $s = count(array_intersect($mots, $em)) / max(1, count(array_unique([...$mots, ...$em])));
             if ($s > $score) { $score = $s; $meilleure = $e; }
         }

@@ -78,8 +78,8 @@ class Outils
                  'recherche' => $recherche]]],
             ['name' => 'contacts', 'description' => 'Contacts du CRM : coordonnées, organisation.',
              'input_schema' => ['type' => 'object', 'properties' => ['recherche' => $recherche + ['description' => 'Nom, prénom, email ou organisation']], 'required' => ['recherche']]],
-            ['name' => 'collaborateurs', 'description' => "Annuaire des collaborateurs : poste, email, téléphone.",
-             'input_schema' => ['type' => 'object', 'properties' => ['recherche' => $recherche + ['description' => 'Nom, prénom, poste ou email']], 'required' => ['recherche']]],
+            ['name' => 'collaborateurs', 'description' => "Annuaire des collaborateurs (agents, utilisateurs) : poste, email, téléphone. Sans recherche : la liste de l'annuaire.",
+             'input_schema' => ['type' => 'object', 'properties' => ['recherche' => $recherche + ['description' => 'Nom, prénom, poste ou email (vide = tout l\'annuaire)']]]],
             ['name' => 'mails', 'description' => "Mails classés « à traiter » ou prioritaires de l'utilisateur (Mail pro).",
              'input_schema' => ['type' => 'object', 'properties' => ['statut' => ['type' => 'string', 'enum' => ['a_traiter', 'en_retard']]]]],
             ['name' => 'notes', 'description' => "Notes personnelles du bloc-notes de l'utilisateur.",
@@ -280,11 +280,10 @@ class Outils
 
     private function collaborateurs(array $p, User $u): array
     {
-        if (empty($p['recherche'])) return $this->resultat('Annuaire', [], null, 'Quel collaborateur cherchez-vous ?');
         $q = User::actif();
-        $this->filtrerMots($q, ['name', 'prenoms', 'poste', 'email'], $p['recherche']);
+        if (!empty($p['recherche'])) $this->filtrerMots($q, ['name', 'prenoms', 'poste', 'email'], $p['recherche']);
         $total = (clone $q)->count();
-        return $this->resultat('Annuaire « '.$p['recherche'].' »', $q->orderBy('name')->limit(self::LIMITE)->get()->map(fn(User $c) => $this->element(
+        return $this->resultat(empty($p['recherche']) ? "Annuaire des collaborateurs" : 'Annuaire « '.$p['recherche'].' »', $q->orderBy('name')->limit(self::LIMITE)->get()->map(fn(User $c) => $this->element(
             trim($c->prenoms.' '.$c->name), $c->poste, implode(' · ', array_filter([$c->email, $c->contact])) ?: null, null, 'secondary',
             route('intranet.annuaire.collaborateurs.show', $c->id), 'fa-id-badge')), route('intranet.annuaire.collaborateurs.index'), null, $total);
     }

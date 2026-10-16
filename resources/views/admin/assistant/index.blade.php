@@ -34,6 +34,9 @@
     <button type="button" class="btn btn-primary" data-associer=""><i class="fas fa-plus me-1"></i>Ajouter une expression</button>
 </div>
 
+@if($errors->rattacher->any())
+    <div class="alert alert-danger py-2">{{ $errors->rattacher->first() }}</div>
+@endif
 <div class="row g-3 mb-4">
     <div class="col-6 col-lg-3"><div class="as-stat"><div class="v">{{ $stats['questions'] }}</div><div class="l">questions posées (30 jours)</div></div></div>
     <div class="col-6 col-lg-3"><div class="as-stat">
@@ -66,6 +69,11 @@
                         <tr>
                             <td>
                                 <div class="as-expr">{!! preg_replace('/\{([a-z0-9_]+)\}/', '<span class="as-var">{$1}</span>', e($e->expression)) !!}</div>
+                                @if($e->declinaisons)
+                                    <details class="as-ex mt-1"><summary>+ {{ count($e->declinaisons) }} déclinaison{{ count($e->declinaisons) > 1 ? 's' : '' }}</summary>
+                                        <ul class="mb-1 ps-3">@foreach($e->declinaisons as $f)<li>{!! preg_replace('/\{([a-z0-9_]+)\}/', '<span class="as-var">{$1}</span>', e($f)) !!}</li>@endforeach</ul>
+                                    </details>
+                                @endif
                                 @if($e->exemple && \App\Services\Assistant\Comprehension::normaliser($e->exemple) !== $e->exemple)<div class="as-ex">« {{ \Illuminate\Support\Str::limit($e->exemple, 90) }} »</div>@endif
                                 <div class="as-ex">{{ $e->source === 'admin' ? 'Ajoutée par un administrateur' : 'Apprise de Claude' }}@if($e->validateur) · {{ trim($e->validateur->prenoms.' '.$e->validateur->name) }}@endif · {{ $e->updated_at->diffForHumans() }}</div>
                             </td>
@@ -80,7 +88,7 @@
                                     <form method="POST" action="{{ route('admin.assistant.statut', $e) }}" class="d-inline">@csrf @method('PATCH')<input type="hidden" name="statut" value="validee"><button class="btn btn-sm btn-outline-success" title="Valider" aria-label="Valider"><i class="fas fa-check"></i></button></form>
                                 @endif
                                 <button type="button" class="btn btn-sm btn-outline-secondary" title="Corriger" aria-label="Corriger"
-                                        data-modifier="{{ route('admin.assistant.update', $e) }}" data-expression="{{ $e->expression }}" data-outil="{{ $e->outil }}" data-reponse="{{ $e->reponse }}" data-parametres='@json((object) ($e->parametres ?? []))'><i class="fas fa-pen"></i></button>
+                                        data-modifier="{{ route('admin.assistant.update', $e) }}" data-expression="{{ $e->expression }}" data-outil="{{ $e->outil }}" data-reponse="{{ $e->reponse }}" data-declinaisons="{{ implode("\n", $e->declinaisons ?? []) }}" data-parametres='@json((object) ($e->parametres ?? []))'><i class="fas fa-pen"></i></button>
                                 @if($e->statut !== 'rejetee')
                                     <form method="POST" action="{{ route('admin.assistant.statut', $e) }}" class="d-inline">@csrf @method('PATCH')<input type="hidden" name="statut" value="rejetee"><button class="btn btn-sm btn-outline-warning" title="Rejeter" aria-label="Rejeter"><i class="fas fa-ban"></i></button></form>
                                 @endif
@@ -113,7 +121,10 @@
                             <div style="font-size:.86rem;">{{ $q->question }}</div>
                             <div class="as-ex">{{ $q->n }} fois · {{ $q->conversations }} conversation(s) · {{ \Carbon\Carbon::parse($q->derniere)->diffForHumans() }}</div>
                         </div>
-                        <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" data-associer="{{ $q->question }}"><i class="fas fa-link me-1"></i>Associer</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" data-associer="{{ $q->question }}" title="Créer une expression à partir de cette question"><i class="fas fa-link me-1"></i>Associer</button>
+                        @if($cibles->isNotEmpty())
+                            <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" data-rattacher="{{ $q->question }}" title="Ajouter comme déclinaison d'une expression existante"><i class="fas fa-code-branch"></i></button>
+                        @endif
                         <form method="POST" action="{{ route('admin.assistant.ignorer') }}" class="d-inline">@csrf<input type="hidden" name="question" value="{{ $q->question }}"><button class="btn btn-sm btn-outline-secondary" title="Ignorer cette question" aria-label="Ignorer"><i class="fas fa-eye-slash"></i></button></form>
                     </li>
                 @empty
@@ -121,6 +132,27 @@
                 @endforelse
             </ul>
         </div>
+    </div>
+</div>
+
+{{-- Modale : rattacher une question à une expression existante (déclinaison) --}}
+<div class="modal fade" id="modalRattacher" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" method="POST" id="formRattacher">
+            @csrf
+            <input type="hidden" name="question" id="frQuestion">
+            <div class="modal-header"><h5 class="modal-title">Ajouter comme déclinaison</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
+            <div class="modal-body">
+                <p class="mb-2" style="font-size:.88rem;">La question « <strong id="frLibelle"></strong> » recevra la même réponse que :</p>
+                <select class="form-select" id="frCible" required aria-label="Expression existante">
+                    @foreach($cibles as $c)<option value="{{ route('admin.assistant.declinaison', $c) }}">{{ $c->expression }} — {{ $outils[$c->outil]['libelle'] ?? $c->outil }}</option>@endforeach
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="btn btn-primary">Ajouter la déclinaison</button>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -144,6 +176,11 @@
                     </div>
                     <div class="form-text">Une <strong>variable</strong> entre accolades, par ex. <code>{nom}</code> ou <code>{projet}</code>, remplace la partie qui change d'une question à l'autre : « quel est le numero de {nom} » comprend aussi « quel est le numéro de Paul Ndong ». Sélectionnez un mot de la question puis « Variable » pour le transformer.</div>
                     <div id="feVars" class="mt-2"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="feDeclinaisons">Déclinaisons <span class="text-muted fw-normal">(facultatif — une formulation par ligne)</span></label>
+                    <textarea class="form-control" name="declinaisons" id="feDeclinaisons" rows="3" placeholder="la liste des agents&#10;donne moi la liste des collaborateurs&#10;affiche la liste des agents">{{ old('declinaisons') }}</textarea>
+                    <div class="form-text">Autres façons de poser la même question : elles reçoivent toutes la même réponse. Avec des variables, chaque déclinaison doit reprendre les mêmes (ex. « téléphone de {nom} »).</div>
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="feOutil">Répondre avec</label>
@@ -240,7 +277,7 @@
 
     function ouvrir(cible, methode, titre, valeurs) {
         form.action = cible; el('feCible').value = cible; el('feMethode').value = methode; el('feTitre').textContent = titre;
-        expr.value = valeurs.expression || ''; outil.value = valeurs.outil || outil.options[0].value; el('feReponse').value = valeurs.reponse || '';
+        expr.value = valeurs.expression || ''; el('feDeclinaisons').value = valeurs.declinaisons || ''; outil.value = valeurs.outil || outil.options[0].value; el('feReponse').value = valeurs.reponse || '';
         champs(valeurs.parametres || {}); afficherVariables(); el('feResultat').innerHTML = ''; el('feEssai').value = valeurs.essai || '';
         form.querySelector('.alert-danger')?.remove();
         modale.show();
@@ -249,8 +286,15 @@
         ouvrir(URL_AJOUT, 'POST', b.dataset.associer ? 'Associer la question à un outil' : 'Ajouter une expression', { expression: b.dataset.associer, essai: b.dataset.associer });
     }));
     document.querySelectorAll('[data-modifier]').forEach(b => b.addEventListener('click', function () {
-        ouvrir(b.dataset.modifier, 'PUT', 'Corriger l\'expression', { expression: b.dataset.expression, outil: b.dataset.outil, reponse: b.dataset.reponse, parametres: JSON.parse(b.dataset.parametres || '{}') });
+        ouvrir(b.dataset.modifier, 'PUT', 'Corriger l\'expression', { expression: b.dataset.expression, declinaisons: b.dataset.declinaisons, outil: b.dataset.outil, reponse: b.dataset.reponse, parametres: JSON.parse(b.dataset.parametres || '{}') });
     }));
+
+    // Rattacher une question non comprise à une expression existante
+    const modaleR = el('modalRattacher') ? new bootstrap.Modal(el('modalRattacher')) : null;
+    document.querySelectorAll('[data-rattacher]').forEach(b => b.addEventListener('click', function () {
+        el('frQuestion').value = b.dataset.rattacher; el('frLibelle').textContent = b.dataset.rattacher; modaleR.show();
+    }));
+    el('formRattacher')?.addEventListener('submit', function () { this.action = el('frCible').value; });
 
     // Essai du modèle en cours de saisie
     el('feTester').addEventListener('click', function () {
@@ -263,7 +307,7 @@
                 if (!ok) { res.className = 'mt-2 text-danger'; res.textContent = Object.values(j.errors || { e: [j.message] }).flat().join(' '); return; }
                 if (!j.correspond) { res.className = 'mt-2 text-warning-emphasis'; res.textContent = 'Cette question ne correspond pas au modèle.'; return; }
                 res.className = 'mt-2 text-success-emphasis';
-                const lignes = ['✓ Comprise : ' + j.outil];
+                const lignes = ['✓ Comprise : ' + j.outil + (j.forme && j.forme !== form.querySelector('#feExpression').value ? ' (formulation « ' + j.forme + ' »)' : '')];
                 Object.entries(j.variables).forEach(([k, v]) => lignes.push('{' + k + '} = « ' + v + ' »'));
                 Object.entries(j.parametres).forEach(([k, v]) => lignes.push((LIBELLES[k] || k) + ' : ' + v));
                 if (j.reponse) lignes.push('Réponse : ' + j.reponse + ' — …');

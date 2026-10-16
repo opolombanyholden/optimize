@@ -1326,6 +1326,7 @@ Route::middleware(['auth'])->group(function () {
             Route::delete('expressions/{expression}', [$aa, 'destroy'])->whereNumber('expression')->name('destroy');
             Route::post('ignorer',                   [$aa, 'ignorer'])->name('ignorer');
             Route::post('tester',                    [$aa, 'tester'])->name('tester');
+            Route::post('expressions/{expression}/declinaisons', [$aa, 'declinaison'])->whereNumber('expression')->name('declinaison');
         });
 
         // Corbeille : super-admin uniquement
