@@ -1188,6 +1188,9 @@ Route::middleware(['auth'])->group(function () {
             Route::post('notes',                     [$bn, 'store'])->middleware('throttle:60,1')->name('notes.store');
             Route::put('notes/{note}',               [$bn, 'update'])->whereNumber('note')->middleware('throttle:240,1')->name('notes.update');
             Route::delete('notes/{note}',            [$bn, 'destroy'])->whereNumber('note')->name('notes.destroy');
+            Route::post('notes/{note}/audios',       [$bn, 'storeAudio'])->whereNumber('note')->middleware('throttle:20,1')->name('audios.store');
+            Route::get('audios/{audio}',             [$bn, 'audio'])->whereNumber('audio')->name('audios.show');
+            Route::delete('audios/{audio}',          [$bn, 'destroyAudio'])->whereNumber('audio')->name('audios.destroy');
             Route::post('corbeille/{id}/restaurer',  [$bn, 'restaurer'])->whereNumber('id')->name('notes.restaurer');
             Route::delete('corbeille/{id}',          [$bn, 'effacer'])->whereNumber('id')->name('notes.effacer');
             Route::delete('corbeille',               [$bn, 'viderCorbeille'])->name('corbeille.vider');

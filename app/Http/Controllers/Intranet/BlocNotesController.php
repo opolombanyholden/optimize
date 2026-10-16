@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Intranet;
 
 use App\Http\Controllers\Controller;
 use App\Models\Intranet\Note;
+use App\Models\Intranet\NoteAudio;
 use App\Models\Intranet\NoteDossier;
 use App\Support\HtmlSur;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -22,8 +24,8 @@ class BlocNotesController extends Controller
     {
         $user = $request->user();
         return view('intranet.bloc-notes.index', [
-            'notes'    => Note::where('user_id', $user->id)->orderByDesc('epinglee')->orderByDesc('updated_at')->get()->map(fn($n) => $this->serialiser($n))->values(),
-            'corbeille'=> Note::onlyTrashed()->where('user_id', $user->id)->orderByDesc('deleted_at')->get()->map(fn($n) => $this->serialiser($n))->values(),
+            'notes'    => Note::with('audios')->where('user_id', $user->id)->orderByDesc('epinglee')->orderByDesc('updated_at')->get()->map(fn($n) => $this->serialiser($n))->values(),
+            'corbeille'=> Note::onlyTrashed()->with('audios')->where('user_id', $user->id)->orderByDesc('deleted_at')->get()->map(fn($n) => $this->serialiser($n))->values(),
             'dossiers' => NoteDossier::where('user_id', $user->id)->orderBy('ordre')->orderBy('nom')->get(['id', 'nom']),
         ]);
     }
@@ -69,8 +71,55 @@ class BlocNotesController extends Controller
 
     public function viderCorbeille(Request $request)
     {
-        $n = Note::onlyTrashed()->where('user_id', $request->user()->id)->forceDelete();
-        return response()->json(['ok' => true, 'supprimees' => $n]);
+        // Une par une : les fichiers audio sont effacés avec chaque note
+        $notes = Note::onlyTrashed()->where('user_id', $request->user()->id)->get();
+        $notes->each->forceDelete();
+        return response()->json(['ok' => true, 'supprimees' => $notes->count()]);
+    }
+
+    // ── Enregistrements audio des discussions ──────────────
+
+    public const AUDIO_MAX_KO = 20480; // 20 Mo (environ 1 h 20 en Opus 32 kb/s)
+
+    public function storeAudio(Request $request, Note $note)
+    {
+        $this->proprietaire($request, $note);
+        $request->validate([
+            'audio' => ['required', 'file', 'max:'.self::AUDIO_MAX_KO, 'mimetypes:audio/webm,audio/ogg,audio/mp4,audio/mpeg,audio/x-m4a,audio/wav,video/webm,video/mp4,application/octet-stream'],
+            'duree' => 'nullable|integer|min:0|max:86400',
+        ]);
+        abort_if($note->audios()->count() >= 50, 422, 'Nombre maximum d\'enregistrements atteint pour cette note.');
+        $f = $request->file('audio');
+        $mime = str_starts_with((string) $f->getMimeType(), 'video/') ? str_replace('video/', 'audio/', $f->getMimeType()) : ($f->getMimeType() ?: 'audio/webm');
+        $ext = ['audio/webm' => 'webm', 'audio/ogg' => 'ogg', 'audio/mp4' => 'm4a', 'audio/x-m4a' => 'm4a', 'audio/mpeg' => 'mp3', 'audio/wav' => 'wav'][$mime] ?? 'webm';
+        $chemin = $f->storeAs('bloc-notes/'.$note->user_id, Str::uuid().'.'.$ext, 'local');
+        $audio = $note->audios()->create(['chemin' => $chemin, 'mime' => $mime, 'taille' => $f->getSize(), 'duree' => $request->input('duree')]);
+        $note->touch();
+        return response()->json(['audio' => $this->audioVue($audio), 'note' => $this->serialiser($note->fresh())], 201);
+    }
+
+    /** Lecture (avec reprise / avance rapide) — propriétaire uniquement. */
+    public function audio(Request $request, NoteAudio $audio)
+    {
+        abort_unless($audio->note && $audio->note->user_id === $request->user()->id, 404);
+        abort_unless(Storage::disk('local')->exists($audio->chemin), 404);
+        return response()->file(Storage::disk('local')->path($audio->chemin), [
+            'Content-Type' => $audio->mime, 'Cache-Control' => 'private, max-age=3600',
+            'Content-Disposition' => 'inline; filename="discussion-'.$audio->created_at->format('Y-m-d-His').'.'.pathinfo($audio->chemin, PATHINFO_EXTENSION).'"',
+        ]);
+    }
+
+    public function destroyAudio(Request $request, NoteAudio $audio)
+    {
+        abort_unless($audio->note && $audio->note->user_id === $request->user()->id, 404);
+        $note = $audio->note;
+        $audio->delete();
+        return response()->json(['note' => $this->serialiser($note->fresh())]);
+    }
+
+    private function audioVue(NoteAudio $a): array
+    {
+        return ['id' => $a->id, 'url' => route('intranet.bloc-notes.audios.show', $a), 'duree' => $a->duree, 'taille' => $a->taille, 'cree' => $a->created_at->toIso8601String()];
     }
 
     // ── Dossiers ───────────────────────────────────────────
@@ -145,6 +194,7 @@ class BlocNotesController extends Controller
             'dossier_id' => $n->dossier_id,
             'modifiee'   => $n->updated_at?->toIso8601String(),
             'supprimee'  => $n->deleted_at?->toIso8601String(),
+            'audios'     => $n->audios->map(fn($a) => $this->audioVue($a))->values(),
         ];
     }
 }

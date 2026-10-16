@@ -35,4 +35,11 @@ class Note extends Model
 
     public function auteur()  { return $this->belongsTo(User::class, 'user_id'); }
     public function dossier() { return $this->belongsTo(NoteDossier::class, 'dossier_id'); }
+    public function audios()  { return $this->hasMany(NoteAudio::class, 'note_id')->orderBy('created_at'); }
+
+    protected static function booted(): void
+    {
+        // Suppression définitive : fichiers audio effacés aussi (la base les supprime en cascade)
+        static::forceDeleting(fn(Note $n) => $n->audios()->get()->each->delete());
+    }
 }

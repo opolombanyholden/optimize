@@ -78,6 +78,22 @@
 .bn-accueil { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--gris); text-align:center; padding:2rem; }
 .bn-accueil i { font-size:2.4rem; color:#CBD5E1; margin-bottom:.75rem; }
 .bn-retour { display:none; }
+/* Enregistrement d'une discussion */
+.bn-micro.actif { background:#DC2626; color:#fff; border-color:#DC2626; }
+.bn-rec { display:none; align-items:center; gap:.7rem; flex-wrap:wrap; padding:.55rem .9rem; background:#FEF2F2; border-bottom:1px solid #FECACA; font-size:.84rem; }
+.bn-rec.visible { display:flex; }
+.bn-rec .point { width:10px; height:10px; border-radius:50%; background:#DC2626; flex-shrink:0; animation:bn-pouls 1.4s ease-in-out infinite; }
+.bn-rec.en-pause .point { animation:none; background:#94A3B8; }
+@keyframes bn-pouls { 0%,100% { opacity:1; } 50% { opacity:.25; } }
+.bn-rec .chrono { font-variant-numeric:tabular-nums; font-weight:700; color:#991B1B; }
+.bn-rec .direct { flex:1 1 220px; min-width:0; color:#475569; font-style:italic; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bn-rec .info { flex-basis:100%; font-size:.74rem; color:#7F1D1D; }
+.bn-audios { margin-top:1.5rem; padding-top:.9rem; border-top:1px dashed rgba(15,23,42,.15); }
+.bn-audios h3 { font-size:.72rem; text-transform:uppercase; letter-spacing:.07em; color:var(--gris); font-weight:700; margin:0 0 .5rem; }
+.bn-audio { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; padding:.45rem .55rem; background:rgba(255,255,255,.75); border:1px solid var(--trait); border-radius:10px; margin-bottom:.4rem; }
+.bn-audio audio { height:34px; flex:1 1 240px; min-width:200px; }
+.bn-audio .m { font-size:.74rem; color:var(--gris); }
+@media (prefers-reduced-motion: reduce) { .bn-rec .point { animation:none; } }
 .bn :focus-visible { outline:3px solid rgba(99,102,241,.45); outline-offset:2px; }
 .bn .ql-editor:focus-visible, .bn input.bn-titre:focus-visible { outline:none; }
 .bn-page .ql-snow .ql-picker.ql-header .ql-picker-label::before, .bn-page .ql-snow .ql-picker.ql-header .ql-picker-item::before { content:'Texte'; }
@@ -157,6 +173,7 @@
                 <button type="button" class="btn btn-sm btn-light bn-retour" data-vue-cible="liste" aria-label="Retour à la liste"><i class="fas fa-arrow-left"></i></button>
                 <select class="form-select form-select-sm" id="bnDossier" aria-label="Dossier de la note"></select>
                 <div class="bn-pastilles" role="group" aria-label="Couleur de la note" id="bnCouleurs"></div>
+                <button type="button" class="btn btn-sm btn-light bn-micro" id="bnMicro" title="Enregistrer une discussion et la transcrire dans la note"><i class="fas fa-microphone me-1"></i><span>Enregistrer</span></button>
                 <button type="button" class="btn btn-sm btn-light" id="bnEpingler" aria-pressed="false" title="Épingler en haut de la liste"><i class="fas fa-thumbtack"></i></button>
                 <button type="button" class="btn btn-sm btn-light text-danger" id="bnSupprimer" title="Mettre à la corbeille" aria-label="Mettre la note à la corbeille"><i class="fas fa-trash"></i></button>
                 <span class="bn-etat" id="bnEtat" aria-live="polite"></span>
@@ -167,9 +184,21 @@
                 <button type="button" class="btn btn-sm btn-success ms-auto" id="bnRestaurer"><i class="fas fa-rotate-left me-1"></i>Restaurer</button>
                 <button type="button" class="btn btn-sm btn-outline-danger" id="bnEffacer"><i class="fas fa-trash me-1"></i>Supprimer définitivement</button>
             </div>
+            <div class="bn-rec" id="bnRec" role="status" aria-live="polite">
+                <span class="point" aria-hidden="true"></span>
+                <span class="chrono" id="bnChrono">00:00</span>
+                <span class="direct" id="bnDirect">À l'écoute…</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="bnPause"><i class="fas fa-pause me-1"></i>Pause</button>
+                <button type="button" class="btn btn-sm btn-danger" id="bnTerminer"><i class="fas fa-stop me-1"></i>Terminer</button>
+                <span class="info d-none" id="bnRecInfo"></span>
+            </div>
             <div class="bn-page">
                 <input type="text" class="bn-titre" id="bnTitre" maxlength="200" placeholder="Titre" aria-label="Titre de la note">
                 <div id="bnTexte"></div>
+                <div class="bn-audios d-none" id="bnAudios">
+                    <h3><i class="fas fa-headphones me-1"></i>Enregistrements</h3>
+                    <div id="bnAudiosListe"></div>
+                </div>
             </div>
         </div>
     </section>
@@ -328,7 +357,7 @@
     });
 
     function ouvrir(n) {
-        flush().then(function () {
+        arreterEnregistrement().then(flush).then(function () {
             courante = { ...n };
             chargement = true;
             $('bnAccueil').classList.add('d-none'); $('bnZone').classList.remove('d-none'); $('bnZone').classList.add('d-flex');
@@ -341,6 +370,8 @@
             $('bnEpingler').setAttribute('aria-pressed', n.epinglee ? 'true' : 'false'); $('bnEpingler').classList.toggle('btn-warning', !!n.epinglee);
             appliquerCouleur(n.couleur || 'jaune');
             $('bnEtat').textContent = n.id ? 'Modifiée ' + quand(n.modifiee) : 'Nouvelle note';
+            $('bnMicro').disabled = enCorbeille;
+            rendreAudios();
             chargement = false;
             rendreListe(); vue('editeur');
             if (!n.id) $('bnTitre').focus();
@@ -409,7 +440,152 @@
     });
     document.querySelectorAll('[data-vue-cible]').forEach(b => b.addEventListener('click', () => { flush(); vue(b.dataset.vueCible); }));
     // Enregistre avant de quitter la page
-    window.addEventListener('beforeunload', function (e) { if (minuterie) { enregistrer(); e.preventDefault(); e.returnValue = ''; } });
+    window.addEventListener('beforeunload', function (e) { if (minuterie || rec.actif) { if (minuterie) enregistrer(); e.preventDefault(); e.returnValue = ''; } });
+
+    // ══ Enregistrement d'une discussion + transcription par le navigateur ══
+    const URL_AUDIO = id => BASE + '/notes/' + id + '/audios';
+    const DUREE_MAX = 80 * 60;                       // 80 min ≈ 20 Mo en Opus 32 kb/s
+    const Reconnaissance = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const rec = { actif: false, pause: false, flux: null, enreg: null, morceaux: [], reco: null, debut: 0, cumul: 0, tic: null, note: null, mime: '' };
+    const deuxChiffres = n => String(n).padStart(2, '0');
+    const chrono = s => (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + deuxChiffres(Math.floor(s / 60) % 60) + ':' + deuxChiffres(Math.floor(s % 60));
+    const ecoule = () => Math.floor((rec.cumul + (rec.pause ? 0 : Date.now() - rec.debut)) / 1000);
+
+    function rendreAudios() {
+        const zone = $('bnAudiosListe'); zone.textContent = '';
+        const liste = (courante && courante.audios) || [];
+        $('bnAudios').classList.toggle('d-none', !liste.length);
+        liste.forEach(function (a) {
+            const l = document.createElement('div'); l.className = 'bn-audio';
+            const lecteur = document.createElement('audio'); lecteur.controls = true; lecteur.preload = 'none'; lecteur.src = a.url;
+            const m = document.createElement('span'); m.className = 'm';
+            m.textContent = new Date(a.cree).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (a.duree ? ' · ' + chrono(a.duree) : '') + ' · ' + (a.taille / 1048576).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' Mo';
+            const sup = document.createElement('button'); sup.type = 'button'; sup.className = 'btn btn-sm btn-link text-danger p-0'; sup.innerHTML = '<i class="fas fa-trash"></i>';
+            sup.setAttribute('aria-label', 'Supprimer cet enregistrement');
+            sup.disabled = !!(courante && courante.supprimee);
+            sup.addEventListener('click', function () {
+                if (!confirm('Supprimer cet enregistrement audio ? La transcription reste dans la note.')) return;
+                api('DELETE', '/audios/' + a.id).then(r => { majNote(r.note); rendreAudios(); });
+            });
+            l.append(lecteur, m, sup); zone.appendChild(l);
+        });
+    }
+    function majNote(n) {
+        const i = notes.findIndex(x => x.id === n.id); if (i >= 0) notes[i] = n;
+        if (courante && courante.id === n.id) courante.audios = n.audios;
+    }
+
+    // Texte transcrit ajouté à la fin de la note, horodaté
+    function ajouterTexte(texte, options) {
+        const fin = quill.getLength() - 1;
+        quill.insertText(fin, (fin > 0 ? '\n' : '') + texte, options || {}, 'api');
+        quill.formatText(quill.getLength() - 1 - texte.length, texte.length, options && options.bold ? { bold: true } : { bold: false }, 'api');
+        planifier();
+    }
+    function info(t) { $('bnRecInfo').textContent = t; $('bnRecInfo').classList.toggle('d-none', !t); }
+
+    async function demarrer() {
+        if (!courante || courante.supprimee || rec.actif) return;
+        if (!navigator.mediaDevices || !window.MediaRecorder) { alert('Votre navigateur ne permet pas d\'enregistrer le son.'); return; }
+        try {
+            rec.flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+        } catch (e) {
+            alert(e && e.name === 'NotAllowedError'
+                ? 'Accès au micro refusé. Autorisez le micro pour ce site (icône à gauche de l\'adresse), puis réessayez.'
+                : 'Aucun micro disponible.');
+            return;
+        }
+        // La note doit exister pour y attacher l'enregistrement
+        const quandDebut = new Date();
+        const entete = 'Discussion du ' + quandDebut.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + ' à ' + quandDebut.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        if (!$('bnTitre').value.trim()) $('bnTitre').value = entete;
+        ajouterTexte('🎙 ' + entete, { bold: true });
+        await enregistrer();
+        if (!courante.id) { rec.flux.getTracks().forEach(t => t.stop()); alert('La note n\'a pas pu être enregistrée.'); return; }
+        rec.note = courante;
+
+        rec.mime = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/webm', 'audio/mp4'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+        rec.enreg = new MediaRecorder(rec.flux, rec.mime ? { mimeType: rec.mime, audioBitsPerSecond: 32000 } : {});
+        rec.morceaux = [];
+        rec.enreg.ondataavailable = e => { if (e.data && e.data.size) rec.morceaux.push(e.data); };
+        rec.enreg.start(1000);
+        Object.assign(rec, { actif: true, pause: false, debut: Date.now(), cumul: 0 });
+
+        // Transcription en direct (Chrome, Edge, Safari) ; Firefox : audio seul
+        if (Reconnaissance) {
+            rec.reco = new Reconnaissance();
+            rec.reco.lang = 'fr-FR'; rec.reco.continuous = true; rec.reco.interimResults = true;
+            rec.reco.onresult = function (ev) {
+                let provisoire = '';
+                for (let i = ev.resultIndex; i < ev.results.length; i++) {
+                    const t = ev.results[i][0].transcript.trim();
+                    if (!t) continue;
+                    if (ev.results[i].isFinal) ajouterTexte('[' + chrono(ecoule()) + '] ' + t.charAt(0).toUpperCase() + t.slice(1));
+                    else provisoire += t + ' ';
+                }
+                $('bnDirect').textContent = provisoire || 'À l\'écoute…';
+            };
+            rec.reco.onerror = function (ev) {
+                if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { rec.reco = null; info('Transcription refusée par le navigateur : seul l\'audio est enregistré.'); }
+            };
+            // Le navigateur coupe l'écoute après un silence : on la relance tant que l'enregistrement continue
+            rec.reco.onend = function () { if (rec.actif && !rec.pause && rec.reco) { try { rec.reco.start(); } catch (e) {} } };
+            try { rec.reco.start(); info(''); } catch (e) { rec.reco = null; }
+        } else {
+            info('Ce navigateur ne propose pas la transcription automatique (Firefox) : l\'audio est enregistré et joint à la note. Pour la transcription en direct, utilisez Chrome, Edge ou Safari.');
+            $('bnDirect').textContent = 'Enregistrement audio en cours…';
+        }
+
+        $('bnRec').classList.add('visible'); $('bnRec').classList.remove('en-pause');
+        $('bnMicro').classList.add('actif'); $('bnMicro').querySelector('span').textContent = 'En cours';
+        $('bnPause').innerHTML = '<i class="fas fa-pause me-1"></i>Pause';
+        rec.tic = setInterval(function () {
+            const s = ecoule(); $('bnChrono').textContent = chrono(s);
+            if (s >= DUREE_MAX) { info('Durée maximale atteinte (80 min) : enregistrement terminé.'); terminer(); }
+        }, 500);
+    }
+
+    function basculerPause() {
+        if (!rec.actif) return;
+        if (!rec.pause) {
+            rec.pause = true; rec.cumul += Date.now() - rec.debut;
+            rec.enreg.pause(); if (rec.reco) try { rec.reco.stop(); } catch (e) {}
+            $('bnRec').classList.add('en-pause'); $('bnPause').innerHTML = '<i class="fas fa-play me-1"></i>Reprendre'; $('bnDirect').textContent = 'En pause';
+        } else {
+            rec.pause = false; rec.debut = Date.now();
+            rec.enreg.resume(); if (rec.reco) try { rec.reco.start(); } catch (e) {}
+            $('bnRec').classList.remove('en-pause'); $('bnPause').innerHTML = '<i class="fas fa-pause me-1"></i>Pause'; $('bnDirect').textContent = 'À l\'écoute…';
+        }
+    }
+
+    function terminer() {
+        if (!rec.actif) return Promise.resolve();
+        const duree = ecoule(), note = rec.note;
+        rec.actif = false; clearInterval(rec.tic);
+        if (rec.reco) { const r = rec.reco; rec.reco = null; try { r.stop(); } catch (e) {} }
+        $('bnMicro').classList.remove('actif'); $('bnMicro').querySelector('span').textContent = 'Enregistrer';
+        $('bnDirect').textContent = 'Envoi de l\'enregistrement…';
+        return new Promise(function (fini) {
+            rec.enreg.onstop = function () {
+                rec.flux.getTracks().forEach(t => t.stop());
+                const blob = new Blob(rec.morceaux, { type: (rec.mime || 'audio/webm').split(';')[0] });
+                const fd = new FormData();
+                fd.append('audio', blob, 'discussion.' + (blob.type.includes('ogg') ? 'ogg' : blob.type.includes('mp4') ? 'm4a' : 'webm'));
+                fd.append('duree', duree);
+                fetch(URL_AUDIO(note.id), { method: 'POST', headers: { 'X-CSRF-TOKEN': CSRF, Accept: 'application/json' }, body: fd })
+                    .then(r => r.ok ? r.json() : r.json().catch(() => ({})).then(e => Promise.reject(e)))
+                    .then(function (r) { majNote(r.note); if (courante && courante.id === note.id) rendreAudios(); $('bnRec').classList.remove('visible'); info(''); })
+                    .catch(function (e) { info('L\'enregistrement audio n\'a pas pu être envoyé' + (e && e.message ? ' : ' + e.message : '') + '. La transcription est conservée dans la note.'); $('bnDirect').textContent = 'Échec de l\'envoi'; })
+                    .finally(() => { flush(); fini(); });
+            };
+            try { rec.enreg.state !== 'inactive' ? rec.enreg.stop() : rec.enreg.onstop(); } catch (e) { rec.enreg.onstop(); }
+        });
+    }
+    function arreterEnregistrement() { return rec.actif ? terminer() : Promise.resolve(); }
+
+    $('bnMicro').addEventListener('click', () => rec.actif ? terminer() : demarrer());
+    $('bnPause').addEventListener('click', basculerPause);
+    $('bnTerminer').addEventListener('click', () => terminer());
 
     // ── Plier / déplier la liste des notes (mémorisé dans le navigateur) ──
     function plier(pliee) {
