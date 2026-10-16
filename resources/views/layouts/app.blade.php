@@ -273,6 +273,7 @@
                     const collapsed = document.body.classList.toggle('sidebar-collapsed');
                     try { localStorage.setItem(SB_KEY, collapsed ? '1' : '0'); } catch (e) {}
                 });
+                document.querySelectorAll('[data-sb-plier]').forEach(b => b.addEventListener('click', () => desktopToggle.click()));
                 // Si l'utilisateur clique sur un accordéon alors que la sidebar est réduite,
                 // on l'étend d'abord (sinon le collapse Bootstrap n'a pas d'effet visible)
                 document.querySelectorAll('.sb-acc-toggle').forEach(function (btn) {

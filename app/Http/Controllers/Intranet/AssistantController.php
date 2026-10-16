@@ -27,10 +27,8 @@ class AssistantController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $conversations = Conversation::where('user_id', $user->id)->latest('updated_at')->limit(30)->get(['id', 'titre', 'updated_at']);
         $active = $request->filled('c') ? Conversation::where('user_id', $user->id)->find($request->integer('c')) : null;
         return view('intranet.assistant.index', [
-            'conversations' => $conversations,
             'active'        => $active,
             'messages'      => $active ? $active->messages->map(fn($m) => $this->vue($m))->values() : collect(),
             'claude'        => ClaudeAssistant::disponible(),

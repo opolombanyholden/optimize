@@ -10,7 +10,8 @@
     $locReferentielTypes = ['pays-loc','provinces','departements-admin','prefectures','sous-prefectures','communes','arrondissements','quartiers','cantons','regroupements-village','villages'];
     $rhReferentielTypes = ['types-contrat','postes','departements','types-evenement','niveaux-qualification','nationalites','groupes-rubriques', ...$locReferentielTypes];
 
-    if      (request()->routeIs('finance.*'))    $mod = 'finance';
+    if      (request()->routeIs('intranet.assistant.*', 'admin.assistant.*')) $mod = 'ia';
+    elseif  (request()->routeIs('finance.*'))    $mod = 'finance';
     elseif  (request()->routeIs('rh.*'))         $mod = 'rh';
     elseif  (request()->routeIs('admin.referentiel-rh.*') && in_array(request()->route('type'), $rhReferentielTypes))
                                                  $mod = 'rh';
@@ -66,7 +67,7 @@
             <li>
                 <a href="{{ route('intranet.assistant.index') }}" class="sb-link {{ request()->routeIs('intranet.assistant.*') ? 'active' : '' }}">
                     <span class="sb-icon"><i class="fas fa-wand-magic-sparkles"></i></span>
-                    <span class="sb-label">Assistant IA</span>
+                    <span class="sb-label">Mode IA</span>
                 </a>
             </li>
             <li>
@@ -1605,6 +1606,55 @@
 
 
     {{-- ════════════════════════════════════════════════════
+         MODE IA  (assistant OptimiZe)
+    ════════════════════════════════════════════════════ --}}
+    @elseif($mod === 'ia')
+    @php
+        $iaConversations = \App\Models\Assistant\Conversation::where('user_id', auth()->id())->latest('updated_at')->limit(30)->get(['id', 'titre']);
+        $iaActive = request()->routeIs('intranet.assistant.index') ? request()->integer('c') : 0;
+    @endphp
+
+    <div class="sb-module-brand" style="--mod-grd: conic-gradient(from 200deg, #FF2D95, #7C3AED, #2563EB, #06B6D4, #F97316, #FF2D95); --mod-color: #C4B5FD;">
+        <div class="sb-mod-icon" style="border-radius:50%;"><i class="fas fa-wand-magic-sparkles"></i></div>
+        <div class="sb-mod-brand-text">
+            <span class="sb-mod-name">OptimiZe · Mode IA</span>
+            <a href="{{ route('dashboard') }}" class="sb-back-portal">
+                <i class="fas fa-arrow-left"></i> Portail
+            </a>
+        </div>
+    </div>
+
+    <nav class="sb-nav">
+        <ul class="sb-group" style="margin-top:.5rem;">
+            <li><a href="{{ route('intranet.assistant.index') }}" class="sb-link {{ request()->routeIs('intranet.assistant.index') && !$iaActive ? 'active' : '' }}" title="Nouvelle conversation">
+                <span class="sb-icon"><i class="fas fa-pen-to-square"></i></span><span class="sb-label">Nouvelle conversation</span>
+            </a></li>
+            @hasanyrole('super-admin|admin')
+            <li><a href="{{ route('admin.assistant.index') }}" class="sb-link {{ request()->routeIs('admin.assistant.*') ? 'active' : '' }}" title="Apprentissage d'OptimiZe">
+                <span class="sb-icon"><i class="fas fa-graduation-cap"></i></span><span class="sb-label">Apprentissage</span>
+            </a></li>
+            @endhasanyrole
+            <li class="d-none d-lg-block"><button type="button" class="sb-link w-100 border-0 bg-transparent text-start" data-sb-plier title="Réduire ou étendre le menu">
+                <span class="sb-icon"><i class="fas fa-angles-left"></i></span><span class="sb-label">Réduire le menu</span>
+            </button></li>
+        </ul>
+
+        <div class="sb-section-header" style="--c:#C4B5FD;">
+            <span class="sb-section-dot" style="background:#C4B5FD; box-shadow:0 0 5px #C4B5FD;"></span>
+            <span class="sb-section-name" style="color:#C4B5FD;">Conversations</span>
+        </div>
+        <ul class="sb-group sb-ia-conversations" id="iaConversations">
+            @forelse($iaConversations as $c)
+                <li><a href="{{ route('intranet.assistant.index', ['c' => $c->id]) }}" class="sb-link {{ $iaActive === $c->id ? 'active' : '' }}" title="{{ $c->titre }}">
+                    <span class="sb-icon"><i class="far fa-message"></i></span><span class="sb-label">{{ $c->titre ?: 'Conversation' }}</span>
+                </a></li>
+            @empty
+                <li data-vide class="px-3 py-1 sb-label" style="font-size:.78rem; color:#64748B;">Vos conversations avec OptimiZe apparaîtront ici.</li>
+            @endforelse
+        </ul>
+    </nav>
+
+    {{-- ════════════════════════════════════════════════════
          ADMINISTRATION MODE
     ════════════════════════════════════════════════════ --}}
     @elseif($mod === 'admin')
@@ -1638,7 +1688,7 @@
                 <span class="sb-icon"><i class="fas fa-sliders"></i></span><span class="sb-label">Configuration</span>
             </a></li>
             <li><a href="{{ route('admin.assistant.index') }}" class="sb-link {{ request()->routeIs('admin.assistant.*') ? 'active' : '' }}">
-                <span class="sb-icon"><i class="fas fa-wand-magic-sparkles"></i></span><span class="sb-label">Assistant IA</span>
+                <span class="sb-icon"><i class="fas fa-wand-magic-sparkles"></i></span><span class="sb-label">Apprentissage IA</span>
             </a></li>
             @if(auth()->user()?->hasRole('super-admin'))
             @php $nbCorbeille = \App\Support\Corbeille::total(); @endphp

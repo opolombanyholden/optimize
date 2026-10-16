@@ -4,7 +4,8 @@
 
 @php
     $navMod = 'portal';
-    if      (request()->routeIs('finance.*'))    $navMod = 'finance';
+    if      (request()->routeIs('intranet.assistant.*', 'admin.assistant.*')) $navMod = 'ia';
+    elseif  (request()->routeIs('finance.*'))    $navMod = 'finance';
     elseif  (request()->routeIs('rh.*'))         $navMod = 'rh';
     elseif  (request()->routeIs('appro.*'))      $navMod = 'appro';
     elseif  (request()->routeIs('mg.*'))         $navMod = 'mg';
@@ -26,6 +27,7 @@
         'projet'    => ['label' => 'Projets / Tâches',           'color' => '#0D9488', 'bg' => '#F0FDFA', 'icon' => 'fa-diagram-project'],
         'objectifs' => ['label' => 'Objectifs & KPI',           'color' => '#DB2777', 'bg' => '#FDF2F8', 'icon' => 'fa-bullseye'],
         'admin'     => ['label' => 'Administration',            'color' => '#475569', 'bg' => '#F8FAFC', 'icon' => 'fa-shield-halved'],
+        'ia'        => ['label' => 'Mode IA',                   'color' => '#7C3AED', 'bg' => '#F5F3FF', 'icon' => 'fa-wand-magic-sparkles'],
         'portal'    => ['label' => 'Intranet · Portail',        'color' => '#7C3AED', 'bg' => '#F5F3FF', 'icon' => 'fa-home'],
     ];
     $currentMod = $navModules[$navMod];
@@ -155,7 +157,7 @@
         </div>
 
         {{-- Assistant IA --}}
-        <a href="{{ route('intranet.assistant.index') }}" class="navbar-icon-btn" title="Assistant OptimiZe" aria-label="Assistant OptimiZe">
+        <a href="{{ route('intranet.assistant.index') }}" class="navbar-icon-btn" title="Mode IA — OptimiZe" aria-label="Mode IA — OptimiZe">
             <i class="fas fa-wand-magic-sparkles"></i>
         </a>
 

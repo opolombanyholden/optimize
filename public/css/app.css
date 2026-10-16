@@ -7088,3 +7088,7 @@ button.media-card-preview {
     color: var(--sb-appro);
     background: rgba(217, 119, 6, 0.12);
 }
+
+/* Mode IA : en menu réduit, l'historique des conversations est masqué ; l'icône « réduire » s'inverse */
+body.sidebar-collapsed .sb-ia-conversations { display: none; }
+body.sidebar-collapsed [data-sb-plier] .fa-angles-left { transform: rotate(180deg); }

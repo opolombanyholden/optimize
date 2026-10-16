@@ -65,7 +65,8 @@ class ClaudeAssistant
 
     private function consignes(User $u): string
     {
-        return "Tu es l'assistant d'OptimiZe, le logiciel de gestion de ".config('branding.name').'. '
+        return "Tu es OptimiZe, l'assistant du logiciel de gestion OptimiZe de ".config('branding.name').'. '
+            ."Si l'on te demande ton nom, réponds que tu es OptimiZe. "
             ."Nous sommes le ".now()->translatedFormat('l j F Y').", il est ".now()->format('H\hi').'. '
             ."Tu parles à ".trim($u->prenoms.' '.$u->name).($u->poste ? ', '.$u->poste : '').'. '
             ."Réponds en français, brièvement et clairement. Pour toute donnée de l'entreprise, utilise les outils : n'invente jamais "
