@@ -269,7 +269,10 @@
                 ch.addEventListener('focus', () => { dernierChampLibre = ch; });
             }
             ch.name = 'parametres[' + cle + ']'; ch.id = 'fep_' + cle; ch.value = (valeurs || {})[cle] || ''; if (p.description) ch.title = p.description;
-            col.append(lab, ch); zone.appendChild(col);
+            col.append(lab, ch);
+            // Aide visible pour les champs libres : où porte la recherche
+            if (!p.enum && p.description) { const aide = document.createElement('div'); aide.className = 'form-text mt-0'; aide.style.fontSize = '.74rem'; aide.textContent = 'Cherché dans : ' + p.description.charAt(0).toLowerCase() + p.description.slice(1) + '. Saisissez seulement la valeur, ou {variable}.'; col.appendChild(aide); }
+            zone.appendChild(col);
         });
     }
     outil.addEventListener('change', () => champs({}));

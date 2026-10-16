@@ -9,6 +9,7 @@ use App\Services\Assistant\Comprehension;
 use App\Services\Assistant\Outils;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
@@ -190,6 +191,16 @@ class AssistantApprentissageController extends Controller
         ksort($p);
         $reponse = isset($d['reponse']) && trim($d['reponse']) !== ''
             ? preg_replace_callback('/\{\s*([^{}]*?)\s*\}/u', fn($m) => '{'.str_replace(' ', '_', Comprehension::normaliser($m[1])).'}', trim($d['reponse'])) : null;
+
+        // Champ libre : la variable désigne la valeur cherchée, pas les colonnes où chercher
+        foreach ($p as $cle => $val) {
+            if (isset($schema[$cle]['enum']) || !($vv = Comprehension::variables($val)) || $erreurs) continue;
+            $reste = array_intersect(explode(' ', Comprehension::normaliser(preg_replace(Comprehension::VARIABLE, ' ', $val))),
+                ['dans', 'nom', 'noms', 'prenom', 'prenoms', 'email', 'mail', 'poste', 'colonne', 'colonnes', 'champ', 'champs', 'titre']);
+            if (count($vv) !== count(array_unique($vv)) || $reste)
+                $erreurs['parametres'] = 'Dans « '.(['recherche' => 'Mots recherchés', 'projet' => 'Projet'][$cle] ?? $cle).' », écrivez seulement {'.$vv[0].'} : '
+                    .'la recherche porte déjà sur : '.Str::lcfirst(trim(preg_replace('/\(.*\)/', '', $schema[$cle]['description'] ?? 'les champs habituels'))).', et tous les mots saisis doivent y être trouvés.';
+        }
 
         $inconnues = array_diff(array_unique(array_merge(...array_map(fn($v) => Comprehension::variables($v), [...array_values($p), $reponse ?? '']))), $vars);
         if ($inconnues && !$erreurs) $erreurs['parametres'] = 'Variable absente de la question : {'.implode('}, {', $inconnues).'}.';

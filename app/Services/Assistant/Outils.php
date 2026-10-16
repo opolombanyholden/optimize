@@ -36,7 +36,7 @@ class Outils
     public static function definitions(): array
     {
         $periode = ['type' => 'string', 'enum' => self::PERIODES, 'description' => 'Période relative'];
-        $recherche = ['type' => 'string', 'description' => 'Mots à rechercher (titre, nom…)'];
+        $recherche = ['type' => 'string', 'description' => 'Titre ou nom (tous les mots doivent y figurer)'];
         return [
             ['name' => 'taches', 'description' => "Tâches (intranet / projets). Par défaut : les tâches à faire de l'utilisateur.",
              'input_schema' => ['type' => 'object', 'properties' => [
@@ -44,7 +44,7 @@ class Outils
                  'statut' => ['type' => 'string', 'enum' => ['a_faire', 'en_cours', 'en_retard', 'terminees', 'toutes']],
                  'periode' => $periode + ['description' => "Échéance dans la période"],
                  'priorite' => ['type' => 'string', 'enum' => ['haute']],
-                 'projet' => ['type' => 'string', 'description' => 'Nom (ou partie du nom) du projet'],
+                 'projet' => ['type' => 'string', 'description' => 'Nom ou code du projet'],
                  'recherche' => $recherche]]],
             ['name' => 'projets', 'description' => 'Projets.',
              'input_schema' => ['type' => 'object', 'properties' => [
@@ -61,7 +61,7 @@ class Outils
                  'periode' => $periode,
                  'portee' => ['type' => 'string', 'enum' => ['miennes', 'toutes']],
                  'statut' => ['type' => 'string', 'enum' => ['en_attente', 'validees', 'toutes']],
-                 'recherche' => ['type' => 'string', 'description' => 'Nom du collaborateur']]]],
+                 'recherche' => ['type' => 'string', 'description' => 'Nom ou prénoms du collaborateur absent']]]],
             ['name' => 'courriers', 'description' => 'Courriers (arrivée / départ).',
              'input_schema' => ['type' => 'object', 'properties' => [
                  'portee' => ['type' => 'string', 'enum' => ['assignes', 'tous'], 'description' => "assignes = à traiter par l'utilisateur"],
@@ -77,9 +77,9 @@ class Outils
                  'statut' => ['type' => 'string', 'enum' => ['impayees', 'en_retard', 'reglees', 'toutes']],
                  'recherche' => $recherche]]],
             ['name' => 'contacts', 'description' => 'Contacts du CRM : coordonnées, organisation.',
-             'input_schema' => ['type' => 'object', 'properties' => ['recherche' => $recherche + ['description' => 'Nom, prénom, email ou organisation']], 'required' => ['recherche']]],
+             'input_schema' => ['type' => 'object', 'properties' => ['recherche' => ['description' => 'Nom, prénoms, poste, email ou organisation du contact'] + $recherche], 'required' => ['recherche']]],
             ['name' => 'collaborateurs', 'description' => "Annuaire des collaborateurs (agents, utilisateurs) : poste, email, téléphone. Sans recherche : la liste de l'annuaire.",
-             'input_schema' => ['type' => 'object', 'properties' => ['recherche' => $recherche + ['description' => 'Nom, prénom, poste ou email (vide = tout l\'annuaire)']]]],
+             'input_schema' => ['type' => 'object', 'properties' => ['recherche' => ['description' => 'Nom, prénoms, poste ou email du collaborateur (vide = tout l\'annuaire)'] + $recherche]]],
             ['name' => 'mails', 'description' => "Mails classés « à traiter » ou prioritaires de l'utilisateur (Mail pro).",
              'input_schema' => ['type' => 'object', 'properties' => ['statut' => ['type' => 'string', 'enum' => ['a_traiter', 'en_retard']]]]],
             ['name' => 'notes', 'description' => "Notes personnelles du bloc-notes de l'utilisateur.",

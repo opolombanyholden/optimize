@@ -134,7 +134,7 @@ class AssistantController extends Controller
     {
         if (!empty($r['refus'])) return $r['resume'];
         // Formulation définie par un administrateur (ex. « Coordonnées de paul ») suivie du résumé
-        if ($formulation) return Str::ucfirst($formulation).' — '.Str::lcfirst($r['resume']);
+        if ($formulation) return Str::ucfirst(rtrim($formulation, " :.")).' — '.Str::lcfirst($r['resume']);
         return ($r['total'] ?? 0) === 0 ? $r['titre'].' : '.Str::lcfirst($r['resume']) : $r['titre'].' — '.$r['resume'];
     }
 
