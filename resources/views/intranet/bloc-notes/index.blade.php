@@ -90,6 +90,10 @@
 .bn-rec .info { flex-basis:100%; font-size:.74rem; color:#7F1D1D; }
 .bn-trans { display:none; align-items:center; gap:.7rem; padding:.55rem .9rem; background:#EEF2FF; border-bottom:1px solid #C7D2FE; font-size:.82rem; color:#3730A3; }
 .bn-trans.visible { display:flex; }
+.bn-cr { display:none; padding:.55rem .9rem; background:#F5F3FF; border-bottom:1px solid #DDD6FE; font-size:.82rem; color:#5B21B6; }
+.bn-cr.visible { display:block; }
+.bn-cr-apercu { white-space:pre-wrap; max-height:110px; overflow:auto; margin-top:.4rem; font-size:.78rem; color:#4C1D95; background:rgba(255,255,255,.6); border-radius:8px; padding:.3rem .5rem; }
+.bn-cr-apercu:empty { display:none; }
 .bn-audios { margin-top:1.5rem; padding-top:.9rem; border-top:1px dashed rgba(15,23,42,.15); }
 .bn-audios h3 { font-size:.72rem; text-transform:uppercase; letter-spacing:.07em; color:var(--gris); font-weight:700; margin:0 0 .5rem; }
 .bn-audio { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; padding:.45rem .55rem; background:rgba(255,255,255,.75); border:1px solid var(--trait); border-radius:10px; margin-bottom:.4rem; }
@@ -187,6 +191,7 @@
                         <div class="text-muted mt-2" style="font-size:.74rem;">Le modèle est téléchargé une fois puis gardé par le navigateur. La transcription se fait sur votre ordinateur : l'audio n'est envoyé à aucun service.</div>
                     </div>
                 </div>
+                <button type="button" class="btn btn-sm btn-light" id="bnCr" title="Générer le compte rendu de la discussion à partir de la transcription (modèle open source, sur votre ordinateur)"><i class="fas fa-wand-magic-sparkles me-1"></i>Compte rendu</button>
                 <button type="button" class="btn btn-sm btn-light" id="bnEpingler" aria-pressed="false" title="Épingler en haut de la liste"><i class="fas fa-thumbtack"></i></button>
                 <button type="button" class="btn btn-sm btn-light text-danger" id="bnSupprimer" title="Mettre à la corbeille" aria-label="Mettre la note à la corbeille"><i class="fas fa-trash"></i></button>
                 <span class="bn-etat" id="bnEtat" aria-live="polite"></span>
@@ -211,6 +216,17 @@
                     <div id="bnTransTexte">Transcription…</div>
                     <div class="progress mt-1" style="height:5px;"><div class="progress-bar" id="bnTransBarre" style="width:0%"></div></div>
                 </div>
+            </div>
+            <div class="bn-cr" id="bnCrPanneau" role="status" aria-live="polite">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fas fa-wand-magic-sparkles"></i>
+                    <div class="flex-grow-1" style="min-width:0;">
+                        <div id="bnCrTexte">Compte rendu…</div>
+                        <div class="progress mt-1" style="height:5px;"><div class="progress-bar" id="bnCrBarre" style="width:0%;background:#7C3AED;"></div></div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="bnCrAnnuler">Annuler</button>
+                </div>
+                <div class="bn-cr-apercu" id="bnCrApercu" aria-label="Aperçu du compte rendu en cours de rédaction"></div>
             </div>
             <div class="bn-page">
                 <input type="text" class="bn-titre" id="bnTitre" maxlength="200" placeholder="Titre" aria-label="Titre de la note">
@@ -678,6 +694,95 @@
     $('bnMicro').addEventListener('click', () => rec.actif ? terminer() : demarrer());
     $('bnPause').addEventListener('click', basculerPause);
     $('bnTerminer').addEventListener('click', () => terminer());
+    // ══ Compte rendu généré à partir de la transcription (modèle open source local) ══
+    const URL_WORKER_CR = @json(asset('js/compte-rendu-worker.js')) + '?v=' + @json(@filemtime(public_path('js/compte-rendu-worker.js')));
+    let travailleurCr = null, crEnCours = false, crNumero = 0;
+    const MODELE_CR_LEGER = { id: 'onnx-community/Qwen2.5-0.5B-Instruct', dtype: 'q4', device: 'wasm', taille: 'environ 0,8 Go', libelle: 'Qwen2.5 0.5B — sans accélération graphique : plus lent et moins précis' };
+    async function modeleCr() {
+        try { if (localStorage.getItem('blocNotes.cr.sansGpu') === '1') return MODELE_CR_LEGER; } catch (e) {}
+        let adaptateur = null;
+        try { adaptateur = navigator.gpu ? await navigator.gpu.requestAdapter() : null; } catch (e) {}
+        if (adaptateur) {
+            const f16 = adaptateur.features && adaptateur.features.has('shader-f16');
+            return { id: 'onnx-community/Qwen2.5-1.5B-Instruct', dtype: f16 ? 'q4f16' : 'q4', device: 'webgpu', taille: f16 ? 'environ 1,2 Go' : 'environ 1,8 Go', libelle: 'Qwen2.5 1.5B (accélération graphique)' };
+        }
+        return MODELE_CR_LEGER;
+    }
+    function etatCr(texte, pourcent) {
+        $('bnCrTexte').textContent = texte;
+        $('bnCrBarre').style.width = (pourcent == null ? 100 : pourcent) + '%';
+        $('bnCrBarre').classList.toggle('progress-bar-animated', pourcent == null);
+        $('bnCrBarre').classList.toggle('progress-bar-striped', pourcent == null);
+    }
+    const echapper = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    // Texte « ## titre / - puce » du modèle → HTML de note
+    function versHtml(texte) {
+        let html = '<p><em>Compte rendu généré automatiquement à partir de la transcription, sur votre ordinateur — à relire et compléter.</em></p>', liste = false;
+        const enLigne = t => echapper(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+        texte.split('\n').map(l => l.trim()).filter(Boolean).forEach(function (l) {
+            const titre = l.match(/^#{1,4}\s*(.+)$/), puce = l.match(/^(?:[-*•]|\d+[.)])\s+(.+)$/);
+            if (puce) { if (!liste) { html += '<ul>'; liste = true; } html += '<li>' + enLigne(puce[1]) + '</li>'; return; }
+            if (liste) { html += '</ul>'; liste = false; }
+            html += titre ? '<h3>' + enLigne(titre[1].replace(/\*\*/g, '')) + '</h3>' : '<p>' + enLigne(l) + '</p>';
+        });
+        return html + (liste ? '</ul>' : '');
+    }
+
+    async function genererCompteRendu(modeleImpose) {
+        if (!courante || (crEnCours && !modeleImpose)) return;
+        await flush();
+        const source = courante, texte = quill.getText().trim();
+        if (texte.length < 200) { alert('La note est trop courte pour en tirer un compte rendu : enregistrez et transcrivez d\'abord la discussion.'); return; }
+        const m = modeleImpose || await modeleCr();
+        let deja = false; try { deja = localStorage.getItem('blocNotes.cr.' + m.id + m.dtype) === '1'; } catch (e) {}
+        if (!deja && !modeleImpose && !confirm('Le compte rendu est rédigé sur votre ordinateur par un modèle open source (' + m.libelle + ').\n\n'
+            + 'Il sera téléchargé une seule fois (' + m.taille + '), puis gardé par le navigateur. Rien n\'est envoyé à l\'extérieur.\n\nContinuer ?')) return;
+        crEnCours = true; $('bnCr').disabled = true;
+        const id = ++crNumero;
+        $('bnCrPanneau').classList.add('visible'); $('bnCrApercu').textContent = ''; etatCr('Préparation…', null);
+        if (!travailleurCr) travailleurCr = new Worker(URL_WORKER_CR, { type: 'module' });
+        const finir = function () { crEnCours = false; $('bnCr').disabled = false; travailleurCr && travailleurCr.removeEventListener('message', ecoute); };
+        const ecoute = function (ev) {
+            const d = ev.data; if (d.id !== id) return;
+            if (d.type === 'modele') {
+                if (d.progression >= 100) etatCr('Préparation du modèle sur votre ordinateur (première utilisation : une à deux minutes)…', null);
+                else etatCr('Téléchargement du modèle ' + m.libelle + ' (' + m.taille + ', une seule fois)… ' + d.progression + ' %', d.progression);
+            } else if (d.type === 'etape') {
+                try { localStorage.setItem('blocNotes.cr.' + m.id + m.dtype, '1'); } catch (e) {}
+                etatCr(d.libelle + '…', d.total > 1 ? Math.round(d.fait / d.total * 100) : null);
+            } else if (d.type === 'jeton') {
+                const a = $('bnCrApercu'); a.textContent += d.texte; a.scrollTop = a.scrollHeight;
+            } else if (d.type === 'fini') {
+                etatCr('Enregistrement du compte rendu…', 100);
+                api('POST', '/notes', { titre: 'Compte rendu — ' + (source.titre || 'réunion'), contenu: versHtml(d.texte), dossier_id: source.dossier_id || null, couleur: 'violet' })
+                    .then(function (r) {
+                        notes.unshift(r.note); rendre(); ouvrir(r.note);
+                        etatCr('Compte rendu créé dans une nouvelle note. Relisez-le : un modèle de cette taille peut se tromper.', 100);
+                        setTimeout(() => $('bnCrPanneau').classList.remove('visible'), 8000);
+                    })
+                    .catch(() => etatCr('Le compte rendu n\'a pas pu être enregistré.', 0))
+                    .finally(finir);
+            } else if (d.type === 'erreur') {
+                // Accélération graphique défaillante (mémoire insuffisante…) : nouvel essai avec le modèle léger
+                if (m.device === 'webgpu') {
+                    try { localStorage.setItem('blocNotes.cr.sansGpu', '1'); } catch (e) {}
+                    finir(); travailleurCr.terminate(); travailleurCr = null;
+                    etatCr('Accélération graphique indisponible sur ce poste : nouvel essai avec le modèle léger…', null);
+                    crEnCours = true; $('bnCr').disabled = true;
+                    genererCompteRendu(MODELE_CR_LEGER);
+                    return;
+                }
+                etatCr('Échec de la génération : ' + (/^\d+$/.test(String(d.message)) ? 'mémoire insuffisante sur ce poste' : d.message), 0); finir();
+            }
+        };
+        travailleurCr.addEventListener('message', ecoute);
+        travailleurCr.postMessage({ id, texte, titre: source.titre || '', modele: m.id, dtype: m.dtype, device: m.device });
+    }
+    $('bnCr').addEventListener('click', () => genererCompteRendu());
+    $('bnCrAnnuler').addEventListener('click', function () {
+        if (travailleurCr) { travailleurCr.terminate(); travailleurCr = null; }
+        crEnCours = false; $('bnCr').disabled = false; $('bnCrPanneau').classList.remove('visible');
+    });
 
     // ── Plier / déplier la liste des notes (mémorisé dans le navigateur) ──
     function plier(pliee) {

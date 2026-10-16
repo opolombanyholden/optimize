@@ -23,7 +23,9 @@ async function charger(modele, id) {
             device: 'wasm',
             progress_callback: (p) => {
                 // Téléchargement du modèle : progression cumulée des fichiers
-                if (p.status === 'progress' && p.file) {
+                // Seuls les fichiers du modèle (.onnx / données) comptent : les petits fichiers de configuration
+                // finissent tout de suite et fausseraient le pourcentage
+                if (p.status === 'progress' && p.file && /\.onnx(_data)?$/.test(p.file)) {
                     fichiers[p.file] = { charge: p.loaded || 0, total: p.total || 0 };
                     const t = Object.values(fichiers).reduce((a, f) => ({ c: a.c + f.charge, t: a.t + f.total }), { c: 0, t: 0 });
                     if (t.t) self.postMessage({ id, type: 'modele', progression: Math.round((t.c / t.t) * 100) });
