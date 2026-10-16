@@ -10,7 +10,8 @@ use Illuminate\Support\Str;
  * Moteur local de compréhension (sans IA externe) : transforme une question en français en
  * { outil, parametres }, ou null si la demande n'est pas comprise.
  *
- *  1. Expressions apprises (validées) : correspondance exacte, puis proche (mots communs).
+ *  1. Expressions apprises (validées) : correspondance exacte, puis modèles à variables
+ *     (« numero de {nom} »), puis proche (mots communs).
  *  2. Règles : mots-clés par module + période, statut, portée (« mes »…), projet, nom recherché.
  */
 class Comprehension
@@ -41,6 +42,82 @@ class Comprehension
         'finies', 'faites', 'non', 'pas', 'encore', 'ouvertes', 'gagnees', 'perdues', 'attente', 'aujourdhui', 'jour', 'ce', 'actuellement', 'maintenant', 'bonjour', 'salut',
         'optimize', 'assistant', 'traiter', 'traite', 'gerer', 'faire', 'fais', 'fait', 'repondre', 'suivre', 'lire', 'consulter', 'savoir', 'connaitre', 'rappelle', 'rappeler', 'quoi', 'ya', 'aije', 'suis', 'etre', 'avoir', 'liees', 'lies', 'lie', 'liee', 'actuel', 'actuels', 'actuelles', 'actuelle', 'restant', 'restants', 'restantes', 'restante', 'reste', 'numero', 'telephone', 'email', 'mail', 'poste', 'coordonnees', 'chez', 'avant', 'apres', 'depuis', 'sujet', 'concernant', 'propos'];
 
+    /** Variable d'un modèle : {nom}, {projet}… */
+    public const VARIABLE = '/\{([a-z][a-z0-9_]{0,29})\}/';
+    /** Mots de politesse tolérés en fin de question. */
+    private const POLITESSE = '(?: (?:s il (?:te|vous) plait|svp|stp|merci|please))*';
+    /** Articles retirés au début d'une valeur capturée (« de paul » → « paul »). */
+    private const ARTICLES = ['le', 'la', 'les', 'l', 'du', 'de', 'des', 'd', 'un', 'une', 'au', 'aux', 'a'];
+
+    /** Normalise un modèle en gardant ses variables : « Numéro de {Nom complet} » → « numero de {nom_complet} ». */
+    public static function normaliserModele(string $texte): string
+    {
+        $parts = preg_split('/\{\s*([^{}]*?)\s*\}/u', $texte, -1, PREG_SPLIT_DELIM_CAPTURE);
+        $out = [];
+        foreach ($parts as $i => $part) {
+            if ($i % 2 === 0) { $out[] = self::normaliser($part); continue; }
+            $v = substr(str_replace(' ', '_', self::normaliser($part)), 0, 30);
+            if ($v !== '' && ctype_alpha($v[0])) $out[] = '{'.$v.'}';
+        }
+        return trim(preg_replace('/\s+/', ' ', implode(' ', array_filter($out, fn($x) => $x !== ''))));
+    }
+
+    /** @return string[] variables d'un modèle, dans l'ordre */
+    public static function variables(string $modele): array
+    {
+        preg_match_all(self::VARIABLE, $modele, $m);
+        return $m[1];
+    }
+
+    /**
+     * Compare une question normalisée à un modèle. Des mots peuvent précéder le modèle
+     * (« bonjour, quel est le numero de paul »), et des formules de politesse le suivre.
+     * @return array<string,string>|null valeurs des variables, ou null si la question ne correspond pas
+     */
+    public static function correspondre(string $modele, string $n, ?string $original = null): ?array
+    {
+        $parts = preg_split(self::VARIABLE, $modele, -1, PREG_SPLIT_DELIM_CAPTURE);
+        $morceaux = []; $noms = [];
+        foreach ($parts as $i => $part) {
+            if ($i % 2 === 0) { if (trim($part) !== '') $morceaux[] = preg_quote(trim($part), '/'); }
+            else { $morceaux[] = '(.+?)'; $noms[] = $part; }
+        }
+        if (!$noms || !preg_match('/^(?:.*? )?'.implode(' ', $morceaux).self::POLITESSE.'$/', $n, $m, PREG_OFFSET_CAPTURE)) return null;
+        $origine = $original !== null ? self::motsOriginaux($original, $n) : null;
+        $valeurs = [];
+        foreach ($noms as $k => $nom) {
+            [$texte, $position] = $m[$k + 1];
+            $debut = substr_count(substr($n, 0, $position), ' ');
+            $mots = explode(' ', trim($texte));
+            while (count($mots) > 1 && in_array($mots[0], self::ARTICLES, true)) { array_shift($mots); $debut++; }
+            $valeurs[$nom] = $origine ? implode(' ', array_slice($origine, $debut, count($mots))) : implode(' ', $mots);
+        }
+        return $valeurs;
+    }
+
+    /** Mots de la question d'origine (casse et accents conservés), alignés sur ceux de la question normalisée. */
+    private static function motsOriginaux(string $original, string $n): ?array
+    {
+        $mots = [];
+        foreach (preg_split('/[^\p{L}\p{N}]+/u', $original, -1, PREG_SPLIT_NO_EMPTY) as $jeton) {
+            $normes = array_values(array_filter(explode(' ', self::normaliser($jeton)), fn($x) => $x !== ''));
+            foreach ($normes as $x) $mots[] = count($normes) === 1 ? $jeton : $x;
+        }
+        return count($mots) === count(explode(' ', $n)) ? $mots : null;
+    }
+
+    /** Remplace les {variables} dans une chaîne ; null si une variable utilisée n'a pas de valeur. */
+    public static function remplacer(?string $texte, array $valeurs): ?string
+    {
+        if ($texte === null) return null;
+        $manque = false;
+        $r = preg_replace_callback(self::VARIABLE, function ($m) use ($valeurs, &$manque) {
+            if (!isset($valeurs[$m[1]]) || $valeurs[$m[1]] === '') { $manque = true; return ''; }
+            return $valeurs[$m[1]];
+        }, $texte);
+        return $manque ? null : $r;
+    }
+
     public static function normaliser(string $texte): string
     {
         $t = Str::lower(Str::ascii($texte));
@@ -56,15 +133,27 @@ class Comprehension
 
         // 1. Expressions apprises (validées)
         $exacte = Expression::where('statut', 'validee')->where('expression', $n)->first();
-        if ($exacte) return ['outil' => $exacte->outil, 'parametres' => $exacte->parametres ?? [], 'source' => 'expression', 'expression_id' => $exacte->id];
+        if ($exacte) return $this->resolution($exacte, []);
+
+        // Modèles à variables : le plus précis (le plus de texte fixe) l'emporte
+        $modeles = Expression::where('statut', 'validee')->where('expression', 'like', '%{%')->get(['id', 'expression', 'outil', 'parametres', 'reponse']);
+        $retenu = null; $precision = -1;
+        foreach ($modeles as $e) {
+            $valeurs = self::correspondre($e->expression, $n, $question);
+            if ($valeurs === null) continue;
+            $p = strlen(preg_replace(self::VARIABLE, '', $e->expression));
+            if ($p > $precision) { $precision = $p; $retenu = [$e, $valeurs]; }
+        }
+        if ($retenu) return $this->resolution($retenu[0], $retenu[1]);
+
         $mots = array_values(array_unique(explode(' ', $n)));
         $meilleure = null; $score = 0;
-        foreach (Expression::where('statut', 'validee')->get(['id', 'expression', 'outil', 'parametres']) as $e) {
+        foreach (Expression::where('statut', 'validee')->where('expression', 'not like', '%{%')->get(['id', 'expression', 'outil', 'parametres', 'reponse']) as $e) {
             $em = array_unique(explode(' ', $e->expression));
             $s = count(array_intersect($mots, $em)) / max(1, count(array_unique([...$mots, ...$em])));
             if ($s > $score) { $score = $s; $meilleure = $e; }
         }
-        if ($meilleure && $score >= 0.8) return ['outil' => $meilleure->outil, 'parametres' => $meilleure->parametres ?? [], 'source' => 'expression', 'expression_id' => $meilleure->id];
+        if ($meilleure && $score >= 0.8) return $this->resolution($meilleure, []);
 
         // 2. Règles
         $scores = [];
@@ -83,6 +172,20 @@ class Comprehension
         if ($outil === 'recherche' && count($scores) > 1) { unset($scores['recherche']); $outil = array_key_first($scores); }
 
         return ['outil' => $outil, 'parametres' => $this->parametres($outil, $n, $mots), 'source' => 'regles'];
+    }
+
+    /** Résolution issue d'une expression apprise : variables remplacées dans les paramètres et la réponse. */
+    private function resolution(Expression $e, array $valeurs): array
+    {
+        $p = [];
+        foreach ($e->parametres ?? [] as $cle => $val) {
+            $v = is_string($val) ? self::remplacer($val, $valeurs) : $val;
+            if ($v !== null && $v !== '') $p[$cle] = $v;
+        }
+        return array_filter([
+            'outil' => $e->outil, 'parametres' => $p, 'source' => 'expression', 'expression_id' => $e->id,
+            'reponse' => self::remplacer($e->reponse, $valeurs), 'variables' => $valeurs ?: null,
+        ], fn($v) => $v !== null);
     }
 
     private function parametres(string $outil, string $n, array $mots): array

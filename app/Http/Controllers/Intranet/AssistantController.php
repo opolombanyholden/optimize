@@ -48,7 +48,7 @@ class AssistantController extends Controller
         if ($compris) {
             $resultat = Outils::executer($compris['outil'], $compris['parametres'], $user);
             $reponse = $conv->messages()->create([
-                'role' => 'assistant', 'contenu' => $this->phrase($resultat), 'moteur' => 'local',
+                'role' => 'assistant', 'contenu' => $this->phrase($resultat, $compris['reponse'] ?? null), 'moteur' => 'local',
                 'outil' => $compris['outil'], 'parametres' => $compris['parametres'] + (isset($compris['expression_id']) ? ['_expression' => $compris['expression_id']] : []),
                 'donnees' => [$resultat],
             ]);
@@ -130,9 +130,11 @@ class AssistantController extends Controller
     }
 
     /** Phrase de réponse du moteur local à partir d'un résultat. */
-    private function phrase(array $r): string
+    private function phrase(array $r, ?string $formulation = null): string
     {
         if (!empty($r['refus'])) return $r['resume'];
+        // Formulation définie par un administrateur (ex. « Coordonnées de paul ») suivie du résumé
+        if ($formulation) return Str::ucfirst($formulation).' — '.Str::lcfirst($r['resume']);
         return ($r['total'] ?? 0) === 0 ? $r['titre'].' : '.Str::lcfirst($r['resume']) : $r['titre'].' — '.$r['resume'];
     }
 

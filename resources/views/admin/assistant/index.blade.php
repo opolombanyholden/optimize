@@ -19,6 +19,7 @@
 .as-table td, .as-table th { font-size:.84rem; vertical-align:middle; }
 .as-expr { font-weight:600; }
 .as-ex { font-size:.76rem; color:#64748B; }
+.as-var { background:#EDE9FE; color:#5B21B6; border-radius:5px; padding:0 .3rem; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.8em; }
 .as-param { display:inline-block; font-size:.72rem; background:#F1F5F9; color:#334155; border-radius:6px; padding:.05rem .4rem; margin:.1rem .15rem 0 0; }
 </style>
 @endpush
@@ -64,13 +65,14 @@
                     @forelse($expressions as $e)
                         <tr>
                             <td>
-                                <div class="as-expr">{{ $e->expression }}</div>
+                                <div class="as-expr">{!! preg_replace('/\{([a-z0-9_]+)\}/', '<span class="as-var">{$1}</span>', e($e->expression)) !!}</div>
                                 @if($e->exemple && \App\Services\Assistant\Comprehension::normaliser($e->exemple) !== $e->exemple)<div class="as-ex">« {{ \Illuminate\Support\Str::limit($e->exemple, 90) }} »</div>@endif
                                 <div class="as-ex">{{ $e->source === 'admin' ? 'Ajoutée par un administrateur' : 'Apprise de Claude' }}@if($e->validateur) · {{ trim($e->validateur->prenoms.' '.$e->validateur->name) }}@endif · {{ $e->updated_at->diffForHumans() }}</div>
                             </td>
                             <td>
                                 <strong>{{ $outils[$e->outil]['libelle'] ?? $e->outil }}</strong><br>
                                 @foreach($e->parametres ?? [] as $k => $v)<span class="as-param">{{ $k }} : {{ $v }}</span>@endforeach
+                                @if($e->reponse)<div class="as-ex mt-1"><i class="fas fa-quote-left me-1"></i>{{ $e->reponse }}</div>@endif
                             </td>
                             <td class="text-center">{{ $e->occurrences }}@if($e->avis_negatifs) <span class="text-danger" title="Avis négatifs">/ {{ $e->avis_negatifs }}</span>@endif</td>
                             <td class="text-end text-nowrap">
@@ -78,7 +80,7 @@
                                     <form method="POST" action="{{ route('admin.assistant.statut', $e) }}" class="d-inline">@csrf @method('PATCH')<input type="hidden" name="statut" value="validee"><button class="btn btn-sm btn-outline-success" title="Valider" aria-label="Valider"><i class="fas fa-check"></i></button></form>
                                 @endif
                                 <button type="button" class="btn btn-sm btn-outline-secondary" title="Corriger" aria-label="Corriger"
-                                        data-modifier="{{ route('admin.assistant.update', $e) }}" data-expression="{{ $e->expression }}" data-outil="{{ $e->outil }}" data-parametres='@json((object) ($e->parametres ?? []))'><i class="fas fa-pen"></i></button>
+                                        data-modifier="{{ route('admin.assistant.update', $e) }}" data-expression="{{ $e->expression }}" data-outil="{{ $e->outil }}" data-reponse="{{ $e->reponse }}" data-parametres='@json((object) ($e->parametres ?? []))'><i class="fas fa-pen"></i></button>
                                 @if($e->statut !== 'rejetee')
                                     <form method="POST" action="{{ route('admin.assistant.statut', $e) }}" class="d-inline">@csrf @method('PATCH')<input type="hidden" name="statut" value="rejetee"><button class="btn btn-sm btn-outline-warning" title="Rejeter" aria-label="Rejeter"><i class="fas fa-ban"></i></button></form>
                                 @endif
@@ -124,24 +126,46 @@
 
 {{-- Modale : ajouter / associer / corriger une expression --}}
 <div class="modal fade" id="modalExpression" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
-        <form class="modal-content" method="POST" id="formExpression">
+    <div class="modal-dialog modal-lg">
+        <form class="modal-content" method="POST" id="formExpression" action="{{ old('_cible', route('admin.assistant.store')) }}">
             @csrf
-            <input type="hidden" name="_method" id="feMethode" value="POST">
+            <input type="hidden" name="_method" id="feMethode" value="{{ old('_method', 'POST') }}">
+            <input type="hidden" name="_cible" id="feCible" value="{{ old('_cible', route('admin.assistant.store')) }}">
             <div class="modal-header"><h5 class="modal-title" id="feTitre">Ajouter une expression</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
             <div class="modal-body">
+                @if($errors->any())
+                    <div class="alert alert-danger py-2" style="font-size:.85rem;">@foreach($errors->all() as $err)<div>{{ $err }}</div>@endforeach</div>
+                @endif
                 <div class="mb-3">
                     <label class="form-label" for="feExpression">Question</label>
-                    <input type="text" class="form-control" name="expression" id="feExpression" maxlength="300" required placeholder="ex. quels dossiers dois-je valider">
-                    <div class="form-text">Comprise aussi quand la question posée est très proche (mêmes mots).</div>
+                    <div class="input-group">
+                        <input type="text" class="form-control" name="expression" id="feExpression" maxlength="300" required value="{{ old('expression') }}" placeholder="ex. quel est le numero de {nom}">
+                        <button type="button" class="btn btn-outline-secondary" id="feVariable" title="Remplacer le texte sélectionné par une variable"><i class="fas fa-code me-1"></i>Variable</button>
+                    </div>
+                    <div class="form-text">Une <strong>variable</strong> entre accolades, par ex. <code>{nom}</code> ou <code>{projet}</code>, remplace la partie qui change d'une question à l'autre : « quel est le numero de {nom} » comprend aussi « quel est le numéro de Paul Ndong ». Sélectionnez un mot de la question puis « Variable » pour le transformer.</div>
+                    <div id="feVars" class="mt-2"></div>
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="feOutil">Répondre avec</label>
                     <select class="form-select" name="outil" id="feOutil" required>
-                        @foreach($outils as $nom => $o)<option value="{{ $nom }}">{{ $o['libelle'] }}</option>@endforeach
+                        @foreach($outils as $nom => $o)<option value="{{ $nom }}" @selected(old('outil') === $nom)>{{ $o['libelle'] }}</option>@endforeach
                     </select>
                 </div>
                 <div id="feParametres" class="row g-2"></div>
+                <div class="form-text mb-3" id="feAideVars" hidden>Pour chaque variable, indiquez l'information qu'elle désigne : écrivez-la (ou cliquez sur son nom ci-dessus) dans le champ concerné, par ex. <code>{nom}</code> dans « Mots recherchés » ou <code>{projet}</code> dans « Projet ».</div>
+                <div class="mb-3">
+                    <label class="form-label" for="feReponse">Formulation de la réponse <span class="text-muted fw-normal">(facultatif)</span></label>
+                    <input type="text" class="form-control" name="reponse" id="feReponse" maxlength="300" value="{{ old('reponse') }}" placeholder="ex. Coordonnées de {nom}">
+                    <div class="form-text">Remplace le titre standard de la réponse ; les variables y sont reprises.</div>
+                </div>
+                <div class="border rounded-3 p-2 bg-light">
+                    <label class="form-label mb-1" for="feEssai" style="font-size:.82rem;"><i class="fas fa-flask me-1"></i>Tester avec une question</label>
+                    <div class="input-group input-group-sm">
+                        <input type="text" class="form-control" id="feEssai" maxlength="300" placeholder="ex. quel est le numéro de Paul Ndong ?">
+                        <button type="button" class="btn btn-outline-primary" id="feTester">Tester</button>
+                    </div>
+                    <div id="feResultat" class="mt-2" style="font-size:.82rem;" aria-live="polite"></div>
+                </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button>
@@ -157,39 +181,106 @@
 (function () {
     const OUTILS = @json($outils);
     const URL_AJOUT = @json(route('admin.assistant.store'));
+    const URL_TEST = @json(route('admin.assistant.tester'));
+    const CSRF = document.querySelector('meta[name="csrf-token"]').content;
     const LIBELLES = { portee: 'Portée', statut: 'Statut', periode: 'Période', priorite: 'Priorité', projet: 'Projet', recherche: 'Mots recherchés' };
-    const modale = new bootstrap.Modal(document.getElementById('modalExpression'));
-    const form = document.getElementById('formExpression'), outil = document.getElementById('feOutil'), zone = document.getElementById('feParametres'), expr = document.getElementById('feExpression');
+    const el = id => document.getElementById(id);
+    const modale = new bootstrap.Modal(el('modalExpression'));
+    const form = el('formExpression'), outil = el('feOutil'), zone = el('feParametres'), expr = el('feExpression');
+    let dernierChampLibre = null;
+
+    // Variables présentes dans la question
+    const variables = () => [...new Set([...expr.value.matchAll(/\{\s*([^{}]+?)\s*\}/g)].map(m => nomVariable(m[1])).filter(Boolean))];
+    function nomVariable(t) { return t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').replace(/^[0-9_]+/, '').slice(0, 30); }
+    function afficherVariables() {
+        const v = variables(), boite = el('feVars'); boite.innerHTML = '';
+        el('feAideVars').hidden = !v.length;
+        if (!v.length) return;
+        const lib = document.createElement('span'); lib.className = 'text-muted me-1'; lib.style.fontSize = '.8rem'; lib.textContent = 'Variables :'; boite.appendChild(lib);
+        v.forEach(function (n) {
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm as-var border-0 me-1'; b.textContent = '{' + n + '}';
+            b.title = 'Insérer dans le dernier champ libre utilisé'; b.addEventListener('click', () => inserer('{' + n + '}'));
+            boite.appendChild(b);
+        });
+    }
+    function inserer(t) {
+        const c = dernierChampLibre || zone.querySelector('input[type=text]') || el('feReponse');
+        const d = c.selectionStart ?? c.value.length, f = c.selectionEnd ?? c.value.length;
+        c.value = c.value.slice(0, d) + t + c.value.slice(f); c.focus(); c.setSelectionRange(d + t.length, d + t.length);
+    }
+    expr.addEventListener('input', afficherVariables);
+    el('feVariable').addEventListener('click', function () {
+        const d = expr.selectionStart, f = expr.selectionEnd;
+        const nom = nomVariable(prompt('Nom de la variable (ex. nom, projet, service) :', 'nom') || '');
+        if (!nom) return;
+        expr.value = d !== f ? expr.value.slice(0, d) + '{' + nom + '}' + expr.value.slice(f) : (expr.value.trim() + ' {' + nom + '}').trim();
+        expr.focus(); afficherVariables();
+    });
 
     function champs(valeurs) {
         zone.innerHTML = '';
         Object.entries(OUTILS[outil.value].parametres).forEach(function ([cle, p]) {
-            const col = document.createElement('div'); col.className = 'col-6';
+            const col = document.createElement('div'); col.className = 'col-md-6';
             const lab = document.createElement('label'); lab.className = 'form-label mb-1'; lab.style.fontSize = '.8rem'; lab.textContent = LIBELLES[cle] || cle; lab.htmlFor = 'fep_' + cle;
             let ch;
             if (p.enum) {
                 ch = document.createElement('select'); ch.className = 'form-select form-select-sm';
                 ch.add(new Option('— par défaut —', ''));
                 p.enum.forEach(v => ch.add(new Option(v.replace(/_/g, ' '), v)));
-            } else { ch = document.createElement('input'); ch.type = 'text'; ch.className = 'form-control form-control-sm'; ch.maxLength = 120; }
+            } else {
+                ch = document.createElement('input'); ch.type = 'text'; ch.className = 'form-control form-control-sm'; ch.maxLength = 120; ch.placeholder = 'texte fixe ou {variable}';
+                ch.addEventListener('focus', () => { dernierChampLibre = ch; });
+            }
             ch.name = 'parametres[' + cle + ']'; ch.id = 'fep_' + cle; ch.value = (valeurs || {})[cle] || ''; if (p.description) ch.title = p.description;
             col.append(lab, ch); zone.appendChild(col);
         });
     }
     outil.addEventListener('change', () => champs({}));
+    el('feReponse').addEventListener('focus', function () { dernierChampLibre = this; });
 
-    document.querySelectorAll('[data-associer]').forEach(b => b.addEventListener('click', function () {
-        form.action = URL_AJOUT; document.getElementById('feMethode').value = 'POST';
-        document.getElementById('feTitre').textContent = b.dataset.associer ? 'Associer la question à un outil' : 'Ajouter une expression';
-        expr.value = b.dataset.associer; expr.readOnly = false; outil.selectedIndex = 0; champs({});
+    function ouvrir(cible, methode, titre, valeurs) {
+        form.action = cible; el('feCible').value = cible; el('feMethode').value = methode; el('feTitre').textContent = titre;
+        expr.value = valeurs.expression || ''; outil.value = valeurs.outil || outil.options[0].value; el('feReponse').value = valeurs.reponse || '';
+        champs(valeurs.parametres || {}); afficherVariables(); el('feResultat').innerHTML = ''; el('feEssai').value = valeurs.essai || '';
+        form.querySelector('.alert-danger')?.remove();
         modale.show();
+    }
+    document.querySelectorAll('[data-associer]').forEach(b => b.addEventListener('click', function () {
+        ouvrir(URL_AJOUT, 'POST', b.dataset.associer ? 'Associer la question à un outil' : 'Ajouter une expression', { expression: b.dataset.associer, essai: b.dataset.associer });
     }));
     document.querySelectorAll('[data-modifier]').forEach(b => b.addEventListener('click', function () {
-        form.action = b.dataset.modifier; document.getElementById('feMethode').value = 'PUT';
-        document.getElementById('feTitre').textContent = 'Corriger l\'expression';
-        expr.value = b.dataset.expression; expr.readOnly = true; outil.value = b.dataset.outil; champs(JSON.parse(b.dataset.parametres || '{}'));
-        modale.show();
+        ouvrir(b.dataset.modifier, 'PUT', 'Corriger l\'expression', { expression: b.dataset.expression, outil: b.dataset.outil, reponse: b.dataset.reponse, parametres: JSON.parse(b.dataset.parametres || '{}') });
     }));
+
+    // Essai du modèle en cours de saisie
+    el('feTester').addEventListener('click', function () {
+        const res = el('feResultat'); res.textContent = 'Test…';
+        const fd = new FormData(form); fd.set('essai', el('feEssai').value); fd.delete('_method');
+        fetch(URL_TEST, { method: 'POST', headers: { 'X-CSRF-TOKEN': CSRF, Accept: 'application/json' }, body: fd })
+            .then(r => r.json().then(j => ({ ok: r.ok, j })))
+            .then(function ({ ok, j }) {
+                res.innerHTML = '';
+                if (!ok) { res.className = 'mt-2 text-danger'; res.textContent = Object.values(j.errors || { e: [j.message] }).flat().join(' '); return; }
+                if (!j.correspond) { res.className = 'mt-2 text-warning-emphasis'; res.textContent = 'Cette question ne correspond pas au modèle.'; return; }
+                res.className = 'mt-2 text-success-emphasis';
+                const lignes = ['✓ Comprise : ' + j.outil];
+                Object.entries(j.variables).forEach(([k, v]) => lignes.push('{' + k + '} = « ' + v + ' »'));
+                Object.entries(j.parametres).forEach(([k, v]) => lignes.push((LIBELLES[k] || k) + ' : ' + v));
+                if (j.reponse) lignes.push('Réponse : ' + j.reponse + ' — …');
+                lignes.forEach(t => { const d = document.createElement('div'); d.textContent = t; res.appendChild(d); });
+            })
+            .catch(() => { res.className = 'mt-2 text-danger'; res.textContent = 'Le test a échoué.'; });
+    });
+    el('feEssai').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el('feTester').click(); } });
+
+    // Erreur de validation : la modale se rouvre avec la saisie
+    @if($errors->any())
+        champs(@json((object) old('parametres', []))); afficherVariables();
+        el('feTitre').textContent = el('feMethode').value === 'PUT' ? 'Corriger l\'expression' : 'Ajouter une expression';
+        modale.show();
+    @else
+        champs({});
+    @endif
 })();
 </script>
 @endpush

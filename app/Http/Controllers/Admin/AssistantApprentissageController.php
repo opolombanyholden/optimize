@@ -53,11 +53,9 @@ class AssistantApprentissageController extends Controller
     /** Ajoute (ou remplace) une expression validée par un administrateur. */
     public function store(Request $request)
     {
-        $d = $this->valider($request, true);
-        $expr = Comprehension::normaliser($d['expression']);
-        abort_if($expr === '', 422, 'Expression vide.');
-        Expression::updateOrCreate(['expression' => $expr], [
-            'exemple' => $d['expression'], 'outil' => $d['outil'], 'parametres' => $d['parametres'],
+        $d = $this->valider($request);
+        Expression::updateOrCreate(['expression' => $d['expression']], [
+            'exemple' => $d['exemple'], 'outil' => $d['outil'], 'parametres' => $d['parametres'], 'reponse' => $d['reponse'],
             'source' => 'admin', 'statut' => 'validee', 'avis_negatifs' => 0, 'valide_par' => $request->user()->id,
         ]);
         return back()->with('success', 'Expression ajoutée : elle est désormais comprise par le moteur local.');
@@ -65,9 +63,27 @@ class AssistantApprentissageController extends Controller
 
     public function update(Request $request, Expression $expression)
     {
-        $d = $this->valider($request, false);
-        $expression->update(['outil' => $d['outil'], 'parametres' => $d['parametres'], 'source' => 'admin', 'statut' => 'validee', 'avis_negatifs' => 0, 'valide_par' => $request->user()->id]);
+        $d = $this->valider($request, $expression);
+        $expression->update([
+            'expression' => $d['expression'], 'exemple' => $d['expression'] !== $expression->expression ? $d['exemple'] : $expression->exemple,
+            'outil' => $d['outil'], 'parametres' => $d['parametres'], 'reponse' => $d['reponse'],
+            'source' => 'admin', 'statut' => 'validee', 'avis_negatifs' => 0, 'valide_par' => $request->user()->id,
+        ]);
         return back()->with('success', 'Expression corrigée et validée.');
+    }
+
+    /** Essaie le modèle en cours de saisie sur une question d'exemple (sans l'enregistrer). */
+    public function tester(Request $request)
+    {
+        $request->validate(['essai' => 'required|string|max:300']);
+        $d = $this->valider($request, null, false);
+        $n = Comprehension::normaliser($request->input('essai'));
+        $valeurs = Comprehension::variables($d['expression']) ? Comprehension::correspondre($d['expression'], $n, $request->input('essai')) : ($n === $d['expression'] ? [] : null);
+        if ($valeurs === null) return response()->json(['correspond' => false]);
+        $p = [];
+        foreach ($d['parametres'] as $cle => $val) if (($v = Comprehension::remplacer($val, $valeurs)) !== null && $v !== '') $p[$cle] = $v;
+        return response()->json(['correspond' => true, 'variables' => (object) $valeurs, 'parametres' => (object) $p,
+            'reponse' => Comprehension::remplacer($d['reponse'], $valeurs), 'outil' => Outils::libelle($d['outil'])]);
     }
 
     public function statut(Request $request, Expression $expression)
@@ -93,25 +109,49 @@ class AssistantApprentissageController extends Controller
 
     // ── Outils ─────────────────────────────────────────────
 
-    private function valider(Request $request, bool $avecExpression): array
+    /**
+     * Valide une expression (éventuellement avec variables {nom}) et sa résolution.
+     * Les variables ne sont admises que dans les champs libres (projet, mots recherchés) et la formulation.
+     */
+    private function valider(Request $request, ?Expression $actuelle = null, bool $unicite = true): array
     {
-        $d = $request->validate(array_filter([
-            'expression' => $avecExpression ? 'required|string|max:300' : null,
-            'outil'      => ['required', Rule::in(Outils::noms())],
-            'parametres' => 'nullable|array',
+        $d = $request->validate([
+            'expression'   => 'required|string|max:300',
+            'outil'        => ['required', Rule::in(Outils::noms())],
+            'parametres'   => 'nullable|array',
             'parametres.*' => 'nullable|string|max:120',
-        ]));
+            'reponse'      => 'nullable|string|max:300',
+        ]);
+        $brute = trim($d['expression']);
+        $expr = str_contains($brute, '{') ? Comprehension::normaliserModele($brute) : Comprehension::normaliser($brute);
+        $vars = Comprehension::variables($expr);
+        $erreurs = [];
+        if ($expr === '' || trim(preg_replace(Comprehension::VARIABLE, '', $expr)) === '') $erreurs['expression'] = 'La question doit contenir au moins un mot en plus des variables.';
+        elseif (count($vars) !== count(array_unique($vars))) $erreurs['expression'] = 'Chaque variable ne peut apparaître qu\'une fois dans la question.';
+        elseif (preg_match('/\}\s*\{/', $expr)) $erreurs['expression'] = 'Séparez deux variables par au moins un mot (ex. « {nom} du {service} »).';
+        elseif ($unicite && Expression::where('expression', $expr)->when($actuelle, fn($q) => $q->whereKeyNot($actuelle->id))->exists())
+            $erreurs['expression'] = 'Cette question existe déjà dans la liste des expressions.';
+
         // Seuls les paramètres connus de l'outil sont conservés, avec des valeurs autorisées
         $schema = collect(Outils::definitions())->firstWhere('name', $d['outil'])['input_schema']['properties'] ?? [];
         $p = [];
         foreach ($d['parametres'] ?? [] as $cle => $val) {
-            if ($val === null || $val === '' || !isset($schema[$cle])) continue;
-            if (isset($schema[$cle]['enum']) && !in_array($val, $schema[$cle]['enum'], true)) continue;
-            $p[$cle] = $val;
+            $val = trim((string) $val);
+            if ($val === '' || !isset($schema[$cle])) continue;
+            if (isset($schema[$cle]['enum'])) { if (in_array($val, $schema[$cle]['enum'], true)) $p[$cle] = $val; continue; }
+            $p[$cle] = preg_replace_callback('/\{\s*([^{}]*?)\s*\}/u', fn($m) => '{'.str_replace(' ', '_', Comprehension::normaliser($m[1])).'}', $val);
         }
         ksort($p);
-        $d['parametres'] = $p;
-        return $d;
+        $reponse = isset($d['reponse']) && trim($d['reponse']) !== ''
+            ? preg_replace_callback('/\{\s*([^{}]*?)\s*\}/u', fn($m) => '{'.str_replace(' ', '_', Comprehension::normaliser($m[1])).'}', trim($d['reponse'])) : null;
+
+        $inconnues = array_diff(array_unique(array_merge(...array_map(fn($v) => Comprehension::variables($v), [...array_values($p), $reponse ?? '']))), $vars);
+        if ($inconnues && !$erreurs) $erreurs['parametres'] = 'Variable absente de la question : {'.implode('}, {', $inconnues).'}.';
+        if ($vars && !$erreurs && !array_filter($p, fn($v) => Comprehension::variables($v)))
+            $erreurs['parametres'] = 'Indiquez dans quel champ de la réponse utiliser {'.implode('}, {', $vars).'} (par ex. « Mots recherchés »).';
+        if ($erreurs) throw \Illuminate\Validation\ValidationException::withMessages($erreurs);
+
+        return ['expression' => $expr, 'exemple' => mb_substr($brute, 0, 500), 'outil' => $d['outil'], 'parametres' => $p, 'reponse' => $reponse];
     }
 
     /** Outils et leurs paramètres, pour les formulaires. */

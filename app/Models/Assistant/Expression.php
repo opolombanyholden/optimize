@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 class Expression extends Model
 {
     protected $table = 'assistant_expressions';
-    protected $fillable = ['expression', 'exemple', 'outil', 'parametres', 'source', 'statut', 'occurrences', 'avis_negatifs', 'valide_par'];
+    protected $fillable = ['expression', 'exemple', 'outil', 'parametres', 'reponse', 'source', 'statut', 'occurrences', 'avis_negatifs', 'valide_par'];
 
     protected function casts(): array
     {
