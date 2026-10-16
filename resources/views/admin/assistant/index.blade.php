@@ -79,7 +79,10 @@
                             </td>
                             <td>
                                 <strong>{{ $outils[$e->outil]['libelle'] ?? $e->outil }}</strong><br>
-                                @foreach($e->parametres ?? [] as $k => $v)<span class="as-param">{{ $k }} : {{ $v }}</span>@endforeach
+                                @foreach($e->parametres ?? [] as $k => $v)
+                                    @if($k === 'champs')<span class="as-param">chercher dans : {{ collect(explode(',', $v))->map(fn($c) => $outils[$e->outil]['champs'][$c] ?? $c)->implode(', ') }}</span>
+                                    @else<span class="as-param">{{ ['recherche' => 'recherche', 'projet' => 'projet'][$k] ?? $k }} : {{ $v }}</span>@endif
+                                @endforeach
                                 @if($e->reponse)<div class="as-ex mt-1"><i class="fas fa-quote-left me-1"></i>{{ $e->reponse }}</div>@endif
                             </td>
                             <td class="text-center">{{ $e->occurrences }}@if($e->avis_negatifs) <span class="text-danger" title="Avis négatifs">/ {{ $e->avis_negatifs }}</span>@endif</td>
@@ -220,7 +223,7 @@
     const URL_AJOUT = @json(route('admin.assistant.store'));
     const URL_TEST = @json(route('admin.assistant.tester'));
     const CSRF = document.querySelector('meta[name="csrf-token"]').content;
-    const LIBELLES = { portee: 'Portée', statut: 'Statut', periode: 'Période', priorite: 'Priorité', projet: 'Projet', recherche: 'Mots recherchés' };
+    const LIBELLES = { portee: 'Portée', statut: 'Statut', periode: 'Période', priorite: 'Priorité', projet: 'Projet', recherche: 'Mots recherchés', champs: 'Chercher dans' };
     const el = id => document.getElementById(id);
     const modale = new bootstrap.Modal(el('modalExpression'));
     const form = el('formExpression'), outil = el('feOutil'), zone = el('feParametres'), expr = el('feExpression');
@@ -257,6 +260,7 @@
     function champs(valeurs) {
         zone.innerHTML = '';
         Object.entries(OUTILS[outil.value].parametres).forEach(function ([cle, p]) {
+            if (cle === 'champs') return champsRecherche((valeurs || {}).champs || '');
             const col = document.createElement('div'); col.className = 'col-md-6';
             const lab = document.createElement('label'); lab.className = 'form-label mb-1'; lab.style.fontSize = '.8rem'; lab.textContent = LIBELLES[cle] || cle; lab.htmlFor = 'fep_' + cle;
             let ch;
@@ -270,10 +274,30 @@
             }
             ch.name = 'parametres[' + cle + ']'; ch.id = 'fep_' + cle; ch.value = (valeurs || {})[cle] || ''; if (p.description) ch.title = p.description;
             col.append(lab, ch);
-            // Aide visible pour les champs libres : où porte la recherche
-            if (!p.enum && p.description) { const aide = document.createElement('div'); aide.className = 'form-text mt-0'; aide.style.fontSize = '.74rem'; aide.textContent = 'Cherché dans : ' + p.description.charAt(0).toLowerCase() + p.description.slice(1) + '. Saisissez seulement la valeur, ou {variable}.'; col.appendChild(aide); }
+            // Aide visible pour les champs libres
+            if (!p.enum) { const aide = document.createElement('div'); aide.className = 'form-text mt-0'; aide.style.fontSize = '.74rem';
+                aide.textContent = cle === 'recherche' && Object.keys(OUTILS[outil.value].champs || {}).length ? 'Saisissez seulement la valeur cherchée, ou {variable} ; choisissez où chercher dans « Chercher dans ».' : (p.description ? p.description + '. ' : '') + 'Saisissez seulement la valeur, ou {variable}.';
+                col.appendChild(aide); }
             zone.appendChild(col);
         });
+    }
+    // « Chercher dans » : cases à cocher (aucune cochée = tous les champs)
+    function champsRecherche(valeur) {
+        const dispo = OUTILS[outil.value].champs || {}, choisis = valeur.split(',').filter(Boolean);
+        const col = document.createElement('div'); col.className = 'col-12';
+        const lab = document.createElement('div'); lab.className = 'form-label mb-1'; lab.style.fontSize = '.8rem'; lab.textContent = 'Chercher dans';
+        const cache = document.createElement('input'); cache.type = 'hidden'; cache.name = 'parametres[champs]'; cache.value = valeur;
+        const boite = document.createElement('div'); boite.className = 'd-flex flex-wrap gap-3';
+        Object.entries(dispo).forEach(function ([k, libelle]) {
+            const d = document.createElement('div'); d.className = 'form-check mb-0';
+            const c = document.createElement('input'); c.type = 'checkbox'; c.className = 'form-check-input'; c.id = 'fec_' + k; c.value = k; c.checked = choisis.includes(k);
+            const l = document.createElement('label'); l.className = 'form-check-label'; l.htmlFor = c.id; l.style.fontSize = '.84rem'; l.textContent = libelle;
+            c.addEventListener('change', () => { cache.value = [...boite.querySelectorAll('input:checked')].map(x => x.value).join(','); });
+            d.append(c, l); boite.appendChild(d);
+        });
+        const aide = document.createElement('div'); aide.className = 'form-text mt-1'; aide.style.fontSize = '.74rem';
+        aide.textContent = 'La valeur cherchée (ex. {nom}) doit figurer dans l\'un des champs cochés. Aucun coché : tous les champs.';
+        col.append(lab, cache, boite, aide); zone.appendChild(col);
     }
     outil.addEventListener('change', () => champs({}));
     el('feReponse').addEventListener('focus', function () { dernierChampLibre = this; });
@@ -310,9 +334,10 @@
                 if (!ok) { res.className = 'mt-2 text-danger'; res.textContent = Object.values(j.errors || { e: [j.message] }).flat().join(' '); return; }
                 if (!j.correspond) { res.className = 'mt-2 text-warning-emphasis'; res.textContent = 'Cette question ne correspond pas au modèle.'; return; }
                 res.className = 'mt-2 text-success-emphasis';
-                const lignes = ['✓ Comprise : ' + j.outil + (j.forme && j.forme !== form.querySelector('#feExpression').value ? ' (formulation « ' + j.forme + ' »)' : '')];
+                const lignes = ['✓ Comprise : ' + j.outil + (j.forme ? ' (déclinaison « ' + j.forme + ' »)' : '')];
                 Object.entries(j.variables).forEach(([k, v]) => lignes.push('{' + k + '} = « ' + v + ' »'));
-                Object.entries(j.parametres).forEach(([k, v]) => lignes.push((LIBELLES[k] || k) + ' : ' + v));
+                const noms = OUTILS[outil.value].champs || {};
+                Object.entries(j.parametres).forEach(([k, v]) => lignes.push((LIBELLES[k] || k) + ' : ' + (k === 'champs' ? v.split(',').map(c => noms[c] || c).join(', ') : v)));
                 if (j.reponse) lignes.push('Réponse : ' + j.reponse + ' — …');
                 lignes.forEach(t => { const d = document.createElement('div'); d.textContent = t; res.appendChild(d); });
             })

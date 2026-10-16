@@ -91,7 +91,7 @@ class AssistantApprentissageController extends Controller
         $p = [];
         foreach ($d['parametres'] as $cle => $val) if (($v = Comprehension::remplacer($val, $valeurs)) !== null && $v !== '') $p[$cle] = $v;
         return response()->json(['correspond' => true, 'variables' => (object) $valeurs, 'parametres' => (object) $p,
-            'reponse' => Comprehension::remplacer($d['reponse'], $valeurs), 'outil' => Outils::libelle($d['outil']), 'forme' => $forme]);
+            'reponse' => Comprehension::remplacer($d['reponse'], $valeurs), 'outil' => Outils::libelle($d['outil']), 'forme' => $forme !== $d['expression'] ? $forme : null]);
     }
 
     public function statut(Request $request, Expression $expression)
@@ -185,6 +185,7 @@ class AssistantApprentissageController extends Controller
         foreach ($d['parametres'] ?? [] as $cle => $val) {
             $val = trim((string) $val);
             if ($val === '' || !isset($schema[$cle])) continue;
+            if ($cle === 'champs') { if (($v = Outils::champsValides($d['outil'], $val)) !== '') $p[$cle] = $v; continue; }
             if (isset($schema[$cle]['enum'])) { if (in_array($val, $schema[$cle]['enum'], true)) $p[$cle] = $val; continue; }
             $p[$cle] = preg_replace_callback('/\{\s*([^{}]*?)\s*\}/u', fn($m) => '{'.str_replace(' ', '_', Comprehension::normaliser($m[1])).'}', $val);
         }
@@ -194,12 +195,12 @@ class AssistantApprentissageController extends Controller
 
         // Champ libre : la variable désigne la valeur cherchée, pas les colonnes où chercher
         foreach ($p as $cle => $val) {
-            if (isset($schema[$cle]['enum']) || !($vv = Comprehension::variables($val)) || $erreurs) continue;
+            if ($cle === 'champs' || isset($schema[$cle]['enum']) || !($vv = Comprehension::variables($val)) || $erreurs) continue;
             $reste = array_intersect(explode(' ', Comprehension::normaliser(preg_replace(Comprehension::VARIABLE, ' ', $val))),
                 ['dans', 'nom', 'noms', 'prenom', 'prenoms', 'email', 'mail', 'poste', 'colonne', 'colonnes', 'champ', 'champs', 'titre']);
             if (count($vv) !== count(array_unique($vv)) || $reste)
                 $erreurs['parametres'] = 'Dans « '.(['recherche' => 'Mots recherchés', 'projet' => 'Projet'][$cle] ?? $cle).' », écrivez seulement {'.$vv[0].'} : '
-                    .'la recherche porte déjà sur : '.Str::lcfirst(trim(preg_replace('/\(.*\)/', '', $schema[$cle]['description'] ?? 'les champs habituels'))).', et tous les mots saisis doivent y être trouvés.';
+                    .(Outils::champs($d['outil']) ? 'pour choisir où chercher (nom, prénoms, email…), cochez les champs dans « Chercher dans ».' : 'tous les mots saisis doivent être trouvés.');
         }
 
         $inconnues = array_diff(array_unique(array_merge(...array_map(fn($v) => Comprehension::variables($v), [...array_values($p), $reponse ?? '']))), $vars);
@@ -225,6 +226,7 @@ class AssistantApprentissageController extends Controller
         return collect(Outils::definitions())->mapWithKeys(fn($o) => [$o['name'] => [
             'libelle' => Outils::libelle($o['name']),
             'parametres' => collect($o['input_schema']['properties'] ?? [])->map(fn($p) => ['enum' => $p['enum'] ?? null, 'description' => $p['description'] ?? ''])->all(),
+            'champs' => Outils::champs($o['name']),
         ]])->all();
     }
 }

@@ -32,12 +32,43 @@ class Outils
 
     public const PERIODES = ['aujourdhui', 'demain', 'semaine', 'semaine_prochaine', 'mois', 'a_venir'];
 
+    /**
+     * Champs où chercher les mots du paramètre « recherche », par outil (option « champs » : clés séparées par des virgules ;
+     * par défaut, tous). « @organisation » désigne le nom de l'organisation liée.
+     */
+    public const CHAMPS = [
+        'collaborateurs' => ['nom' => ['name', 'Nom'], 'prenoms' => ['prenoms', 'Prénoms'], 'poste' => ['poste', 'Poste'], 'email' => ['email', 'Email'],
+                             'email_secondaire' => ['email_secondaire', 'Email secondaire'], 'telephone' => ['contact', 'Téléphone'], 'matricule' => ['matricule', 'Matricule'], 'bureau' => ['bureau', 'Bureau']],
+        'contacts'       => ['nom' => ['nom', 'Nom'], 'prenoms' => ['prenoms', 'Prénoms'], 'email' => ['email', 'Email'], 'poste' => ['poste', 'Poste'], 'organisation' => ['@organisation', 'Organisation']],
+        'absences'       => ['nom' => ['noms', 'Nom'], 'prenoms' => ['prenoms', 'Prénoms']],
+        'projets'        => ['nom' => ['nom', 'Nom'], 'code' => ['code_projet', 'Code']],
+        'agenda'         => ['titre' => ['titre', 'Titre'], 'lieu' => ['lieu', 'Lieu']],
+        'courriers'      => ['objet' => ['objet', 'Objet'], 'reference' => ['reference', 'Référence'], 'expediteur' => ['expediteur', 'Expéditeur']],
+        'opportunites'   => ['titre' => ['titre', 'Titre'], 'reference' => ['reference', 'Référence'], 'organisation' => ['@organisation', 'Organisation']],
+        'factures'       => ['numero' => ['numero', 'Numéro'], 'objet' => ['objet', 'Objet'], 'reference' => ['reference_externe', 'Référence externe']],
+        'notes'          => ['titre' => ['titre', 'Titre'], 'contenu' => ['contenu', 'Contenu']],
+    ];
+
+    /** Libellés des champs de recherche d'un outil : [clé => libellé]. */
+    public static function champs(string $outil): array
+    {
+        return array_map(fn($c) => $c[1], self::CHAMPS[$outil] ?? []);
+    }
+
+    /** Ne garde que les clés de champs connues de l'outil, dans l'ordre de la carte : « nom,email ». */
+    public static function champsValides(string $outil, ?string $valeur): string
+    {
+        $voulus = array_map('trim', explode(',', (string) $valeur));
+        return implode(',', array_values(array_filter(array_keys(self::CHAMPS[$outil] ?? []), fn($k) => in_array($k, $voulus, true))));
+    }
+
     /** Définitions (nom, description, paramètres) — format des outils de l'API Claude. */
     public static function definitions(): array
     {
         $periode = ['type' => 'string', 'enum' => self::PERIODES, 'description' => 'Période relative'];
         $recherche = ['type' => 'string', 'description' => 'Titre ou nom (tous les mots doivent y figurer)'];
-        return [
+        $champs = fn(string $outil) => ['champs' => ['type' => 'string', 'description' => 'Champs où chercher, séparés par des virgules, parmi : '.implode(', ', array_keys(self::CHAMPS[$outil])).' (par défaut : tous)']];
+        $defs = [
             ['name' => 'taches', 'description' => "Tâches (intranet / projets). Par défaut : les tâches à faire de l'utilisateur.",
              'input_schema' => ['type' => 'object', 'properties' => [
                  'portee' => ['type' => 'string', 'enum' => ['miennes', 'toutes'], 'description' => "miennes = dont l'utilisateur est responsable ou assigné"],
@@ -87,6 +118,8 @@ class Outils
             ['name' => 'recherche', 'description' => "Recherche globale dans les contenus partageables (actualités, annonces, documents, projets, tâches…).",
              'input_schema' => ['type' => 'object', 'properties' => ['recherche' => $recherche], 'required' => ['recherche']]],
         ];
+        foreach ($defs as &$d) if (isset(self::CHAMPS[$d['name']])) $d['input_schema']['properties'] += $champs($d['name']);
+        return $defs;
     }
 
     public static function noms(): array
@@ -157,7 +190,7 @@ class Outils
             'termines'  => $q->whereHas('statut', fn($s) => $s->where('libelle', 'Terminé')),
             default     => null,
         };
-        if (!empty($p['recherche'])) $this->filtrerMots($q, ['nom', 'code_projet'], $p['recherche']);
+        if (!empty($p['recherche'])) $this->chercher($q, 'projets', $p);
         $total = (clone $q)->count();
         return $this->resultat(($portee === 'miens' ? 'Vos projets' : 'Projets').' '.(['en_cours' => 'en cours', 'en_retard' => 'en retard', 'termines' => 'terminés'][$p['statut'] ?? 'en_cours'] ?? ''),
             $q->orderBy('date_fin')->limit(self::LIMITE)->get()->map(fn(Projet $x) => $this->element(
@@ -179,7 +212,7 @@ class Outils
         }
         [$debut, $fin] = $this->periode($periode);
         $q->entreDates($debut, $fin);
-        if (!empty($p['recherche'])) $this->filtrerMots($q, ['titre', 'lieu'], $p['recherche']);
+        if (!empty($p['recherche'])) $this->chercher($q, 'agenda', $p);
         $total = (clone $q)->count();
         return $this->resultat((($p['portee'] ?? 'miens') === 'miens' ? 'Vos réunions et événements' : 'Agenda').$this->suffixePeriode($periode),
             $q->orderBy('date_debut')->limit(self::LIMITE)->get()->map(fn(Evenement $e) => $this->element(
@@ -197,7 +230,7 @@ class Outils
         [$debut, $fin] = $this->periode($p['periode'] ?? 'aujourdhui');
         $q->where('debut', '<=', $fin)->where('fin', '>=', $debut);
         match ($p['statut'] ?? 'toutes') { 'en_attente' => $q->where('statut', 1), 'validees' => $q->where('statut', 2), default => null };
-        if (!empty($p['recherche'])) $q->whereHas('employee', fn($e) => $this->filtrerMots($e, ['noms', 'prenoms'], $p['recherche']));
+        if (!empty($p['recherche'])) $q->whereHas('employee', fn($e) => $this->chercher($e, 'absences', $p));
         $total = (clone $q)->count();
         return $this->resultat('Absences'.$this->suffixePeriode($p['periode'] ?? 'aujourdhui'),
             $q->orderBy('debut')->limit(self::LIMITE)->get()->map(fn(Absence $a) => $this->element(
@@ -214,7 +247,7 @@ class Outils
         if (($p['portee'] ?? 'assignes') === 'assignes') $q->assignesAUser($u->id);
         elseif (!$this->acces($u, 'courrier', $q)) return $this->refus('les courriers');
         match ($p['statut'] ?? 'en_attente') { 'en_attente' => $q->enAttente(), 'urgents' => $q->where('urgent', true)->enAttente(), default => null };
-        if (!empty($p['recherche'])) $this->filtrerMots($q, ['objet', 'reference', 'expediteur'], $p['recherche']);
+        if (!empty($p['recherche'])) $this->chercher($q, 'courriers', $p);
         $total = (clone $q)->count();
         return $this->resultat((($p['portee'] ?? 'assignes') === 'assignes' ? 'Courriers à traiter' : 'Courriers en attente'),
             $q->orderByRaw('echeance_traitement IS NULL')->orderBy('echeance_traitement')->limit(self::LIMITE)->get()->map(fn(Courrier $c) => $this->element(
@@ -235,7 +268,7 @@ class Outils
             'perdues'  => $q->whereHas('etape', fn($e) => $e->where('est_perdue', true)),
             default    => null,
         };
-        if (!empty($p['recherche'])) $this->filtrerMots($q, ['titre', 'reference'], $p['recherche'], fn($w, $mot) => $w->orWhereHas('organisation', fn($o) => $o->whereRaw($this->sansAccent('nom').' like ?', ['%'.$mot.'%'])));
+        if (!empty($p['recherche'])) $this->chercher($q, 'opportunites', $p);
         $total = (clone $q)->count();
         return $this->resultat('Opportunités '.(['ouvertes' => 'en cours', 'gagnees' => 'gagnées', 'perdues' => 'perdues'][$p['statut'] ?? 'ouvertes'] ?? ''),
             $q->orderByDesc('valeur')->limit(self::LIMITE)->get()->map(fn(Opportunite $o) => $this->element(
@@ -254,7 +287,7 @@ class Outils
             'reglees'   => $q->where('statut', 3),
             default     => $q->where('statut', '!=', 4),
         };
-        if (!empty($p['recherche'])) $this->filtrerMots($q, ['numero', 'objet', 'reference_externe'], $p['recherche']);
+        if (!empty($p['recherche'])) $this->chercher($q, 'factures', $p);
         $total = (clone $q)->count();
         $reste = (clone $q)->sum(\DB::raw('montant_ttc - COALESCE(montant_regle, 0)'));
         return $this->resultat('Factures '.(['impayees' => 'non réglées', 'en_retard' => 'en retard de paiement', 'reglees' => 'réglées'][$p['statut'] ?? 'impayees'] ?? ''),
@@ -270,7 +303,7 @@ class Outils
         if (empty($p['recherche'])) return $this->resultat('Contacts', [], null, 'Quel contact cherchez-vous ? Donnez un nom ou une organisation.');
         $q = Contact::query()->with('organisation:id,nom');
         if (!$this->acces($u, 'contact', $q)) return $this->refus('les contacts du CRM');
-        $this->filtrerMots($q, ['nom', 'prenoms', 'email', 'poste'], $p['recherche'], fn($w, $mot) => $w->orWhereHas('organisation', fn($o) => $o->whereRaw($this->sansAccent('nom').' like ?', ['%'.$mot.'%'])));
+        $this->chercher($q, 'contacts', $p);
         $total = (clone $q)->count();
         return $this->resultat('Contacts « '.$p['recherche'].' »', $q->orderBy('nom')->limit(self::LIMITE)->get()->map(fn(Contact $c) => $this->element(
             trim($c->prenoms.' '.$c->nom), trim(($c->poste ? $c->poste.' · ' : '').($c->organisation?->nom ?? ''), ' ·') ?: null,
@@ -281,7 +314,7 @@ class Outils
     private function collaborateurs(array $p, User $u): array
     {
         $q = User::actif();
-        if (!empty($p['recherche'])) $this->filtrerMots($q, ['name', 'prenoms', 'poste', 'email'], $p['recherche']);
+        if (!empty($p['recherche'])) $this->chercher($q, 'collaborateurs', $p);
         $total = (clone $q)->count();
         return $this->resultat(empty($p['recherche']) ? "Annuaire des collaborateurs" : 'Annuaire « '.$p['recherche'].' »', $q->orderBy('name')->limit(self::LIMITE)->get()->map(fn(User $c) => $this->element(
             trim($c->prenoms.' '.$c->name), $c->poste, implode(' · ', array_filter([$c->email, $c->contact])) ?: null, null, 'secondary',
@@ -304,7 +337,7 @@ class Outils
     private function notes(array $p, User $u): array
     {
         $q = Note::where('user_id', $u->id);
-        if (!empty($p['recherche'])) $this->filtrerMots($q, ['titre', 'contenu'], $p['recherche']);
+        if (!empty($p['recherche'])) $this->chercher($q, 'notes', $p);
         $total = (clone $q)->count();
         return $this->resultat('Vos notes'.(!empty($p['recherche']) ? ' « '.$p['recherche'].' »' : ''), $q->orderByDesc('epinglee')->orderByDesc('updated_at')->limit(self::LIMITE)->get()->map(fn(Note $n) => $this->element(
             $n->titre ?: 'Sans titre', Str::limit(trim(html_entity_decode(strip_tags(str_replace('</p>', ' ', (string) $n->contenu)))), 90), 'Modifiée '.$n->updated_at->diffForHumans(),
@@ -377,6 +410,17 @@ class Outils
     private function sansAccent(string $col): string
     {
         return "translate(lower(coalesce({$col}::text, '')), '".self::ACCENTS[0]."', '".self::ACCENTS[1]."')";
+    }
+
+    /** Recherche des mots de « recherche » dans les champs retenus de l'outil (option « champs », tous par défaut). */
+    private function chercher(Builder $q, string $outil, array $p): void
+    {
+        $carte = self::CHAMPS[$outil];
+        $cles = array_filter(explode(',', self::champsValides($outil, $p['champs'] ?? null))) ?: array_keys($carte);
+        $colonnes = array_values(array_filter(array_map(fn($k) => $carte[$k][0], $cles), fn($c) => $c[0] !== '@'));
+        $organisation = in_array('organisation', $cles, true) && isset($carte['organisation']);
+        $this->filtrerMots($q, $colonnes, $p['recherche'], $organisation
+            ? fn($w, $mot) => $w->orWhereHas('organisation', fn($o) => $o->whereRaw($this->sansAccent('nom').' like ?', ['%'.$mot.'%'])) : null);
     }
 
     /** Chaque mot recherché doit apparaître dans l'une des colonnes (sans tenir compte des accents ni de la casse). */
