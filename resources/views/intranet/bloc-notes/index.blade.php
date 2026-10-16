@@ -16,6 +16,17 @@
 .bn { --trait:#E2E8F0; --gris:#64748B; --encre:#0F172A; display:grid; grid-template-columns:220px 330px 1fr; height:calc(100vh - 150px); min-height:520px;
       background:#fff; border:1px solid var(--trait); border-radius:14px; overflow:hidden; }
 .bn-col { min-height:0; display:flex; flex-direction:column; }
+/* Liste des notes repliable : la colonne devient une fine barre verticale */
+.bn { transition:grid-template-columns .2s ease; }
+.bn.liste-pliee { grid-template-columns:220px 46px 1fr; }
+.bn-rail { display:none; flex:1; flex-direction:column; align-items:center; gap:.6rem; padding:.6rem 0; background:#F8FAFC; cursor:pointer; border:0; width:100%; color:#334155; }
+.bn-rail:hover { background:#EEF2F6; }
+.bn-rail .vertical { writing-mode:vertical-rl; transform:rotate(180deg); font-size:.8rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-height:60vh; }
+.bn-rail .n { font-size:.7rem; background:#E0E7FF; color:#3730A3; border-radius:999px; padding:.05rem .45rem; font-weight:700; }
+.bn.liste-pliee .bn-col-liste > :not(.bn-rail) { display:none; }
+.bn.liste-pliee .bn-rail { display:flex; }
+.bn-plier { padding:.15rem .45rem; }
+@media (prefers-reduced-motion: reduce) { .bn { transition:none; } }
 .bn-col + .bn-col { border-left:1px solid var(--trait); }
 
 /* Dossiers */
@@ -79,7 +90,10 @@
 
 /* Mobile : un volet à la fois */
 @media (max-width: 991.98px) {
-  .bn { grid-template-columns:1fr; height:calc(100vh - 130px); }
+  .bn, .bn.liste-pliee { grid-template-columns:1fr; height:calc(100vh - 130px); }
+  .bn-plier { display:none; }
+  .bn.liste-pliee .bn-col-liste > :not(.bn-rail) { display:revert; }
+  .bn.liste-pliee .bn-rail { display:none; }
   .bn-col + .bn-col { border-left:0; }
   .bn[data-vue="dossiers"] .bn-col:not(.bn-dossiers), .bn[data-vue="liste"] .bn-col:not(.bn-col-liste), .bn[data-vue="editeur"] .bn-col:not(.bn-editeur) { display:none; }
   .bn-retour { display:inline-flex; }
@@ -117,10 +131,17 @@
                 <button type="button" class="btn btn-sm btn-light bn-retour" data-vue-cible="dossiers" aria-label="Voir les dossiers"><i class="fas fa-folder"></i></button>
                 <h2 id="bnTitreListe" class="flex-grow-1 text-truncate">Toutes les notes</h2>
                 <span class="text-muted" style="font-size:.75rem;" id="bnCompte"></span>
+                <button type="button" class="btn btn-sm btn-light bn-plier" id="bnPlier" aria-expanded="true" aria-controls="bnListe" title="Replier la liste des notes" aria-label="Replier la liste des notes"><i class="fas fa-angles-left"></i></button>
             </div>
             <input type="search" class="form-control form-control-sm" id="bnRecherche" placeholder="Rechercher dans les notes…" aria-label="Rechercher dans les notes">
         </div>
         <div class="bn-liste" id="bnListe" role="list"></div>
+        <button type="button" class="bn-rail" id="bnDeplier" aria-expanded="false" aria-controls="bnListe" title="Déplier la liste des notes">
+            <i class="fas fa-angles-right"></i>
+            <span class="n" id="bnRailCompte"></span>
+            <span class="vertical" id="bnRailTitre">Toutes les notes</span>
+            <span class="visually-hidden">Déplier la liste des notes</span>
+        </button>
     </section>
 
     {{-- Éditeur --}}
@@ -206,7 +227,7 @@
         b.innerHTML = '<i class="fas ' + icone + ' fa-fw"></i>';
         const t = document.createElement('span'); t.className = 'text-truncate'; t.textContent = libelle; b.appendChild(t);
         const n = document.createElement('span'); n.className = 'n'; n.textContent = compte(f) || ''; b.appendChild(n);
-        b.addEventListener('click', () => { filtre = f; rendre(); vue('liste'); });
+        b.addEventListener('click', () => { filtre = f; plier(false); rendre(); vue('liste'); });
         li.appendChild(b);
         return li;
     }
@@ -264,6 +285,7 @@
         const l = visibles(), zone = $('bnListe'); zone.textContent = '';
         $('bnTitreListe').textContent = titreFiltre();
         $('bnCompte').textContent = l.length + ' note' + (l.length > 1 ? 's' : '');
+        $('bnRailTitre').textContent = titreFiltre(); $('bnRailCompte').textContent = l.length;
         if (filtre === 'corbeille' && corbeille.length) {
             const v = document.createElement('button'); v.type = 'button'; v.className = 'btn btn-sm btn-outline-danger w-100 mb-2'; v.innerHTML = '<i class="fas fa-broom me-1"></i>Vider la corbeille';
             v.addEventListener('click', () => { if (confirm('Supprimer définitivement les ' + corbeille.length + ' note(s) de la corbeille ?')) api('DELETE', '/corbeille').then(() => { corbeille = []; if (courante && courante.supprimee) fermer(); rendre(); }); });
@@ -388,6 +410,17 @@
     document.querySelectorAll('[data-vue-cible]').forEach(b => b.addEventListener('click', () => { flush(); vue(b.dataset.vueCible); }));
     // Enregistre avant de quitter la page
     window.addEventListener('beforeunload', function (e) { if (minuterie) { enregistrer(); e.preventDefault(); e.returnValue = ''; } });
+
+    // ── Plier / déplier la liste des notes (mémorisé dans le navigateur) ──
+    function plier(pliee) {
+        bn.classList.toggle('liste-pliee', pliee);
+        $('bnPlier').setAttribute('aria-expanded', pliee ? 'false' : 'true');
+        $('bnDeplier').setAttribute('aria-expanded', pliee ? 'false' : 'true');
+        try { localStorage.setItem('blocNotes.listePliee', pliee ? '1' : '0'); } catch (e) {}
+    }
+    $('bnPlier').addEventListener('click', () => { plier(true); $('bnDeplier').focus(); });
+    $('bnDeplier').addEventListener('click', () => { plier(false); $('bnPlier').focus(); });
+    try { if (localStorage.getItem('blocNotes.listePliee') === '1') plier(true); } catch (e) {}
 
     rendre();
     if (window.matchMedia('(min-width: 992px)').matches && notes.length) ouvrir(visibles()[0]);
