@@ -98,6 +98,24 @@ class BlocNotesController extends Controller
         return response()->json(['audio' => $this->audioVue($audio), 'note' => $this->serialiser($note->fresh())], 201);
     }
 
+    /**
+     * Ajoute une transcription à la fin d'une note (quand elle n'est plus ouverte dans l'éditeur :
+     * la transcription locale peut se terminer après que l'utilisateur a changé de note).
+     */
+    public function ajouterTranscription(Request $request, Note $note)
+    {
+        $this->proprietaire($request, $note);
+        $data = $request->validate([
+            'entete'   => 'nullable|string|max:200',
+            'lignes'   => 'required|array|min:1|max:5000',
+            'lignes.*' => 'string|max:2000',
+        ]);
+        $html = (!empty($data['entete']) ? '<p><strong>'.e($data['entete']).'</strong></p>' : '')
+            .implode('', array_map(fn($l) => '<p>'.e($l).'</p>', $data['lignes']));
+        $note->update(['contenu' => HtmlSur::nettoyer((string) $note->contenu.$html)]);
+        return response()->json(['note' => $this->serialiser($note->fresh())]);
+    }
+
     /** Lecture (avec reprise / avance rapide) — propriétaire uniquement. */
     public function audio(Request $request, NoteAudio $audio)
     {

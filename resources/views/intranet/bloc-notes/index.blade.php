@@ -88,6 +88,8 @@
 .bn-rec .chrono { font-variant-numeric:tabular-nums; font-weight:700; color:#991B1B; }
 .bn-rec .direct { flex:1 1 220px; min-width:0; color:#475569; font-style:italic; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .bn-rec .info { flex-basis:100%; font-size:.74rem; color:#7F1D1D; }
+.bn-trans { display:none; align-items:center; gap:.7rem; padding:.55rem .9rem; background:#EEF2FF; border-bottom:1px solid #C7D2FE; font-size:.82rem; color:#3730A3; }
+.bn-trans.visible { display:flex; }
 .bn-audios { margin-top:1.5rem; padding-top:.9rem; border-top:1px dashed rgba(15,23,42,.15); }
 .bn-audios h3 { font-size:.72rem; text-transform:uppercase; letter-spacing:.07em; color:var(--gris); font-weight:700; margin:0 0 .5rem; }
 .bn-audio { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; padding:.45rem .55rem; background:rgba(255,255,255,.75); border:1px solid var(--trait); border-radius:10px; margin-bottom:.4rem; }
@@ -173,7 +175,18 @@
                 <button type="button" class="btn btn-sm btn-light bn-retour" data-vue-cible="liste" aria-label="Retour à la liste"><i class="fas fa-arrow-left"></i></button>
                 <select class="form-select form-select-sm" id="bnDossier" aria-label="Dossier de la note"></select>
                 <div class="bn-pastilles" role="group" aria-label="Couleur de la note" id="bnCouleurs"></div>
-                <button type="button" class="btn btn-sm btn-light bn-micro" id="bnMicro" title="Enregistrer une discussion et la transcrire dans la note"><i class="fas fa-microphone me-1"></i><span>Enregistrer</span></button>
+                <div class="btn-group">
+                    <button type="button" class="btn btn-sm btn-light bn-micro" id="bnMicro" title="Enregistrer une discussion et la transcrire dans la note (Whisper, sur votre ordinateur)"><i class="fas fa-microphone me-1"></i><span>Enregistrer</span></button>
+                    <button type="button" class="btn btn-sm btn-light dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Qualité de la transcription"></button>
+                    <div class="dropdown-menu p-2" style="min-width:290px;font-size:.82rem;">
+                        <div class="fw-semibold mb-1">Qualité de la transcription (Whisper)</div>
+                        <div class="list-group">
+                            <button type="button" class="list-group-item list-group-item-action py-1" data-modele="standard"><strong>Standard</strong> — rapide, modèle d'environ 77 Mo</button>
+                            <button type="button" class="list-group-item list-group-item-action py-1" data-modele="precis"><strong>Précise</strong> — meilleure en français, environ 250 Mo, plus lente</button>
+                        </div>
+                        <div class="text-muted mt-2" style="font-size:.74rem;">Le modèle est téléchargé une fois puis gardé par le navigateur. La transcription se fait sur votre ordinateur : l'audio n'est envoyé à aucun service.</div>
+                    </div>
+                </div>
                 <button type="button" class="btn btn-sm btn-light" id="bnEpingler" aria-pressed="false" title="Épingler en haut de la liste"><i class="fas fa-thumbtack"></i></button>
                 <button type="button" class="btn btn-sm btn-light text-danger" id="bnSupprimer" title="Mettre à la corbeille" aria-label="Mettre la note à la corbeille"><i class="fas fa-trash"></i></button>
                 <span class="bn-etat" id="bnEtat" aria-live="polite"></span>
@@ -191,6 +204,13 @@
                 <button type="button" class="btn btn-sm btn-outline-secondary" id="bnPause"><i class="fas fa-pause me-1"></i>Pause</button>
                 <button type="button" class="btn btn-sm btn-danger" id="bnTerminer"><i class="fas fa-stop me-1"></i>Terminer</button>
                 <span class="info d-none" id="bnRecInfo"></span>
+            </div>
+            <div class="bn-trans" id="bnTrans" role="status" aria-live="polite">
+                <i class="fas fa-closed-captioning"></i>
+                <div class="flex-grow-1" style="min-width:0;">
+                    <div id="bnTransTexte">Transcription…</div>
+                    <div class="progress mt-1" style="height:5px;"><div class="progress-bar" id="bnTransBarre" style="width:0%"></div></div>
+                </div>
             </div>
             <div class="bn-page">
                 <input type="text" class="bn-titre" id="bnTitre" maxlength="200" placeholder="Titre" aria-label="Titre de la note">
@@ -442,11 +462,15 @@
     // Enregistre avant de quitter la page
     window.addEventListener('beforeunload', function (e) { if (minuterie || rec.actif) { if (minuterie) enregistrer(); e.preventDefault(); e.returnValue = ''; } });
 
-    // ══ Enregistrement d'une discussion + transcription par le navigateur ══
+    // ══ Enregistrement d'une discussion + transcription locale par Whisper (open source) ══
     const URL_AUDIO = id => BASE + '/notes/' + id + '/audios';
+    const URL_WORKER = @json(asset('js/transcription-worker.js')) + '?v=' + @json(@filemtime(public_path('js/transcription-worker.js')));
     const DUREE_MAX = 80 * 60;                       // 80 min ≈ 20 Mo en Opus 32 kb/s
-    const Reconnaissance = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const rec = { actif: false, pause: false, flux: null, enreg: null, morceaux: [], reco: null, debut: 0, cumul: 0, tic: null, note: null, mime: '' };
+    const MODELES = {
+        standard: { id: 'onnx-community/whisper-base',  libelle: 'Standard', taille: 'environ 77 Mo' },
+        precis:   { id: 'onnx-community/whisper-small', libelle: 'Précise',  taille: 'environ 250 Mo' },
+    };
+    const rec = { actif: false, pause: false, flux: null, enreg: null, morceaux: [], debut: 0, cumul: 0, tic: null, note: null, mime: '' };
     const deuxChiffres = n => String(n).padStart(2, '0');
     const chrono = s => (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + deuxChiffres(Math.floor(s / 60) % 60) + ':' + deuxChiffres(Math.floor(s % 60));
     const ecoule = () => Math.floor((rec.cumul + (rec.pause ? 0 : Date.now() - rec.debut)) / 1000);
@@ -460,6 +484,17 @@
             const lecteur = document.createElement('audio'); lecteur.controls = true; lecteur.preload = 'none'; lecteur.src = a.url;
             const m = document.createElement('span'); m.className = 'm';
             m.textContent = new Date(a.cree).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (a.duree ? ' · ' + chrono(a.duree) : '') + ' · ' + (a.taille / 1048576).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' Mo';
+            const tr = document.createElement('button'); tr.type = 'button'; tr.className = 'btn btn-sm btn-outline-primary py-0'; tr.innerHTML = '<i class="fas fa-closed-captioning me-1"></i>Transcrire';
+            tr.title = 'Transcrire cet enregistrement dans la note (Whisper, sur votre ordinateur)';
+            tr.disabled = !!(courante && courante.supprimee);
+            tr.addEventListener('click', function () {
+                const noteId = courante.id, quandA = new Date(a.cree);
+                tr.disabled = true;
+                fetch(a.url, { credentials: 'same-origin' }).then(r => r.ok ? r.blob() : Promise.reject())
+                    .then(blob => transcrire(blob, noteId, '🎙 Transcription de l\'enregistrement du ' + quandA.toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })))
+                    .catch(() => alert('Enregistrement introuvable.'))
+                    .finally(() => { tr.disabled = false; });
+            });
             const sup = document.createElement('button'); sup.type = 'button'; sup.className = 'btn btn-sm btn-link text-danger p-0'; sup.innerHTML = '<i class="fas fa-trash"></i>';
             sup.setAttribute('aria-label', 'Supprimer cet enregistrement');
             sup.disabled = !!(courante && courante.supprimee);
@@ -467,22 +502,105 @@
                 if (!confirm('Supprimer cet enregistrement audio ? La transcription reste dans la note.')) return;
                 api('DELETE', '/audios/' + a.id).then(r => { majNote(r.note); rendreAudios(); });
             });
-            l.append(lecteur, m, sup); zone.appendChild(l);
+            l.append(lecteur, m, tr, sup); zone.appendChild(l);
         });
     }
     function majNote(n) {
         const i = notes.findIndex(x => x.id === n.id); if (i >= 0) notes[i] = n;
-        if (courante && courante.id === n.id) courante.audios = n.audios;
+        if (courante && courante.id === n.id) { courante.audios = n.audios; }
     }
 
-    // Texte transcrit ajouté à la fin de la note, horodaté
-    function ajouterTexte(texte, options) {
+    // Texte ajouté à la fin de la note ouverte (enregistré automatiquement)
+    function ajouterTexte(texte, gras) {
         const fin = quill.getLength() - 1;
-        quill.insertText(fin, (fin > 0 ? '\n' : '') + texte, options || {}, 'api');
-        quill.formatText(quill.getLength() - 1 - texte.length, texte.length, options && options.bold ? { bold: true } : { bold: false }, 'api');
+        quill.insertText(fin, (fin > 0 ? '\n' : '') + texte, 'api');
+        quill.formatText(quill.getLength() - 1 - texte.length, texte.length, { bold: !!gras }, 'api');
         planifier();
     }
     function info(t) { $('bnRecInfo').textContent = t; $('bnRecInfo').classList.toggle('d-none', !t); }
+
+    // ── Choix du modèle (mémorisé) ──
+    function modeleChoisi() { try { return MODELES[localStorage.getItem('blocNotes.modele')] ? localStorage.getItem('blocNotes.modele') : 'standard'; } catch (e) { return 'standard'; } }
+    document.querySelectorAll('[data-modele]').forEach(function (b) {
+        b.addEventListener('click', function () { try { localStorage.setItem('blocNotes.modele', b.dataset.modele); } catch (e) {} majModele(); });
+    });
+    function majModele() {
+        const m = modeleChoisi();
+        document.querySelectorAll('[data-modele]').forEach(b => b.classList.toggle('active', b.dataset.modele === m));
+    }
+    majModele();
+
+    // ── Transcription : file d'attente, une à la fois, dans un Worker ──
+    let travailleur = null, fileTranscription = Promise.resolve(), numero = 0;
+    function lePanneau(visible) { $('bnTrans').classList.toggle('visible', visible); }
+    function etatTrans(texte, pourcent) {
+        $('bnTransTexte').textContent = texte;
+        $('bnTransBarre').style.width = (pourcent == null ? 100 : pourcent) + '%';
+        $('bnTransBarre').classList.toggle('progress-bar-animated', pourcent == null);
+        $('bnTransBarre').classList.toggle('progress-bar-striped', pourcent == null);
+    }
+    async function audioEnPcm(blob) {
+        // Décodage + rééchantillonnage en 16 kHz mono (format attendu par Whisper)
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new Ctx({ sampleRate: 16000 });
+        try {
+            const tampon = await ctx.decodeAudioData(await blob.arrayBuffer());
+            if (tampon.numberOfChannels === 1) return tampon.getChannelData(0).slice();
+            const a = tampon.getChannelData(0), b = tampon.getChannelData(1), m = new Float32Array(a.length);
+            for (let i = 0; i < a.length; i++) m[i] = (a[i] + b[i]) / 2;
+            return m;
+        } finally { ctx.close(); }
+    }
+    function transcrire(blob, noteId, entete) {
+        fileTranscription = fileTranscription.then(() => executer(blob, noteId, entete)).catch(() => {});
+        return fileTranscription;
+    }
+    function executer(blob, noteId, entete) {
+        return new Promise(async function (fini) {
+            const id = ++numero, modele = MODELES[modeleChoisi()];
+            const enAttente = [];          // phrases à ajouter côté serveur si la note n'est plus ouverte
+            let nb = 0, enteteFait = false;
+            lePanneau(true); etatTrans('Préparation de l\'audio…', null);
+            let audio;
+            try { audio = await audioEnPcm(blob); }
+            catch (e) { etatTrans('Format audio non lisible par ce navigateur : transcription impossible.', 0); setTimeout(() => lePanneau(false), 6000); fini(); return; }
+            if (!travailleur) travailleur = new Worker(URL_WORKER, { type: 'module' });
+            const ouverte = () => courante && courante.id === noteId && !courante.supprimee;
+            const ajouter = function (ligne, gras) {
+                if (ouverte()) ajouterTexte(ligne, gras); else enAttente.push({ ligne, gras });
+            };
+            const ecoute = function (ev) {
+                const d = ev.data; if (d.id !== id) return;
+                if (d.type === 'modele') d.progression >= 100
+                    ? etatTrans('Préparation du modèle sur votre ordinateur (première utilisation : jusqu\'à une minute)…', null)
+                    : etatTrans('Téléchargement du modèle Whisper « ' + modele.libelle + ' » (' + modele.taille + ', une seule fois)… ' + d.progression + ' %', d.progression);
+                else if (d.type === 'avancement') etatTrans('Transcription en cours sur votre ordinateur… ' + (d.total > 1 ? d.fait + ' / ' + d.total + ' min' : ''), d.total ? Math.round(d.fait / d.total * 100) : null);
+                else if (d.type === 'segment') {
+                    if (!enteteFait && entete) { ajouter(entete, true); enteteFait = true; }
+                    ajouter('[' + chrono(Math.floor(d.debut)) + '] ' + d.texte.charAt(0).toUpperCase() + d.texte.slice(1), false);
+                    nb++;
+                }
+                else if (d.type === 'fini' || d.type === 'erreur') {
+                    travailleur.removeEventListener('message', ecoute);
+                    const conclure = function () {
+                        etatTrans(d.type === 'erreur' ? 'Échec de la transcription : ' + d.message : (nb ? 'Transcription terminée : ' + nb + ' passage(s) ajouté(s) à la note.' : 'Aucune parole détectée dans l\'enregistrement.'), d.type === 'erreur' ? 0 : 100);
+                        setTimeout(() => lePanneau(false), d.type === 'erreur' ? 10000 : 5000);
+                        fini();
+                    };
+                    // Phrases restées en attente : dans l'éditeur si la note est rouverte, sinon ajoutées par le serveur
+                    if (enAttente.length && ouverte()) { enAttente.forEach(p => ajouterTexte(p.ligne, p.gras)); conclure(); }
+                    else if (enAttente.length) {
+                        const titre = enAttente[0].gras ? enAttente.shift().ligne : null;
+                        api('POST', '/notes/' + noteId + '/transcription', { entete: titre, lignes: enAttente.map(p => p.ligne) })
+                            .then(r => { const i = notes.findIndex(x => x.id === r.note.id); if (i >= 0) notes[i] = r.note; rendreListe(); })
+                            .finally(conclure);
+                    } else conclure();
+                }
+            };
+            travailleur.addEventListener('message', ecoute);
+            travailleur.postMessage({ id, audio, modele: modele.id, langue: 'french' }, [audio.buffer]);
+        });
+    }
 
     async function demarrer() {
         if (!courante || courante.supprimee || rec.actif) return;
@@ -499,7 +617,7 @@
         const quandDebut = new Date();
         const entete = 'Discussion du ' + quandDebut.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + ' à ' + quandDebut.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
         if (!$('bnTitre').value.trim()) $('bnTitre').value = entete;
-        ajouterTexte('🎙 ' + entete, { bold: true });
+        ajouterTexte('🎙 ' + entete, true);
         await enregistrer();
         if (!courante.id) { rec.flux.getTracks().forEach(t => t.stop()); alert('La note n\'a pas pu être enregistrée.'); return; }
         rec.note = courante;
@@ -511,31 +629,8 @@
         rec.enreg.start(1000);
         Object.assign(rec, { actif: true, pause: false, debut: Date.now(), cumul: 0 });
 
-        // Transcription en direct (Chrome, Edge, Safari) ; Firefox : audio seul
-        if (Reconnaissance) {
-            rec.reco = new Reconnaissance();
-            rec.reco.lang = 'fr-FR'; rec.reco.continuous = true; rec.reco.interimResults = true;
-            rec.reco.onresult = function (ev) {
-                let provisoire = '';
-                for (let i = ev.resultIndex; i < ev.results.length; i++) {
-                    const t = ev.results[i][0].transcript.trim();
-                    if (!t) continue;
-                    if (ev.results[i].isFinal) ajouterTexte('[' + chrono(ecoule()) + '] ' + t.charAt(0).toUpperCase() + t.slice(1));
-                    else provisoire += t + ' ';
-                }
-                $('bnDirect').textContent = provisoire || 'À l\'écoute…';
-            };
-            rec.reco.onerror = function (ev) {
-                if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { rec.reco = null; info('Transcription refusée par le navigateur : seul l\'audio est enregistré.'); }
-            };
-            // Le navigateur coupe l'écoute après un silence : on la relance tant que l'enregistrement continue
-            rec.reco.onend = function () { if (rec.actif && !rec.pause && rec.reco) { try { rec.reco.start(); } catch (e) {} } };
-            try { rec.reco.start(); info(''); } catch (e) { rec.reco = null; }
-        } else {
-            info('Ce navigateur ne propose pas la transcription automatique (Firefox) : l\'audio est enregistré et joint à la note. Pour la transcription en direct, utilisez Chrome, Edge ou Safari.');
-            $('bnDirect').textContent = 'Enregistrement audio en cours…';
-        }
-
+        $('bnDirect').textContent = 'Enregistrement en cours — la transcription sera faite à la fin, sur votre ordinateur.';
+        info('');
         $('bnRec').classList.add('visible'); $('bnRec').classList.remove('en-pause');
         $('bnMicro').classList.add('actif'); $('bnMicro').querySelector('span').textContent = 'En cours';
         $('bnPause').innerHTML = '<i class="fas fa-pause me-1"></i>Pause';
@@ -548,13 +643,11 @@
     function basculerPause() {
         if (!rec.actif) return;
         if (!rec.pause) {
-            rec.pause = true; rec.cumul += Date.now() - rec.debut;
-            rec.enreg.pause(); if (rec.reco) try { rec.reco.stop(); } catch (e) {}
+            rec.pause = true; rec.cumul += Date.now() - rec.debut; rec.enreg.pause();
             $('bnRec').classList.add('en-pause'); $('bnPause').innerHTML = '<i class="fas fa-play me-1"></i>Reprendre'; $('bnDirect').textContent = 'En pause';
         } else {
-            rec.pause = false; rec.debut = Date.now();
-            rec.enreg.resume(); if (rec.reco) try { rec.reco.start(); } catch (e) {}
-            $('bnRec').classList.remove('en-pause'); $('bnPause').innerHTML = '<i class="fas fa-pause me-1"></i>Pause'; $('bnDirect').textContent = 'À l\'écoute…';
+            rec.pause = false; rec.debut = Date.now(); rec.enreg.resume();
+            $('bnRec').classList.remove('en-pause'); $('bnPause').innerHTML = '<i class="fas fa-pause me-1"></i>Pause'; $('bnDirect').textContent = 'Enregistrement en cours…';
         }
     }
 
@@ -562,7 +655,6 @@
         if (!rec.actif) return Promise.resolve();
         const duree = ecoule(), note = rec.note;
         rec.actif = false; clearInterval(rec.tic);
-        if (rec.reco) { const r = rec.reco; rec.reco = null; try { r.stop(); } catch (e) {} }
         $('bnMicro').classList.remove('actif'); $('bnMicro').querySelector('span').textContent = 'Enregistrer';
         $('bnDirect').textContent = 'Envoi de l\'enregistrement…';
         return new Promise(function (fini) {
@@ -575,8 +667,8 @@
                 fetch(URL_AUDIO(note.id), { method: 'POST', headers: { 'X-CSRF-TOKEN': CSRF, Accept: 'application/json' }, body: fd })
                     .then(r => r.ok ? r.json() : r.json().catch(() => ({})).then(e => Promise.reject(e)))
                     .then(function (r) { majNote(r.note); if (courante && courante.id === note.id) rendreAudios(); $('bnRec').classList.remove('visible'); info(''); })
-                    .catch(function (e) { info('L\'enregistrement audio n\'a pas pu être envoyé' + (e && e.message ? ' : ' + e.message : '') + '. La transcription est conservée dans la note.'); $('bnDirect').textContent = 'Échec de l\'envoi'; })
-                    .finally(() => { flush(); fini(); });
+                    .catch(function (e) { info('L\'enregistrement audio n\'a pas pu être envoyé' + (e && e.message ? ' : ' + e.message : '') + '. La transcription sera quand même ajoutée à la note.'); $('bnDirect').textContent = 'Échec de l\'envoi'; })
+                    .finally(() => { flush(); fini(); transcrire(blob, note.id, null); });
             };
             try { rec.enreg.state !== 'inactive' ? rec.enreg.stop() : rec.enreg.onstop(); } catch (e) { rec.enreg.onstop(); }
         });
