@@ -1615,7 +1615,7 @@
     @endphp
 
     <div class="sb-module-brand" style="--mod-grd: conic-gradient(from 200deg, #FF2D95, #7C3AED, #2563EB, #06B6D4, #F97316, #FF2D95); --mod-color: #C4B5FD;">
-        <div class="sb-mod-icon" style="border-radius:50%; background:#1a1206 url('{{ asset('images/okula/okula-visage-96.jpg') }}') center/cover; box-shadow:0 0 0 2px #D4A24C;" role="img" aria-label="OKULA"></div>
+        <div class="sb-mod-icon okula-pastille" data-okula="visage" style="border-radius:50%;" role="img" aria-label="OKULA"></div>
         <div class="sb-mod-brand-text">
             <span class="sb-mod-name">OKULA · Mode IA</span>
             <a href="{{ route('dashboard') }}" class="sb-back-portal">

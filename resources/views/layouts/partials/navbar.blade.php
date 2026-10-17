@@ -158,7 +158,7 @@
 
         {{-- Assistant IA --}}
         <a href="{{ route('intranet.assistant.index') }}" class="navbar-icon-btn" title="OKULA — assistant IA" aria-label="OKULA, assistant IA">
-            <span style="width:26px;height:26px;border-radius:50%;display:block;background:#1a1206 url('{{ asset('images/okula/okula-visage-96.jpg') }}') center/cover;box-shadow:0 0 0 2px #D4A24C;"></span>
+            <span class="okula-pastille" data-okula="visage" style="width:28px;height:28px;" aria-hidden="true"></span>
         </a>
 
         {{-- Outils ERP — ouvre le workspace picker global --}}

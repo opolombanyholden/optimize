@@ -11,25 +11,24 @@
 
 @push('styles')
 <style>
-.ia { --fond:#0C0A07; --surface:rgba(255,255,255,.05); --surface-2:rgba(255,255,255,.08); --trait:rgba(255,255,255,.1);
-      --texte:#EFE9DF; --doux:#ADA28F; --accent:#E9B95B; --rose:#F5C76B;
+.ia { --fond:#0A0E1F; --surface:rgba(255,255,255,.05); --surface-2:rgba(255,255,255,.08); --trait:rgba(255,255,255,.1);
+      --texte:#E6E8F2; --doux:#9AA3BD; --accent:#B79CFF; --rose:#FF5DAE;
       position:relative; display:flex; flex-direction:column; height:calc(100vh - 110px); min-height:540px; overflow:hidden;
       border-radius:20px; color:var(--texte);
-      background:radial-gradient(1100px 520px at 50% -8%, #3A2608 0%, rgba(58,38,8,0) 62%), radial-gradient(700px 400px at 90% 110%, rgba(13,148,136,.14), transparent 70%), var(--fond); }
+      background:radial-gradient(1100px 520px at 50% -8%, #221A4E 0%, rgba(34,26,78,0) 62%), radial-gradient(700px 400px at 90% 110%, rgba(34,211,238,.10), transparent 70%), var(--fond); }
 .ia a { color:var(--accent); }
 
 /* En-tête */
 .ia-tete { display:flex; align-items:center; gap:.75rem; padding:.75rem 1.1rem; border-bottom:1px solid var(--trait); }
 .ia-tete .nom { font-weight:700; letter-spacing:.01em; }
 .ia-tete .nom small { display:block; font-weight:500; font-size:.72rem; color:var(--doux); letter-spacing:.02em; }
-.ia-mini { width:32px; height:32px; border-radius:50%; flex-shrink:0; background:#1a1206 url('{{ asset('images/okula/okula-visage-256.jpg') }}') center/cover no-repeat;
-           box-shadow:0 0 0 2px #D4A24C, 0 0 14px rgba(245,176,65,.45); }
+.ia-mini { width:32px; height:32px; }
 .ia-mini.tourne { animation:ia-lueur 1.2s ease-in-out infinite; }
-@keyframes ia-lueur { 50% { box-shadow:0 0 0 2px #F5C76B, 0 0 22px rgba(245,176,65,.9); } }
+@keyframes ia-lueur { 50% { box-shadow:0 0 0 2px #C4B5FD, 0 0 20px rgba(167,139,250,.9); } }
 .ia-outil { background:var(--surface); border:1px solid var(--trait); color:var(--texte) !important; border-radius:10px; font-size:.8rem; padding:.35rem .7rem; }
 .ia-outil:hover { background:var(--surface-2); color:#fff !important; }
 .ia .form-check-input { background-color:rgba(255,255,255,.15); border-color:var(--trait); }
-.ia .form-check-input:checked { background-color:#B7791F; border-color:#B7791F; }
+.ia .form-check-input:checked { background-color:#7C3AED; border-color:#7C3AED; }
 
 /* Fil + scène de l'orbe */
 .ia-fil { flex:1; overflow:auto; }
@@ -38,25 +37,18 @@
 .ia-orbe { width:min(260px, 56vw, 34vh); aspect-ratio:1; display:block; cursor:pointer; border:0; padding:0; background:none; border-radius:50%; flex-shrink:0; transition:width .45s cubic-bezier(.2,.8,.2,1); }
 .ia-orbe { position:relative; }
 .ia-orbe canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
-.ia-okula { position:absolute; left:50%; top:50%; width:68%; aspect-ratio:1; transform:translate(-50%, -50%); border-radius:50%; object-fit:cover;
-            box-shadow:0 0 0 3px rgba(212,162,76,.85), 0 12px 40px -10px rgba(0,0,0,.8); transition:filter .4s, box-shadow .4s; animation:okula-souffle 5s ease-in-out infinite; }
-@keyframes okula-souffle { 50% { transform:translate(-50%, -50%) scale(1.018); } }
-.ia-orbe[data-etat="ecoute"] .ia-okula { filter:brightness(1.12) saturate(1.1); box-shadow:0 0 0 3px #F5C76B, 0 0 34px rgba(245,199,107,.7); }
-.ia-orbe[data-etat="reflexion"] .ia-okula { animation:okula-souffle 5s ease-in-out infinite, okula-pense 1.3s ease-in-out infinite; }
-@keyframes okula-pense { 50% { box-shadow:0 0 0 3px #F5C76B, 0 0 46px rgba(245,176,65,.95); filter:brightness(1.15); } }
-.ia-orbe[data-etat="parole"] .ia-okula { filter:brightness(1.1); }
-.ia.en-conversation .ia-okula { width:74%; box-shadow:0 0 0 2px rgba(212,162,76,.9); }
+.ia-okula { position:absolute; inset:2%; display:block; }
 .ia-salut { font-size:clamp(1.4rem, 2.6vw, 2rem); font-weight:700; letter-spacing:-.01em; margin:.2rem 0 .25rem;
-            background:linear-gradient(90deg, #fff 0%, #FBE7B5 45%, #E9B95B 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+            background:linear-gradient(90deg, #fff 0%, #E9DDFF 45%, #C4B5FD 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
 .ia-etat { min-height:1.4em; color:var(--doux); font-size:.95rem; margin:0 0 1.6rem; }
-.ia-etat.vivant { color:#F5D48A; }
+.ia-etat.vivant { color:#D8C8FF; }
 .ia-suggestions { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:.55rem; width:100%; text-align:left; }
 .ia-sugg { border:1px solid var(--trait); background:var(--surface); color:var(--texte); border-radius:14px; padding:.7rem .85rem; font-size:.86rem; transition:background .15s, border-color .15s, transform .15s; }
-.ia-sugg:hover { background:var(--surface-2); border-color:rgba(233,185,91,.45); transform:translateY(-1px); }
+.ia-sugg:hover { background:var(--surface-2); border-color:rgba(183,156,255,.45); transform:translateY(-1px); }
 .ia-sugg i { color:var(--accent); margin-right:.45rem; }
 /* Une fois la conversation lancée, l'orbe se range en haut et reste visible */
 .ia.en-conversation .ia-scene { position:sticky; top:0; z-index:5; flex-direction:row; justify-content:center; gap:.7rem; padding:.6rem 0 1rem;
-     background:radial-gradient(ellipse 60% 100% at 50% 30%, rgba(12,10,7,.97) 45%, rgba(12,10,7,0) 100%); }
+     background:radial-gradient(ellipse 60% 100% at 50% 30%, rgba(10,14,31,.97) 45%, rgba(10,14,31,0) 100%); }
 .ia.en-conversation .ia-orbe { width:58px; }
 .ia.en-conversation .ia-salut, .ia.en-conversation .ia-suggestions { display:none; }
 .ia.en-conversation .ia-etat { margin:0; font-size:.85rem; text-align:left; }
@@ -65,7 +57,7 @@
 .ia-msg { display:flex; gap:.7rem; margin-bottom:1.35rem; animation:ia-entree .3s ease both; }
 @keyframes ia-entree { from { opacity:0; transform:translateY(6px); } }
 .ia-msg.u { justify-content:flex-end; }
-.ia-msg.u .bulle { background:linear-gradient(135deg, #0F766E, #0D9488); color:#fff; border-radius:18px 18px 5px 18px; padding:.6rem .95rem; max-width:80%; white-space:pre-wrap; box-shadow:0 10px 24px -14px rgba(13,148,136,.9); }
+.ia-msg.u .bulle { background:linear-gradient(135deg, #4F46E5, #7C3AED); color:#fff; border-radius:18px 18px 5px 18px; padding:.6rem .95rem; max-width:80%; white-space:pre-wrap; box-shadow:0 10px 24px -14px rgba(124,58,237,.9); }
 .ia-msg.a .corps { flex:1; min-width:0; }
 .ia-msg.a .qui { font-size:.72rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); margin:.35rem 0 .2rem; }
 .ia-msg.a .texte { line-height:1.6; }
@@ -77,7 +69,7 @@
 .ia-el { display:flex; gap:.7rem; align-items:flex-start; padding:.55rem .85rem; border-bottom:1px solid rgba(255,255,255,.05); text-decoration:none; color:inherit !important; }
 .ia-el:last-child { border-bottom:0; }
 a.ia-el:hover { background:rgba(255,255,255,.05); }
-.ia-el .ic { width:30px; height:30px; border-radius:9px; background:rgba(233,185,91,.14); color:var(--accent); display:grid; place-items:center; flex-shrink:0; font-size:.8rem; }
+.ia-el .ic { width:30px; height:30px; border-radius:9px; background:rgba(183,156,255,.14); color:var(--accent); display:grid; place-items:center; flex-shrink:0; font-size:.8rem; }
 .ia-el .t { font-weight:600; font-size:.88rem; color:#fff; }
 .ia-el .s, .ia-el .m { font-size:.77rem; color:var(--doux); }
 .ia-el .badge { margin-left:auto; flex-shrink:0; }
@@ -94,7 +86,7 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
 .ia-saisie { padding:.5rem 1.1rem 1rem; }
 .ia-zone { max-width:800px; margin:0 auto; border:1px solid rgba(255,255,255,.14); border-radius:24px; padding:.45rem .5rem .45rem 1rem; display:flex; align-items:flex-end; gap:.4rem;
            background:rgba(255,255,255,.06); box-shadow:0 18px 40px -24px rgba(0,0,0,.8); }
-.ia-zone:focus-within { border-color:rgba(233,185,91,.6); box-shadow:0 0 0 4px rgba(212,162,76,.18); }
+.ia-zone:focus-within { border-color:rgba(183,156,255,.6); box-shadow:0 0 0 4px rgba(124,58,237,.18); }
 .ia-zone textarea { flex:1; border:0; resize:none; outline:none; max-height:180px; padding:.42rem 0; font-size:.95rem; line-height:1.45; background:transparent; color:#fff; }
 .ia-zone textarea::placeholder { color:#7D86A3; }
 .ia-rond { width:40px; height:40px; border-radius:50%; border:0; display:grid; place-items:center; flex-shrink:0; }
@@ -102,12 +94,12 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
 .ia-micro:hover { background:rgba(255,255,255,.16); }
 .ia-micro.actif { background:#E11D48; animation:ia-pouls 1.4s infinite; }
 @keyframes ia-pouls { 0%,100% { box-shadow:0 0 0 0 rgba(225,29,72,.5); } 50% { box-shadow:0 0 0 9px rgba(225,29,72,0); } }
-.ia-envoi { background:linear-gradient(135deg, #D4A24C, #B7791F); color:#1a1206; }
+.ia-envoi { background:linear-gradient(135deg, #4F46E5, #7C3AED); color:#fff; }
 .ia-envoi:disabled { background:rgba(255,255,255,.12); color:#7D86A3; }
 .ia-note { max-width:800px; margin:.45rem auto 0; text-align:center; font-size:.72rem; color:#6E7794; }
-.ia :focus-visible { outline:3px solid rgba(233,185,91,.6); outline-offset:2px; }
+.ia :focus-visible { outline:3px solid rgba(183,156,255,.55); outline-offset:2px; }
 .ia-zone textarea:focus-visible { outline:0; }
-@media (prefers-reduced-motion: reduce) { .ia-msg, .ia-mini.tourne, .ia-micro.actif, .ia-okula { animation:none !important; } .ia-orbe { transition:none; } }
+@media (prefers-reduced-motion: reduce) { .ia-msg, .ia-mini.tourne, .ia-micro.actif { animation:none !important; } .ia-orbe { transition:none; } }
 @media (max-width: 575.98px) {
   .ia { height:calc(100vh - 96px); border-radius:14px; }
   .ia-saisie { padding-right:72px; }   /* place des boutons flottants globaux */
@@ -120,7 +112,7 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
 @section('content')
 <div class="ia {{ $messages->isNotEmpty() ? 'en-conversation' : '' }}" id="ia">
     <div class="ia-tete">
-        <span class="ia-mini" aria-hidden="true"></span>
+        <span class="ia-mini okula-pastille" data-okula="visage" aria-hidden="true"></span>
         <div class="nom">OKULA<small>Assistant IA d'OptimiZe</small></div>
         <div class="ms-auto d-flex align-items-center gap-2">
             <div class="form-check form-switch mb-0" style="font-size:.8rem;" title="OKULA lit ses réponses à voix haute">
@@ -137,7 +129,7 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
     <div class="ia-fil" id="iaFil">
         <div class="ia-colonne" id="iaColonne">
             <div class="ia-scene" id="iaScene">
-                <button type="button" class="ia-orbe" id="iaOrbe" title="Parler à OKULA" aria-label="Parler à OKULA (dicter une question)"><canvas id="iaCanvas"></canvas><img class="ia-okula" id="iaOkula" src="{{ asset('images/okula/okula-768.jpg') }}" srcset="{{ asset('images/okula/okula-visage-96.jpg') }} 96w, {{ asset('images/okula/okula-visage-256.jpg') }} 256w, {{ asset('images/okula/okula-768.jpg') }} 768w" sizes="(max-width: 600px) 40vw, 190px" alt="OKULA, l'assistant IA d'OptimiZe"></button>
+                <button type="button" class="ia-orbe" id="iaOrbe" title="Parler à OKULA" aria-label="Parler à OKULA (dicter une question)"><canvas id="iaCanvas"></canvas><span class="ia-okula" id="iaOkula"></span></button>
                 <div>
                     <h2 class="ia-salut">Bonjour {{ auth()->user()->prenoms ?: auth()->user()->name }}, je suis OKULA.</h2>
                     <p class="ia-etat" id="iaEtat" role="status" aria-live="polite">Votre assistant IA d'OptimiZe. Posez-moi une question, ou touchez mon visage pour me parler.</p>
@@ -179,10 +171,11 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
     const $ = id => document.getElementById(id);
     const ia = $('ia'), fil = $('iaFil'), colonne = $('iaColonne'), champ = $('iaQuestion'), envoi = $('iaEnvoi');
     const orbe = OptimizeOrbe($('iaCanvas'));
+    const okula = Okula.creer($('iaOkula'));
     let parVoix = false;
 
     function etat(e, texte) {
-        orbe.etat(e); $('iaOrbe').dataset.etat = e;
+        orbe.etat(e); okula.etat(e);
         $('iaEtat').textContent = texte || ETAT_REPOS;
         $('iaEtat').classList.toggle('vivant', e !== 'repos');
     }
@@ -228,7 +221,7 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
         const b = document.createElement('div'); b.className = 'bulle'; b.textContent = texte; m.appendChild(b);
         colonne.appendChild(m); defiler();
     }
-    function avatar() { const a = document.createElement('span'); a.className = 'ia-mini'; a.setAttribute('aria-hidden', 'true'); return a; }
+    function avatar() { const a = document.createElement('span'); a.className = 'ia-mini okula-pastille'; a.setAttribute('aria-hidden', 'true'); Okula.creer(a, { cadrage: 'visage' }); return a; }
     function msgAssistant(d) {
         enConversation();
         const m = document.createElement('div'); m.className = 'ia-msg a'; m.dataset.id = d.id;
@@ -291,7 +284,7 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
             .then(function (d) {
                 finAttente();
                 if (!conversationId) { conversationId = d.conversation.id; history.replaceState(null, '', '?c=' + conversationId); ajouterHistorique(d.conversation); }
-                msgAssistant(d.message);
+                msgAssistant(d.message); if (d.message.moteur !== 'aucun') okula.joie();
                 if (parVoix || $('iaVoix').checked) parler(d.message.contenu);
                 parVoix = false;
             })
@@ -301,7 +294,7 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
         attente();
         fetch(URLS.base + '/messages/' + id + '/claude', { method: 'POST', headers: { 'X-CSRF-TOKEN': CSRF, Accept: 'application/json' } })
             .then(r => r.json().then(j => r.ok ? j : Promise.reject(j)))
-            .then(d => { finAttente(); msgAssistant(d.message); if ($('iaVoix').checked) parler(d.message.contenu); })
+            .then(d => { finAttente(); msgAssistant(d.message); okula.joie(); if ($('iaVoix').checked) parler(d.message.contenu); })
             .catch(e => { finAttente(); erreur((e && e.message) || 'Claude est indisponible pour le moment.'); });
     }
     // La nouvelle conversation apparaît dans la barre latérale du mode IA
@@ -338,7 +331,7 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
         const u = new SpeechSynthesisUtterance(String(t).replace(/\*\*/g, '').replace(/[—•]/g, ',').slice(0, 600));
         u.lang = 'fr-FR'; const v = speechSynthesis.getVoices().find(x => x.lang && x.lang.startsWith('fr')); if (v) u.voice = v;
         u.onstart = () => etat('parole', 'OKULA vous répond…');
-        u.onboundary = () => { orbe.impulsion(); const v = $('iaOkula'); v.animate([{ transform: 'translate(-50%, -50%) scale(1)' }, { transform: 'translate(-50%, -50%) scale(1.035)' }, { transform: 'translate(-50%, -50%) scale(1)' }], { duration: 260, easing: 'ease-out' }); };
+        u.onboundary = () => { orbe.impulsion(); okula.impulsion(); };
         u.onend = u.onerror = () => etat('repos');
         speechSynthesis.speak(u);
     }
@@ -371,7 +364,7 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
             (function boucle() {
                 if (!enreg || enreg.state !== 'recording') { ac.close(); return; }
                 an.getByteTimeDomainData(d); let s = 0; for (const v of d) s += (v - 128) * (v - 128);
-                orbe.niveau(Math.min(1, Math.sqrt(s / d.length) / 40)); requestAnimationFrame(boucle);
+                const v = Math.min(1, Math.sqrt(s / d.length) / 40); orbe.niveau(v); okula.niveau(v); requestAnimationFrame(boucle);
             })();
         } catch (e) {}
     }
