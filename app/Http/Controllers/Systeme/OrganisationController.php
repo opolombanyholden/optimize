@@ -14,9 +14,9 @@ class OrganisationController extends Controller
     {
         $organisations = Organisation::query()
             ->with(['type', 'chef', 'parent'])
-            ->when($request->search, fn($q, $s) => $q->where('label', 'like', "%{$s}%"))
-            ->when($request->type, fn($q, $t) => $q->where('typesorganisation_id', $t))
-            ->when($request->statut, fn($q, $s) => $q->where('statut', $s))
+            ->when($request->filled('search'), fn($q) => Organisation::rechercher($q, (string) $request->search))
+            ->when($request->filled('type'), fn($q) => $q->where('typesorganisation_id', (int) $request->type))
+            ->when($request->filled('statut'), fn($q) => $q->where('statut', (int) $request->statut))
             ->ordonne()
             ->paginate(15)
             ->withQueryString();

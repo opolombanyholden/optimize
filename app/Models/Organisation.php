@@ -74,6 +74,21 @@ class Organisation extends Model
         return (bool) preg_match('/\.(jpe?g|png|webp|gif)$/i', (string) $this->croquis);
     }
 
+    /**
+     * Recherche sans tenir compte des majuscules ni des accents (« général » trouve « DIRECTION GENERALE ») :
+     * chaque mot doit figurer dans le nom, le code ou l'introduction.
+     */
+    public static function rechercher($query, string $texte)
+    {
+        $col = fn(string $c) => "translate(lower(coalesce(organisations.{$c}, '')), 'àâäáãåéèêëíìîïóòôöõúùûüçñ', 'aaaaaaeeeeiiiiooooouuuucn')";
+        foreach (array_unique(preg_split('/\s+/', \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii(trim($texte))), -1, PREG_SPLIT_NO_EMPTY)) as $mot) {
+            $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $mot).'%';
+            $query->where(fn($w) => $w->whereRaw($col('label').' like ?', [$like])
+                ->orWhereRaw($col('code').' like ?', [$like])->orWhereRaw($col('introduction').' like ?', [$like]));
+        }
+        return $query;
+    }
+
     /** Tri d'affichage : d'abord l'ordre défini, puis les entités sans ordre par ordre alphabétique. */
     public function scopeOrdonne($query)
     {
