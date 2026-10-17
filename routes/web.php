@@ -1249,8 +1249,11 @@ Route::middleware(['auth'])->group(function () {
 
             // Équipes (basées sur Groupes)
             Route::get('equipes', [\App\Http\Controllers\Intranet\Annuaire\EquipeController::class, 'index'])->name('equipes.index');
+            Route::get('equipes/create', [\App\Http\Controllers\Intranet\Annuaire\EquipeController::class, 'create'])->name('equipes.create');
             Route::post('equipes', [\App\Http\Controllers\Intranet\Annuaire\EquipeController::class, 'store'])->name('equipes.store');
-            Route::get('equipes/{equipe}', [\App\Http\Controllers\Intranet\Annuaire\EquipeController::class, 'show'])->name('equipes.show');
+            Route::get('equipes/{equipe}', [\App\Http\Controllers\Intranet\Annuaire\EquipeController::class, 'show'])->whereNumber('equipe')->name('equipes.show');
+            Route::get('equipes/{equipe}/edit', [\App\Http\Controllers\Intranet\Annuaire\EquipeController::class, 'edit'])->whereNumber('equipe')->name('equipes.edit');
+            Route::patch('equipes/{equipe}/membres/{user}', [\App\Http\Controllers\Intranet\Annuaire\EquipeController::class, 'roleMembre'])->whereNumber('equipe')->name('equipes.membres.role');
             Route::put('equipes/{equipe}', [\App\Http\Controllers\Intranet\Annuaire\EquipeController::class, 'update'])->name('equipes.update');
             Route::delete('equipes/{equipe}', [\App\Http\Controllers\Intranet\Annuaire\EquipeController::class, 'destroy'])->name('equipes.destroy');
             Route::post('equipes/{equipe}/membres', [\App\Http\Controllers\Intranet\Annuaire\EquipeController::class, 'attacherMembre'])->name('equipes.membres.attach');
