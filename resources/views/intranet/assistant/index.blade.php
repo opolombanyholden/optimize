@@ -549,7 +549,7 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
     let params = null;
     function appel(url, methode, corps) {
         return fetch(url, { method: methode || 'GET', headers: { 'X-CSRF-TOKEN': CSRF, 'Content-Type': 'application/json', Accept: 'application/json' }, body: corps ? JSON.stringify(corps) : undefined })
-            .then(r => r.json().then(j => r.ok ? j : Promise.reject(j)));
+            .then(r => r.json().catch(() => ({ message: 'erreur ' + r.status })).then(j => r.ok ? j : Promise.reject(j)));
     }
     function messageOk(t, erreur) { const m = $('okMessage'); m.textContent = t || ''; m.className = 'mt-2 ' + (erreur ? 'text-danger' : 'text-success'); }
     function majEtats() {
@@ -580,6 +580,9 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
             const actif = r.connexions.find(x => x.actif);
             const choix = actif ? actif.fournisseur : 'local';
             document.getElementById('okF_' + choix).checked = true; majEtats(); afficher(choix); modaleOk.show();
+        }).catch(function (e) {
+            // Erreur serveur : on la dit au lieu de ne rien faire
+            etat('repos', "Les paramètres d'OKULA n'ont pas pu s'ouvrir" + (e && e.message ? ' : ' + e.message : '') + '. Réessayez dans un instant ou prévenez un administrateur.');
         });
     });
     document.querySelectorAll('[name=okFournisseur]').forEach(r => r.addEventListener('change', function () {
