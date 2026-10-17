@@ -132,7 +132,7 @@ return new class extends Migration
         $valeurs = DB::table($table)->whereNotNull($colonne)->distinct()->pluck($colonne)->all();
         if ($valeurs) {
             $cas = implode(' ', array_map(fn($v) => 'WHEN '.(int) $v.' THEN '.(isset($map[$v]) ? (int) $map[$v] : 'NULL'), $valeurs));
-            DB::statement("UPDATE {$table} SET {$colonne} = CASE {$colonne} {$cas} END WHERE {$colonne} IS NOT NULL");
+            DB::statement("UPDATE {$table} SET {$colonne} = CASE {$colonne} {$cas} END::bigint WHERE {$colonne} IS NOT NULL");
         }
         DB::statement("ALTER TABLE {$table} ADD CONSTRAINT {$table}_{$colonne}_foreign FOREIGN KEY ({$colonne}) REFERENCES {$vers}(id) ON DELETE SET NULL");
     }
