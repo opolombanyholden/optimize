@@ -122,6 +122,8 @@
                     @endif
                     @if($service->type)<li><strong>Nature :</strong> {{ $service->type->label }}</li>@endif
                     @if($service->email)<li><i class="fas fa-envelope"></i> <a href="mailto:{{ $service->email }}">{{ $service->email }}</a></li>@endif
+                    @if($service->adresse_interne)<li><i class="fas fa-door-closed"></i> {{ $service->adresse_interne }}</li>@endif
+                    @if($service->tel_interne)<li><i class="fas fa-phone-volume"></i> Poste {{ $service->tel_interne }}</li>@endif
                     @if($service->telephone)<li><i class="fas fa-phone"></i> {{ $service->telephone }}</li>@endif
                     @if($service->localisation)<li><i class="fas fa-location-dot"></i> {{ $service->localisation }}</li>@endif
                     <li><strong>Effectif :</strong> {{ $service->membres->count() }}</li>

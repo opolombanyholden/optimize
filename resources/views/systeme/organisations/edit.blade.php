@@ -70,8 +70,28 @@
                 </div>
                 <div class="col-12 col-md-3">
                     <label for="localisation" class="form-label">Localisation</label>
-                    <input type="text" name="localisation" id="localisation" class="form-control @error('localisation') is-invalid @enderror" value="{{ old('localisation', $organisation->localisation) }}" placeholder="Bâtiment, étage…">
+                    <input type="text" name="localisation" id="localisation" class="form-control @error('localisation') is-invalid @enderror" value="{{ old('localisation', $organisation->localisation) }}" placeholder="Adresse, quartier, ville…">
                     @error('localisation')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                </div>
+                <div class="col-6 col-md-4">
+                    <label for="batiment" class="form-label"><i class="fas fa-building me-1 text-muted"></i>Bâtiment</label>
+                    <input type="text" name="batiment" id="batiment" class="form-control @error('batiment') is-invalid @enderror" value="{{ old('batiment', $organisation->batiment) }}" placeholder="ex. A, Siège, Annexe" maxlength="100">
+                    @error('batiment')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                </div>
+                <div class="col-6 col-md-2">
+                    <label for="etage" class="form-label"><i class="fas fa-layer-group me-1 text-muted"></i>Étage</label>
+                    <input type="text" name="etage" id="etage" class="form-control @error('etage') is-invalid @enderror" value="{{ old('etage', $organisation->etage) }}" placeholder="ex. 2, RDC" maxlength="30">
+                    @error('etage')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                </div>
+                <div class="col-6 col-md-2">
+                    <label for="porte" class="form-label"><i class="fas fa-door-closed me-1 text-muted"></i>N° de porte</label>
+                    <input type="text" name="porte" id="porte" class="form-control @error('porte') is-invalid @enderror" value="{{ old('porte', $organisation->porte) }}" placeholder="ex. 214" maxlength="30">
+                    @error('porte')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                </div>
+                <div class="col-6 col-md-4">
+                    <label for="tel_interne" class="form-label"><i class="fas fa-phone-volume me-1 text-muted"></i>Tél. interne</label>
+                    <input type="text" name="tel_interne" id="tel_interne" class="form-control @error('tel_interne') is-invalid @enderror" value="{{ old('tel_interne', $organisation->tel_interne) }}" placeholder="ex. 2045" maxlength="30">
+                    @error('tel_interne')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="col-12">
                     <label for="introduction" class="form-label">Introduction</label>

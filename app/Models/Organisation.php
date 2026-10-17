@@ -14,6 +14,7 @@ class Organisation extends Model
         'typesorganisation_id', 'chefs', 'peres',
         'statut', 'extra_attributes',
         'code', 'email', 'telephone', 'localisation', 'ordre',
+        'batiment', 'etage', 'porte', 'tel_interne',
         'latitude', 'longitude', 'croquis', 'croquis_nom',
     ];
 
@@ -57,6 +58,16 @@ class Organisation extends Model
     public function membresActifs()
     {
         return $this->membres()->wherePivotNull('date_depart');
+    }
+
+    /** « Bâtiment B · 2e étage · porte 214 » (adresse interne), ou null. */
+    public function getAdresseInterneAttribute(): ?string
+    {
+        $etage = trim((string) $this->etage);
+        if ($etage !== '' && ctype_digit($etage)) $etage = $etage === '0' ? 'rez-de-chaussée' : ($etage === '1' ? '1er étage' : $etage.'e étage');
+        elseif ($etage !== '' && !preg_match('/[ée]tage|rdc|rez/i', $etage)) $etage = 'étage '.$etage;
+        $parts = array_filter([$this->batiment ? (preg_match('/^b[aâ]t/i', $this->batiment) ? $this->batiment : 'Bâtiment '.$this->batiment) : null, $etage ?: null, $this->porte ? 'porte '.$this->porte : null]);
+        return $parts ? implode(' · ', $parts) : null;
     }
 
     public function aPosition(): bool

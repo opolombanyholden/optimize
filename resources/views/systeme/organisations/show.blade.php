@@ -74,6 +74,22 @@
                         <label class="form-label text-muted fw-bold">Date de creation</label>
                         <p>{{ $organisation->created_at?->format('d/m/Y H:i') ?? '-' }}</p>
                     </div>
+                    @php
+                        $coord = array_filter([
+                            ['fa-hashtag', 'Code', $organisation->code],
+                            ['fa-door-closed', 'Adresse interne', $organisation->adresse_interne],
+                            ['fa-phone-volume', 'Tél. interne', $organisation->tel_interne],
+                            ['fa-phone', 'Téléphone', $organisation->telephone],
+                            ['fa-envelope', 'Email', $organisation->email],
+                            ['fa-location-dot', 'Localisation', $organisation->localisation],
+                        ], fn($c) => filled($c[2]));
+                    @endphp
+                    @foreach($coord as [$ic, $lib, $val])
+                    <div class="col-12 col-md-6">
+                        <label class="form-label text-muted fw-bold"><i class="fas {{ $ic }} me-1"></i>{{ $lib }}</label>
+                        <p>@if($lib === 'Email')<a href="mailto:{{ $val }}">{{ $val }}</a>@else{{ $val }}@endif</p>
+                    </div>
+                    @endforeach
                     @if($organisation->introduction)
                     <div class="col-12">
                         <label class="form-label text-muted fw-bold">Introduction</label>
