@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 /**
- * Assistant OptimiZe : questions écrites ou dictées sur les données auxquelles l'utilisateur a accès.
+ * OKULA, l'assistant IA d'OptimiZe : questions écrites ou dictées sur les données auxquelles l'utilisateur a accès.
  * Moteur local d'abord (instantané, rien n'est envoyé à l'extérieur) ; recours à Claude sur demande.
  */
 class AssistantController extends Controller

@@ -1606,7 +1606,7 @@
 
 
     {{-- ════════════════════════════════════════════════════
-         MODE IA  (assistant OptimiZe)
+         MODE IA  (OKULA, assistant IA d'OptimiZe)
     ════════════════════════════════════════════════════ --}}
     @elseif($mod === 'ia')
     @php
@@ -1615,9 +1615,9 @@
     @endphp
 
     <div class="sb-module-brand" style="--mod-grd: conic-gradient(from 200deg, #FF2D95, #7C3AED, #2563EB, #06B6D4, #F97316, #FF2D95); --mod-color: #C4B5FD;">
-        <div class="sb-mod-icon" style="border-radius:50%;"><i class="fas fa-wand-magic-sparkles"></i></div>
+        <div class="sb-mod-icon" style="border-radius:50%; background:#1a1206 url('{{ asset('images/okula/okula-visage-96.jpg') }}') center/cover; box-shadow:0 0 0 2px #D4A24C;" role="img" aria-label="OKULA"></div>
         <div class="sb-mod-brand-text">
-            <span class="sb-mod-name">OptimiZe · Mode IA</span>
+            <span class="sb-mod-name">OKULA · Mode IA</span>
             <a href="{{ route('dashboard') }}" class="sb-back-portal">
                 <i class="fas fa-arrow-left"></i> Portail
             </a>
@@ -1649,7 +1649,7 @@
                     <span class="sb-icon"><i class="far fa-message"></i></span><span class="sb-label">{{ $c->titre ?: 'Conversation' }}</span>
                 </a></li>
             @empty
-                <li data-vide class="px-3 py-1 sb-label" style="font-size:.78rem; color:#64748B;">Vos conversations avec OptimiZe apparaîtront ici.</li>
+                <li data-vide class="px-3 py-1 sb-label" style="font-size:.78rem; color:#64748B;">Vos conversations avec OKULA apparaîtront ici.</li>
             @endforelse
         </ul>
     </nav>

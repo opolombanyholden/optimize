@@ -1,17 +1,18 @@
 /**
- * Orbe animé d'OptimiZe (mode IA) : sphère de lumières colorées qui tournent et se mélangent.
+ * Aura animée d'OKULA, l'assistant IA d'OptimiZe (mode IA) : sphère de lumières colorées qui tournent et se mélangent.
  *   const orbe = OptimizeOrbe(canvas);
  *   orbe.etat('repos' | 'ecoute' | 'reflexion' | 'parole');
  *   orbe.niveau(0..1)   // volume du micro pendant l'écoute
  *   orbe.impulsion()    // à-coup pendant la parole (mot prononcé)
  */
 (function () {
+    // Couleurs d'OKULA : ors, cuivre et sarcelle
     const COULEURS = [
-        [255, 45, 149],   // rose
-        [124, 58, 237],   // violet
-        [37, 99, 235],    // bleu
-        [6, 182, 212],    // cyan
-        [249, 115, 22],   // orange
+        [245, 176, 65],   // or
+        [255, 214, 130],  // or clair
+        [190, 98, 35],    // cuivre
+        [13, 148, 136],   // sarcelle
+        [229, 140, 40],   // ambre
     ];
     const CIBLES = { repos: 0.2, ecoute: 0.35, reflexion: 0.8, parole: 0.45 };
 
@@ -46,16 +47,16 @@
 
             // Halo
             const halo = ctx.createRadialGradient(cx, cy, R * 0.7, cx, cy, Math.min(W, H) / 2);
-            halo.addColorStop(0, `rgba(139, 92, 246, ${0.28 + energie * 0.3})`);
-            halo.addColorStop(0.5, `rgba(236, 72, 153, ${0.08 + energie * 0.12})`);
-            halo.addColorStop(1, 'rgba(99, 102, 241, 0)');
+            halo.addColorStop(0, `rgba(245, 176, 65, ${0.30 + energie * 0.32})`);
+            halo.addColorStop(0.5, `rgba(13, 148, 136, ${0.08 + energie * 0.12})`);
+            halo.addColorStop(1, 'rgba(245, 176, 65, 0)');
             ctx.fillStyle = halo; ctx.fillRect(0, 0, W, H);
 
             // Sphère
             ctx.save();
             ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
             const fond = ctx.createRadialGradient(cx, cy - R * 0.2, R * 0.1, cx, cy, R);
-            fond.addColorStop(0, '#1b1640'); fond.addColorStop(1, '#070a18');
+            fond.addColorStop(0, '#2a1a08'); fond.addColorStop(1, '#0b0703');
             ctx.fillStyle = fond; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
             ctx.globalCompositeOperation = 'lighter';
             const ampl = 0.32 + energie * 0.3;

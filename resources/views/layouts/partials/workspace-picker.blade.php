@@ -33,10 +33,10 @@
                     <i class="fas fa-arrow-right wp-card-arrow"></i>
                 </a>
                 <a href="{{ route('intranet.assistant.index') }}" class="wp-card wp-card-hero wp-card-ia" data-wp-choice="ia">
-                    <div class="wp-card-icon"><span class="wp-orbe" aria-hidden="true"></span></div>
+                    <div class="wp-card-icon"><span class="wp-orbe" aria-hidden="true"><img src="{{ asset('images/okula/okula-visage-96.jpg') }}" alt=""></span></div>
                     <div class="wp-card-body">
                         <h3>Mode IA</h3>
-                        <p>Demandez à OptimiZe, à l'écrit ou à la voix : vos tâches, réunions, absences, courriers…</p>
+                        <p>Demandez à OKULA, l'assistant IA, à l'écrit ou à la voix : vos tâches, réunions, absences, courriers…</p>
                     </div>
                     <i class="fas fa-arrow-right wp-card-arrow"></i>
                 </a>
@@ -200,15 +200,18 @@
 .wp-card-intranet .wp-card-icon { background:#DBEAFE; color:#0A66C2; }
 .wp-card-docs     .wp-card-icon { background:#E9D5FF; color:#7C3AED; }
 /* Mode IA : carte sombre avec un petit orbe animé */
-.wp-card-ia { background:radial-gradient(260px 160px at 15% 0%, #2B2063 0%, rgba(43,32,99,0) 70%), #0E1226; border-color:#2A2F55; color:#E6E8F2; }
+.wp-card-ia { background:radial-gradient(260px 160px at 15% 0%, #3A2608 0%, rgba(58,38,8,0) 70%), #0C0A07; border-color:#3B2E1A; color:#EFE9DF; }
 .wp-card-ia h3 { color:#fff; }
-.wp-card-ia p { color:#A9B0CC; }
-.wp-card-ia .wp-card-arrow { color:#C4B5FD; }
-.wp-card-ia:hover { border-color:#7C3AED; box-shadow:0 14px 34px -18px rgba(124,58,237,.8); }
+.wp-card-ia p { color:#B9AE9B; }
+.wp-card-ia .wp-card-arrow { color:#E9B95B; }
+.wp-card-ia:hover { border-color:#D4A24C; box-shadow:0 14px 34px -18px rgba(212,162,76,.8); }
 .wp-card-ia .wp-card-icon { background:none; }
-.wp-orbe { width:52px; height:52px; border-radius:50%; position:relative; display:block; background:conic-gradient(from 0deg, #FF2D95, #7C3AED, #2563EB, #06B6D4, #F97316, #FF2D95); filter:saturate(1.2); box-shadow:0 0 22px rgba(167,139,250,.55); animation:wp-orbe 6s linear infinite; }
-.wp-orbe::after { content:''; position:absolute; inset:4px; border-radius:50%; background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.45), rgba(14,18,38,.35) 45%, rgba(14,18,38,.75) 100%); }
+.wp-orbe { width:56px; height:56px; border-radius:50%; position:relative; display:block; background:conic-gradient(from 0deg, #F5B041, #FFD682, #0D9488, #BE6223, #F5B041); box-shadow:0 0 22px rgba(245,176,65,.55); animation:wp-orbe 6s linear infinite; }
+.wp-orbe img { position:absolute; inset:3px; width:calc(100% - 6px); height:calc(100% - 6px); border-radius:50%; object-fit:cover; animation:wp-orbe-inverse 6s linear infinite; }
+.wp-card-ia:hover .wp-orbe img { animation-duration:1.8s; }
+@keyframes wp-orbe-inverse { to { transform:rotate(-360deg); } }
 .wp-card-ia:hover .wp-orbe { animation-duration:1.8s; }
+@media (prefers-reduced-motion: reduce) { .wp-orbe img { animation:none; } }
 @keyframes wp-orbe { to { transform:rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .wp-orbe { animation:none; } }
 </style>
