@@ -29,8 +29,8 @@ class OrganisationController extends Controller
     public function create()
     {
         $types = TypeOrganisation::actif()->orderBy('ordre')->orderBy('label')->get();
-        $parents = Organisation::where('statut', 1)->ordonne()->get();
-        $users = User::orderBy('name')->get();
+        $parents = Organisation::where('statut', 1)->with(['type:id,label', 'parent:id,label'])->ordonne()->get();
+        $users = User::actif()->orderBy('name')->get(['id', 'name', 'prenoms', 'poste', 'email']);
 
         return view('systeme.organisations.create', compact('types', 'parents', 'users'));
     }
@@ -80,8 +80,11 @@ class OrganisationController extends Controller
     {
         $organisation = Organisation::findOrFail($id);
         $types = TypeOrganisation::actifOu($organisation->typesorganisation_id)->orderBy('ordre')->orderBy('label')->get();
-        $parents = Organisation::where('statut', 1)->where('id', '!=', $id)->ordonne()->get();
-        $users = User::orderBy('name')->get();
+        // Parent possible : toute entité active, sauf l'organisation elle-même et ses sous-entités (pas de boucle)
+        $parents = Organisation::where(fn($q) => $q->where('statut', 1)->orWhere('id', $organisation->peres))
+            ->whereNotIn('id', Organisation::idsAvecSousEntites($organisation->id))
+            ->with(['type:id,label', 'parent:id,label'])->ordonne()->get();
+        $users = User::where(fn($q) => $q->actif()->orWhere('id', $organisation->chefs))->orderBy('name')->get(['id', 'name', 'prenoms', 'poste', 'email']);
 
         return view('systeme.organisations.edit', compact('organisation', 'types', 'parents', 'users'));
     }
@@ -114,6 +117,9 @@ class OrganisationController extends Controller
             'longitude.required_with' => 'Indiquez la latitude et la longitude, ou placez le repère sur la carte.',
         ]);
 
+        if (!empty($validated['peres']) && in_array((int) $validated['peres'], Organisation::idsAvecSousEntites($organisation->id), true)) {
+            return back()->withInput()->withErrors(['peres' => 'Une organisation ne peut pas être rattachée à elle-même ni à l\'une de ses sous-entités.']);
+        }
         $organisation->update(collect($validated)->except(['croquis', 'supprimer_croquis'])->all());
         $this->enregistrerCroquis($request, $organisation);
 

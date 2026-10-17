@@ -44,31 +44,7 @@
                     @enderror
                 </div>
 
-                <div class="col-12 col-md-6">
-                    <label for="peres" class="form-label">Organisation parente</label>
-                    <select name="peres" id="peres" class="form-select @error('peres') is-invalid @enderror">
-                        <option value="">Aucune (racine)</option>
-                        @foreach($parents as $parent)
-                            <option value="{{ $parent->id }}" {{ old('peres') == $parent->id ? 'selected' : '' }}>{{ $parent->label }}</option>
-                        @endforeach
-                    </select>
-                    @error('peres')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                <div class="col-12 col-md-6">
-                    <label for="chefs" class="form-label">Responsable</label>
-                    <select name="chefs" id="chefs" class="form-select @error('chefs') is-invalid @enderror">
-                        <option value="">Non defini</option>
-                        @foreach($users as $user)
-                            <option value="{{ $user->id }}" {{ old('chefs') == $user->id ? 'selected' : '' }}>{{ $user->name }}</option>
-                        @endforeach
-                    </select>
-                    @error('chefs')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
+                @include('systeme.organisations._parent-responsable', ['valParent' => old('peres'), 'valChef' => old('chefs')])
 
                 <div class="col-12 col-md-2">
                     <label for="code" class="form-label">Code</label>
