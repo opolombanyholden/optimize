@@ -50,7 +50,7 @@ class CollaborateurController extends Controller
             ->paginate(24)
             ->withQueryString();
 
-        $services = Organisation::actif()->orderBy('label')->get();
+        $services = Organisation::actif()->ordonne()->get();
         $types    = TypeOrganisation::whereIn('id', $services->pluck('typesorganisation_id')->unique())->orderBy('label')->get(['id', 'label']);
         $equipes  = \App\Models\Intranet\Groupe::orderBy('nom')->get();
 

@@ -19,7 +19,7 @@ class ServiceController extends Controller
     {
         $entites = Organisation::actif()->with(['type:id,label', 'chef:id,name,prenoms'])
             ->withCount(['membres' => fn($q) => $q->whereNull('organisation_user.date_depart'), 'enfants' => fn($q) => $q->where('statut', 1)])
-            ->orderBy('label')->get();
+            ->ordonne()->get();
 
         // Arbre : racines = sans parent actif
         $ids = $entites->pluck('id')->flip();
@@ -34,7 +34,7 @@ class ServiceController extends Controller
     public function show(Organisation $service)
     {
         abort_if((int) $service->statut !== 1 && !auth()->user()->can('read:organisation'), 404);
-        $service->load(['type:id,label', 'chef', 'parent', 'enfants' => fn($q) => $q->where('statut', 1)->with('chef:id,name,prenoms')->withCount('membres')->orderBy('label'),
+        $service->load(['type:id,label', 'chef', 'parent', 'enfants' => fn($q) => $q->where('statut', 1)->with('chef:id,name,prenoms')->withCount('membres')->ordonne(),
             'membres' => fn($q) => $q->orderBy('name')]);
         $candidats = auth()->user()->can('assign:organisation')
             ? User::actif()->whereNotIn('id', $service->membres->pluck('id'))->orderBy('name')->get(['id', 'name', 'prenoms'])

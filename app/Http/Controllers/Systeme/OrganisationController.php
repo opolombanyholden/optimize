@@ -17,7 +17,7 @@ class OrganisationController extends Controller
             ->when($request->search, fn($q, $s) => $q->where('label', 'like', "%{$s}%"))
             ->when($request->type, fn($q, $t) => $q->where('typesorganisation_id', $t))
             ->when($request->statut, fn($q, $s) => $q->where('statut', $s))
-            ->orderBy('label')
+            ->ordonne()
             ->paginate(15)
             ->withQueryString();
 
@@ -29,7 +29,7 @@ class OrganisationController extends Controller
     public function create()
     {
         $types = TypeOrganisation::actif()->orderBy('ordre')->orderBy('label')->get();
-        $parents = Organisation::where('statut', 1)->orderBy('label')->get();
+        $parents = Organisation::where('statut', 1)->ordonne()->get();
         $users = User::orderBy('name')->get();
 
         return view('systeme.organisations.create', compact('types', 'parents', 'users'));
@@ -49,6 +49,7 @@ class OrganisationController extends Controller
             'email' => 'nullable|email|max:255',
             'telephone' => 'nullable|string|max:50',
             'localisation' => 'nullable|string|max:255',
+            'ordre' => 'nullable|integer|min:0|max:9999',
         ]);
 
         $validated['statut'] = $validated['statut'] ?? 1;
@@ -69,7 +70,7 @@ class OrganisationController extends Controller
     {
         $organisation = Organisation::findOrFail($id);
         $types = TypeOrganisation::actifOu($organisation->typesorganisation_id)->orderBy('ordre')->orderBy('label')->get();
-        $parents = Organisation::where('statut', 1)->where('id', '!=', $id)->orderBy('label')->get();
+        $parents = Organisation::where('statut', 1)->where('id', '!=', $id)->ordonne()->get();
         $users = User::orderBy('name')->get();
 
         return view('systeme.organisations.edit', compact('organisation', 'types', 'parents', 'users'));
@@ -91,6 +92,7 @@ class OrganisationController extends Controller
             'email' => 'nullable|email|max:255',
             'telephone' => 'nullable|string|max:50',
             'localisation' => 'nullable|string|max:255',
+            'ordre' => 'nullable|integer|min:0|max:9999',
         ]);
 
         $organisation->update($validated);

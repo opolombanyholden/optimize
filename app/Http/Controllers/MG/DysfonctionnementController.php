@@ -207,9 +207,9 @@ class DysfonctionnementController extends Controller
             'immobilisations' => Immobilisation::orderBy('designation')->get(),
             'priorites'       => Dysfonctionnement::PRIORITES,
             'usersDispo'      => User::orderBy('name')->get(['id', 'name', 'prenoms']),
-            'servicesDispo'   => Organisation::actif()->orderBy('label')->get(['id', 'label']),
+            'servicesDispo'   => Organisation::actif()->ordonne()->get(['id', 'label']),
             'groupesDispo'    => Groupe::orderBy('nom')->get(['id', 'nom']),
-            'entitesDispo'    => Organisation::orderBy('label')->get(['id', 'label']),
+            'entitesDispo'    => Organisation::ordonne()->get(['id', 'label']),
         ];
     }
 

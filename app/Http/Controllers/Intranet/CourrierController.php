@@ -53,7 +53,7 @@ class CourrierController extends Controller
     {
         return view('intranet.courriers.create', [
             'courrier'      => new Courrier(['type' => 'entrant', 'statut' => 'recu', 'date_reception' => now()->toDateString()]),
-            'services'      => Organisation::actif()->orderBy('label')->get(),
+            'services'      => Organisation::actif()->ordonne()->get(),
             'utilisateurs'  => User::actif()->orderBy('name')->get(['id', 'name', 'prenoms', 'email', 'email_interne']),
             'users'         => User::actif()->orderBy('name')->get(['id', 'name', 'prenoms', 'email', 'email_interne']),
             'groupes'       => Groupe::orderBy('nom')->get(['id', 'nom', 'couleur']),
@@ -133,7 +133,7 @@ class CourrierController extends Controller
 
         return view('intranet.courriers.edit', [
             'courrier'      => $courrier,
-            'services'      => Organisation::actif()->orderBy('label')->get(),
+            'services'      => Organisation::actif()->ordonne()->get(),
             'utilisateurs'  => User::actif()->orderBy('name')->get(['id', 'name', 'prenoms', 'email', 'email_interne']),
             'users'         => User::actif()->orderBy('name')->get(['id', 'name', 'prenoms', 'email', 'email_interne']),
             'groupes'       => Groupe::orderBy('nom')->get(['id', 'nom', 'couleur']),

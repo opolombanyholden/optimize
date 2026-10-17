@@ -60,7 +60,7 @@ class MailListeController extends Controller
             'ciblesPartage' => collect()
                 ->concat(User::actif()->whereKeyNot($user->id)->orderBy('name')->get(['id', 'name', 'prenoms', 'poste'])
                     ->map(fn($u) => ['valeur' => "user:{$u->id}", 'nom' => trim("{$u->prenoms} {$u->name}"), 'info' => $u->poste ?: 'Collaborateur', 'type' => 'collaborateur']))
-                ->concat(Organisation::actif()->with('type:id,label')->orderBy('label')->get(['id', 'label', 'typesorganisation_id'])
+                ->concat(Organisation::actif()->with('type:id,label')->ordonne()->get(['id', 'label', 'typesorganisation_id'])
                     ->map(fn($s) => ['valeur' => "entite:{$s->id}", 'nom' => $s->label, 'info' => 'Entité · '.$s->type_entite_libelle, 'type' => 'entite']))
                 ->concat(Groupe::orderBy('nom')->get(['id', 'nom'])
                     ->map(fn($g) => ['valeur' => "equipe:{$g->id}", 'nom' => $g->nom, 'info' => 'Équipe', 'type' => 'equipe']))

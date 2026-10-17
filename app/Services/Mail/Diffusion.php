@@ -39,7 +39,7 @@ class Diffusion
             ->map(fn($l) => self::entree("liste:{$l->id}", $l->nom, 'liste',
                 $l->membres_count.' membre(s)'.($l->proprietaire_id === $user->id ? '' : ' · liste de '.trim($l->proprietaire?->prenoms.' '.$l->proprietaire?->name))));
 
-        $entites = $filtre(Organisation::actif()->with('type:id,label'), 'label')->orderBy('label')->limit($limite)->get()
+        $entites = $filtre(Organisation::actif()->with('type:id,label'), 'label')->ordonne()->limit($limite)->get()
             ->map(function ($s) {
                 $ids = self::idsEntite($s->id);
                 $n = User::actif()->whereHas('entites', fn($x) => $x->whereIn('organisations.id', $ids)->whereNull('organisation_user.date_depart'))->count();

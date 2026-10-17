@@ -114,6 +114,12 @@
                 </div>
 
                 <div class="col-12 col-md-4">
+                    <label for="ordre" class="form-label">Ordre d'affichage</label>
+                    <input type="number" name="ordre" id="ordre" min="0" max="9999" step="1" class="form-control @error('ordre') is-invalid @enderror" value="{{ old('ordre', $organisation->ordre) }}" placeholder="ex. 10">
+                    <div class="form-text">Position parmi les entités de même niveau (1, 2, 3… ou 10, 20, 30…). Vide : après les entités ordonnées, par ordre alphabétique.</div>
+                    @error('ordre')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                </div>
+                <div class="col-12 col-md-4">
                     <label for="statut" class="form-label">Statut</label>
                     <select name="statut" id="statut" class="form-select">
                         <option value="1" {{ old('statut', $organisation->statut) == 1 ? 'selected' : '' }}>Actif</option>

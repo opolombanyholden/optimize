@@ -44,7 +44,7 @@ class ObjectifController extends Controller
 
         $objectifs = $query->orderBy('date_fin')->get();
 
-        $services      = Organisation::actif()->orderBy('label')->get();
+        $services      = Organisation::actif()->ordonne()->get();
         $users         = User::actif()->orderBy('name')->get(['id', 'name', 'prenoms']);
         $strategiques  = Objectif::strategique()->orderBy('titre')->get(['id', 'titre']);
 

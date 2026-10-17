@@ -13,7 +13,7 @@ class Organisation extends Model
         'label', 'introduction', 'description',
         'typesorganisation_id', 'chefs', 'peres',
         'statut', 'extra_attributes',
-        'code', 'email', 'telephone', 'localisation',
+        'code', 'email', 'telephone', 'localisation', 'ordre',
     ];
 
     protected function casts(): array
@@ -54,6 +54,12 @@ class Organisation extends Model
     public function membresActifs()
     {
         return $this->membres()->wherePivotNull('date_depart');
+    }
+
+    /** Tri d'affichage : d'abord l'ordre défini, puis les entités sans ordre par ordre alphabétique. */
+    public function scopeOrdonne($query)
+    {
+        return $query->orderByRaw('organisations.ordre IS NULL')->orderBy('organisations.ordre')->orderBy('organisations.label');
     }
 
     public function scopeActif($query)

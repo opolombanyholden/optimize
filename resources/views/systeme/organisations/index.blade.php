@@ -78,6 +78,7 @@
                     <thead>
                         <tr>
                             <th>#</th>
+                            <th title="Ordre d'affichage">Ordre</th>
                             <th>Designation</th>
                             <th>Type</th>
                             <th>Organisation parente</th>
@@ -90,6 +91,7 @@
                         @foreach($organisations as $organisation)
                         <tr>
                             <td>{{ $organisation->id }}</td>
+                            <td class="text-muted">{{ $organisation->ordre ?? '—' }}</td>
                             <td><strong>{{ $organisation->label }}</strong></td>
                             <td>
                                 <span class="badge bg-info text-dark">{{ $organisation->type->label ?? '-' }}</span>

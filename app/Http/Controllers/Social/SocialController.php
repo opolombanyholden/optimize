@@ -147,7 +147,7 @@ class SocialController extends Controller
         // Options pour le sélecteur de cibles
         $usersDispo    = User::where('id', '!=', $user?->id)->orderBy('name')->get(['id', 'prenoms', 'name']);
         $groupesDispo  = Groupe::orderBy('nom')->get(['id', 'nom']);
-        $entitesDispo  = Organisation::orderBy('label')->get(['id', 'label']);
+        $entitesDispo  = Organisation::ordonne()->get(['id', 'label']);
 
         return view('social.dashboard', compact(
             'posts', 'filter',
