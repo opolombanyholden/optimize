@@ -58,8 +58,11 @@ return new class extends Migration
         $services = DB::table('intranet_services')->orderBy('id')->get();
         $map = [];
         foreach ($services as $s) {
+            // Même nom, sans tenir compte des majuscules, des accents ni des espaces (« Direction Générale » = « DIRECTION GENERALE »)
             $org = DB::table('organisations')->whereNull('deleted_at')
-                ->whereRaw('lower(trim(label)) = ?', [mb_strtolower(trim($s->nom))])->value('id');
+                ->whereRaw("regexp_replace(translate(lower(trim(label)), 'àâäáãåéèêëíìîïóòôöõúùûüçñ', 'aaaaaaeeeeiiiiooooouuuucn'), '\\s+', ' ', 'g') = ?",
+                    [preg_replace('/\s+/', ' ', \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii(trim($s->nom))))])
+                ->value('id');
             $creee = false;
             if (!$org) {
                 if (!$typeDefaut) continue;   // aucune nature d'organisation : rien à rattacher
