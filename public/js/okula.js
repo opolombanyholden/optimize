@@ -11,43 +11,46 @@
 (function () {
     let n = 0;
 
+    // Sobriété : au repos, seuls des calques HTML bougent (respiration, couronne) — la carte graphique
+    // les déplace sans redessiner le SVG. Les effets coûteux (circuits, disques, pendeloques, regard)
+    // ne tournent que pendant l'écoute, la réflexion ou la parole. Petits avatars : figés.
     const STYLE = `
+.okula { position:relative; display:block; width:100%; height:100%; }
+.okula .ok-couche { position:absolute; inset:0; }
+.okula .ok-c-halo { animation:ok-tour 60s linear infinite; will-change:transform; }
+.okula .ok-c-tete { transform-origin:50% 66%; animation:ok-souffle 6s ease-in-out infinite; will-change:transform; }
 .okula-svg { display:block; width:100%; height:100%; overflow:visible; }
-.okula-svg .ok-halo { transform-origin:100px 100px; animation:ok-tour 48s linear infinite; }
-.okula-svg .ok-halo-int { transform-origin:100px 100px; animation:ok-tour 30s linear infinite reverse; }
-.okula-svg .ok-tete { transform-origin:100px 130px; animation:ok-souffle 5s ease-in-out infinite; }
-.okula-svg .ok-pendant-g { transform-origin:41px 129px; animation:ok-balance 3.4s ease-in-out infinite alternate; }
-.okula-svg .ok-pendant-d { transform-origin:159px 129px; animation:ok-balance 3.4s ease-in-out infinite alternate-reverse; }
-.okula-svg .ok-oeil { transform-box:fill-box; transform-origin:center; animation:ok-cligne 6s infinite; transition:stroke .3s; }
-.okula-svg .ok-flux { stroke-dasharray:3 10; animation:ok-flux 3.2s linear infinite; }
-.okula-svg .ok-disque { transform-box:fill-box; transform-origin:center; animation:ok-pulse 2.8s ease-in-out infinite; transform:scale(calc(1 + var(--niveau, 0) * .9)); }
-.okula-svg .ok-bouche-int { transform-box:fill-box; transform-origin:50% 0; transform:scaleY(var(--bouche, .18)); transition:transform .09s ease-out; }
-.okula-svg .ok-yeux { transition:transform .4s ease; }
+.okula .ok-oeil { transform-box:fill-box; transform-origin:center; animation:ok-cligne 7s infinite; transition:stroke .3s; }
+.okula .ok-disque { transform-box:fill-box; transform-origin:center; transform:scale(calc(1 + var(--niveau, 0) * .9)); }
+.okula .ok-bouche-int { transform-box:fill-box; transform-origin:50% 0; transform:scaleY(var(--bouche, .18)); transition:transform .09s ease-out; }
+.okula .ok-pendant-g { transform-origin:41px 129px; }
+.okula .ok-pendant-d { transform-origin:159px 129px; }
+.okula .ok-yeux { transition:transform .4s ease; }
 @keyframes ok-tour { to { transform:rotate(360deg); } }
-@keyframes ok-souffle { 50% { transform:translateY(-1.6px) scale(1.012); } }
+@keyframes ok-souffle { 50% { transform:translateY(-.8%) scale(1.012); } }
 @keyframes ok-balance { from { transform:rotate(-7deg); } to { transform:rotate(7deg); } }
-@keyframes ok-cligne { 0%, 93%, 100% { transform:scaleY(1); } 95.5% { transform:scaleY(.12); } }
+@keyframes ok-cligne { 0%, 94%, 100% { transform:scaleY(1); } 96% { transform:scaleY(.12); } }
 @keyframes ok-flux { to { stroke-dashoffset:-52; } }
 @keyframes ok-pulse { 50% { opacity:.5; } }
 @keyframes ok-regard { 0%, 100% { transform:translateX(0); } 30% { transform:translateX(-3.2px) translateY(-1px); } 70% { transform:translateX(3.2px) translateY(-1px); } }
-@keyframes ok-saut { 35% { transform:translateY(-6px) scale(1.035); } 70% { transform:translateY(1px) scale(.995); } }
+@keyframes ok-saut { 35% { transform:translateY(-3%) scale(1.035); } 70% { transform:translateY(.5%) scale(.995); } }
 @keyframes ok-eclat { 50% { opacity:1; } }
-/* À l'écoute : yeux cyan et plus ouverts, disques sensibles à la voix */
-.okula-svg[data-etat="ecoute"] .ok-oeil { stroke:#67E8F9; animation:none; transform:scaleY(1.25); }
-.okula-svg[data-etat="ecoute"] .ok-disque { animation:none; }
-/* En réflexion : regard qui cherche, circuits et couronne qui s'accélèrent */
-.okula-svg[data-etat="reflexion"] .ok-yeux { animation:ok-regard 2.2s ease-in-out infinite; }
-.okula-svg[data-etat="reflexion"] .ok-flux { animation-duration:.7s; stroke:#A5F3FC; }
-.okula-svg[data-etat="reflexion"] .ok-halo { animation-duration:7s; }
-.okula-svg[data-etat="reflexion"] .ok-halo-int { animation-duration:4s; }
-.okula-svg[data-etat="reflexion"] .ok-diamant { animation:ok-pulse .8s ease-in-out infinite; }
-/* En parole : circuits rythmés */
-.okula-svg[data-etat="parole"] .ok-flux { animation-duration:1.3s; }
-.okula-svg.ok-joie .ok-tete { animation:ok-saut .65s ease-out 2; }
-.okula-svg.ok-joie .ok-joues { animation:ok-eclat .65s ease-in-out 2; }
-@media (prefers-reduced-motion: reduce) {
-  .okula-svg *, .okula-svg.ok-joie .ok-tete { animation:none !important; }
-}`;
+/* En activité seulement */
+.okula:is([data-etat="ecoute"], [data-etat="reflexion"], [data-etat="parole"]) .ok-flux { stroke-dasharray:3 10; animation:ok-flux 3.2s linear infinite; }
+.okula:is([data-etat="ecoute"], [data-etat="reflexion"], [data-etat="parole"]) .ok-pendant-g { animation:ok-balance 1.7s ease-in-out infinite alternate; }
+.okula:is([data-etat="ecoute"], [data-etat="reflexion"], [data-etat="parole"]) .ok-pendant-d { animation:ok-balance 1.7s ease-in-out infinite alternate-reverse; }
+.okula[data-etat="ecoute"] .ok-oeil { stroke:#67E8F9; animation:none; transform:scaleY(1.25); }
+.okula[data-etat="reflexion"] .ok-yeux { animation:ok-regard 2.2s ease-in-out infinite; }
+.okula[data-etat="reflexion"] .ok-flux { animation-duration:.7s; stroke:#A5F3FC; }
+.okula[data-etat="reflexion"] .ok-c-halo { animation-duration:7s; }
+.okula[data-etat="reflexion"] .ok-diamant, .okula[data-etat="reflexion"] .ok-disque { animation:ok-pulse .8s ease-in-out infinite; }
+.okula[data-etat="parole"] .ok-flux { animation-duration:1.3s; }
+.okula.ok-joie .ok-c-tete { animation:ok-saut .65s ease-out 2; }
+.okula.ok-joie .ok-joues { animation:ok-eclat .65s ease-in-out 2; }
+/* Veille (inactivité) et petits avatars : immobiles */
+.okula.ok-veille .ok-couche, .okula.ok-veille .ok-oeil { animation-play-state:paused; }
+.okula.ok-fixe *, .okula.ok-fixe .ok-couche { animation:none !important; will-change:auto; }
+@media (prefers-reduced-motion: reduce) { .okula *, .okula .ok-couche { animation:none !important; } }`;
 
     function injecterStyle() {
         if (document.getElementById('okulaStyle')) return;
@@ -57,8 +60,17 @@
     function svg(p, cadrage) {
         const VISAGE = 'M100 34 C138 34 152 66 151 102 C150 136 130 164 100 171 C70 164 50 136 49 102 C48 66 62 34 100 34 Z';
         const vb = cadrage === 'visage' ? '30 26 140 140' : '0 0 200 200';
-        return `
-<svg class="okula-svg" viewBox="${vb}" role="img" aria-label="OKULA, l'assistant IA d'OptimiZe" data-etat="repos">
+        const halo = `
+<svg class="okula-svg" viewBox="${vb}" aria-hidden="true">
+  <defs><linearGradient id="${p}h" x1="0" x2="1"><stop offset="0" stop-color="#818CF8"/><stop offset="1" stop-color="#C084FC"/></linearGradient></defs>
+  <circle cx="100" cy="100" r="93" fill="none" stroke="url(#${p}h)" stroke-opacity=".45" stroke-width="1.2"/>
+  <circle cx="100" cy="100" r="86" fill="none" stroke="url(#${p}h)" stroke-width="6" stroke-dasharray="9 4.5" opacity=".6"/>
+  <circle cx="100" cy="100" r="78" fill="none" stroke="#67E8F9" stroke-opacity=".35" stroke-width="1" stroke-dasharray="2 14"/>
+  <path d="M100 4 L106 15 L94 15 Z" fill="#C4B5FD" opacity=".9"/>
+  <path d="M100 196 L94 185 L106 185 Z" fill="#818CF8" opacity=".6"/>
+</svg>`;
+        return `<div class="ok-couche ok-c-halo">${halo}</div><div class="ok-couche ok-c-tete">
+<svg class="okula-svg" viewBox="${vb}" role="img" aria-label="OKULA, l'assistant IA d'OptimiZe">
   <defs>
     <linearGradient id="${p}v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6366F1"/><stop offset=".5" stop-color="#7C3AED"/><stop offset="1" stop-color="#4C1D95"/></linearGradient>
     <linearGradient id="${p}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1E1B4B"/><stop offset="1" stop-color="#0F172A"/></linearGradient>
@@ -69,15 +81,6 @@
     <filter id="${p}g" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     <clipPath id="${p}k"><path d="${VISAGE}"/></clipPath>
   </defs>
-
-  <!-- Couronne (inspiration kota) -->
-  <g class="ok-halo">
-    <circle cx="100" cy="100" r="93" fill="none" stroke="url(#${p}c)" stroke-opacity=".45" stroke-width="1.2"/>
-    <circle cx="100" cy="100" r="86" fill="none" stroke="url(#${p}c)" stroke-width="6" stroke-dasharray="9 4.5" opacity=".6"/>
-    <path d="M100 4 L106 15 L94 15 Z" fill="#C4B5FD" opacity=".9"/>
-    <path d="M100 196 L94 185 L106 185 Z" fill="#818CF8" opacity=".6"/>
-  </g>
-  <g class="ok-halo-int"><circle cx="100" cy="100" r="78" fill="none" stroke="#67E8F9" stroke-opacity=".35" stroke-width="1" stroke-dasharray="2 14"/></g>
 
   <g class="ok-tete">
     <!-- Col à chevrons -->
@@ -164,15 +167,31 @@
     <!-- Menton -->
     <path d="M93 154 L107 154 L100 163 Z" fill="none" stroke="#A78BFA" stroke-width="1.4"/>
   </g>
-</svg>`;
+</svg></div>`;
     }
+
+    // Veille : après une minute sans activité, les avatars s'immobilisent ; ils repartent au moindre geste
+    const vivants = new Set(); let minuteur = null;
+    function reveiller() {
+        vivants.forEach(r => r.classList.remove('ok-veille'));
+        clearTimeout(minuteur);
+        minuteur = setTimeout(() => vivants.forEach(r => { if (r.dataset.etat === 'repos') r.classList.add('ok-veille'); }), 60000);
+    }
+    ['pointermove', 'keydown', 'touchstart', 'wheel'].forEach(t => window.addEventListener(t, () => { if (!minuteur || [...vivants].some(r => r.classList.contains('ok-veille'))) reveiller(); }, { passive: true }));
+    let dernierGeste = 0;
+    window.addEventListener('pointermove', () => { const t = Date.now(); if (t - dernierGeste > 5000) { dernierGeste = t; reveiller(); } }, { passive: true });
 
     function creer(el, opts) {
         injecterStyle();
         opts = opts || {};
         const p = 'ok' + (++n) + '-';
-        el.innerHTML = svg(p, opts.cadrage || el.dataset.okula);
-        const racine = el.querySelector('svg');
+        const cadrage = opts.cadrage || el.dataset.okula;
+        const racine = document.createElement('div');
+        racine.className = 'okula' + (cadrage === 'visage' || opts.fixe ? ' ok-fixe' : '');
+        racine.dataset.etat = 'repos';
+        racine.innerHTML = svg(p, cadrage);
+        el.replaceChildren(racine);
+        if (!racine.classList.contains('ok-fixe')) vivants.add(racine);
         let bouche = .18, cible = .18, boucle = null, parole = null;
 
         function animerBouche() {
@@ -182,10 +201,12 @@
         }
         function impulsion() { cible = .55 + Math.random() * .45; if (!boucle) boucle = requestAnimationFrame(animerBouche); }
 
+        reveiller();
         return {
             element: racine,
             etat(e) {
                 racine.dataset.etat = e;
+                if (e !== 'repos') reveiller();
                 clearInterval(parole); parole = null;
                 // Parole : la bouche bouge aussi sans événements de mots (navigateurs qui n'en envoient pas)
                 if (e === 'parole') parole = setInterval(() => { if (Math.random() < .7) impulsion(); }, 140);
@@ -194,7 +215,7 @@
             },
             niveau(v) { racine.style.setProperty('--niveau', Math.max(0, Math.min(1, v)).toFixed(2)); },
             impulsion,
-            joie() { racine.classList.remove('ok-joie'); void racine.getBBox; requestAnimationFrame(() => racine.classList.add('ok-joie')); setTimeout(() => racine.classList.remove('ok-joie'), 1400); },
+            joie() { reveiller(); racine.classList.remove('ok-joie'); requestAnimationFrame(() => racine.classList.add('ok-joie')); setTimeout(() => racine.classList.remove('ok-joie'), 1400); },
         };
     }
 

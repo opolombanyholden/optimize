@@ -25,13 +25,19 @@
         let etat = 'repos', energie = 0.2, niveau = 0, flutter = 0, t = Math.random() * 100, avant = performance.now();
 
         function taille() {
-            const r = canvas.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
+            const r = canvas.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 1.25);   // halo flou : pleine résolution inutile
             const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d));
             if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
         }
 
+        // Sobriété : 15 images/s au repos, 30 en activité, arrêt complet une fois le repos stabilisé
+        let enCours = false, calmeDepuis = 0, derniere = 0;
+        function relancer() { if (!enCours) { enCours = true; avant = performance.now(); calmeDepuis = 0; requestAnimationFrame(dessiner); } }
         function dessiner(now) {
-            const dt = Math.min(0.05, (now - avant) / 1000); avant = now;
+            const pas = etat === 'repos' ? 1000 / 15 : 1000 / 30;
+            if (now - derniere < pas - 2) { requestAnimationFrame(dessiner); return; }
+            derniere = now;
+            const dt = Math.min(0.1, (now - avant) / 1000); avant = now;
             taille();
             let cible = CIBLES[etat];
             if (etat === 'ecoute') cible += niveau * 1.4;
@@ -86,14 +92,20 @@
             ctx.lineWidth = Math.max(1, R * 0.015); ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)'; ctx.stroke();
             ctx.restore();
 
+            // Au repos, une fois l'énergie stabilisée depuis 2,5 s : on fige l'image (plus aucun calcul)
+            if (etat === 'repos' && Math.abs(energie - CIBLES.repos) < 0.01 && niveau < 0.01 && flutter < 0.01) {
+                calmeDepuis = calmeDepuis || now;
+                if (now - calmeDepuis > 2500) { enCours = false; return; }
+            } else calmeDepuis = 0;
             requestAnimationFrame(dessiner);
         }
-        requestAnimationFrame(dessiner);
+        relancer();
+        window.addEventListener('resize', relancer);
 
         return {
-            etat(e) { if (CIBLES[e] !== undefined) { etat = e; canvas.dataset.etat = e; } },
-            niveau(v) { niveau = Math.max(niveau, Math.min(1, v)); },
-            impulsion() { flutter = 0.25 + Math.random() * 0.25; },
+            etat(e) { if (CIBLES[e] !== undefined) { etat = e; canvas.dataset.etat = e; relancer(); } },
+            niveau(v) { niveau = Math.max(niveau, Math.min(1, v)); if (v > 0.01) relancer(); },
+            impulsion() { flutter = 0.25 + Math.random() * 0.25; relancer(); },
         };
     };
 })();
