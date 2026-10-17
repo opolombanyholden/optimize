@@ -28,5 +28,25 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('web', \App\Http\Middleware\TouchLastSeen::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Page expirée (419, jeton CSRF périmé) : pas de page d'erreur, retour au formulaire avec un message
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e, \Illuminate\Http\Request $request) {
+            if ($e->getStatusCode() !== 419 || $request->expectsJson()) return null;
+            if ($request->routeIs('logout') || $request->is('logout')) {
+                // Déconnexion demandée depuis une page restée ouverte : on l'exécute si elle vient bien d'OptimiZe
+                $origine = $request->headers->get('origin') ?: $request->headers->get('referer');
+                if ($origine && parse_url($origine, PHP_URL_HOST) === $request->getHost()) {
+                    \Illuminate\Support\Facades\Auth::guard('web')->logout();
+                    $request->session()->invalidate();
+                    $request->session()->regenerateToken();
+                }
+                return redirect()->route('login');
+            }
+            $saisie = $request->except(['_token', '_method', 'password', 'password_confirmation', 'current_password']);
+            if ($request->routeIs('login') || $request->is('login')) {
+                return redirect()->route('login')->withInput($saisie)
+                    ->withErrors(['session' => 'La page de connexion avait expiré. Merci de vous reconnecter.']);
+            }
+            return redirect()->back(fallback: route('home'))->withInput($saisie)
+                ->withErrors(['session' => 'La page avait expiré : vos saisies sont conservées, merci de renvoyer le formulaire.']);
+        });
     })->create();

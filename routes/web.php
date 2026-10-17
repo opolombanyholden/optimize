@@ -69,7 +69,11 @@ Route::post('/p/qr/{token}', [PointageQrController::class, 'confirmer'])->name('
 Route::get('/p/g/{token}', [PointageGeneriqueController::class, 'show'])->name('pointage.qr-generique.show');
 Route::post('/p/g/{token}', [PointageGeneriqueController::class, 'check'])->name('pointage.qr-generique.check');
 
-Route::get('/login', [App\Http\Controllers\Auth\LoginController::class, 'showLoginForm'])->name('login');
+// Page de connexion jamais gardée en cache par le navigateur (jeton CSRF toujours frais)
+Route::get('/login', [App\Http\Controllers\Auth\LoginController::class, 'showLoginForm'])->middleware('cache.headers:no_store;private')->name('login');
+// Jeton CSRF à jour, pour un formulaire resté ouvert longtemps (voir la page de connexion)
+Route::get('/csrf-jeton', fn() => response()->json(['jeton' => csrf_token()])->header('Cache-Control', 'no-store, private'))
+    ->middleware('throttle:30,1')->name('csrf.jeton');
 Route::post('/login', [App\Http\Controllers\Auth\LoginController::class, 'login']);
 Route::post('/logout', [App\Http\Controllers\Auth\LoginController::class, 'logout'])->name('logout');
 // Code d'accès des anciennes adresses verrouillées (voir VerrouAncienneAdresse)

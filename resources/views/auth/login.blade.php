@@ -548,6 +548,23 @@
 </div>
 
 <script>
+    // Jeton CSRF : rafraîchi avant l'envoi si la page est ancienne ou restaurée depuis l'historique
+    (function () {
+        const form = document.querySelector('form[action="{{ route('login') }}"]');
+        if (!form) return;
+        let chargee = Date.now(), restauree = false, envoi = false;
+        window.addEventListener('pageshow', e => { if (e.persisted) restauree = true; });
+        form.addEventListener('submit', function (e) {
+            if (envoi || (!restauree && Date.now() - chargee < 10 * 60 * 1000)) return;
+            e.preventDefault();
+            fetch(@json(route('csrf.jeton')), { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
+                .then(r => r.json())
+                .then(d => { form.querySelector('input[name="_token"]').value = d.jeton; })
+                .catch(() => {})
+                .finally(() => { envoi = true; form.requestSubmit ? form.requestSubmit() : form.submit(); });
+        });
+    })();
+
     function togglePwd() {
         const input = document.getElementById('password');
         const eye   = document.getElementById('pwEye');
