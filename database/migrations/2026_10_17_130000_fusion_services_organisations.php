@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\Schema;
  * sont fusionnés dans les organisations (Système → Organisations).
  *
  *  - organisation_user : collaborateurs rattachés à une entité (ex-intranet_service_user)
- *  - chaque service existant est rapproché d'une organisation de même nom, ou en devient une
+ *  - chaque service existant est rapproché de l'organisation de même nom ; sans correspondance, il est
+ *    laissé de côté et ses liens sont détachés (aucune entité n'est créée dans l'organigramme)
  *  - courriers, objectifs, assignations de dysfonctionnements et listes de diffusion pointent
  *    désormais vers les organisations
  *  - fusion_services_organisations garde la correspondance (retour arrière)
@@ -18,11 +19,6 @@ use Illuminate\Support\Facades\Schema;
  */
 return new class extends Migration
 {
-    private const TYPES = [   // type_entite d'un service → libellé de type d'organisation
-        'direction' => 'DIRECTION', 'departement' => 'DIRECTION', 'service' => 'SERVICE',
-        'unite' => 'CELLULE/POLE', 'equipe' => 'EQUIPE', 'autre' => 'SERVICE',
-    ];
-
     public function up(): void
     {
         Schema::table('organisations', function (Blueprint $t) {
@@ -51,47 +47,19 @@ return new class extends Migration
             $t->boolean('creee')->default(false);   // organisation créée par la fusion (supprimée au retour arrière)
         });
 
-        // 1. Correspondance service → organisation (même nom, sinon création)
-        $types = DB::table('typesorganisations')->whereNull('deleted_at')->pluck('id', 'label')
-            ->mapWithKeys(fn($id, $l) => [mb_strtoupper(trim($l)) => $id]);
-        $typeDefaut = $types['SERVICE'] ?? $types->first();
-        $services = DB::table('intranet_services')->orderBy('id')->get();
+        // 1. Correspondance service → organisation de même nom (sans tenir compte des majuscules, accents, espaces).
+        //    Aucune entité n'est créée et l'organisation existante n'est pas modifiée : la structure officielle
+        //    reste celle de Système → Organisations. Un service sans correspondance est laissé de côté
+        //    (ses liens sont détachés : membres, objectifs, courriers, assignations, partages).
         $map = [];
-        foreach ($services as $s) {
-            // Même nom, sans tenir compte des majuscules, des accents ni des espaces (« Direction Générale » = « DIRECTION GENERALE »)
+        foreach (DB::table('intranet_services')->orderBy('id')->get() as $s) {
             $org = DB::table('organisations')->whereNull('deleted_at')
                 ->whereRaw("regexp_replace(translate(lower(trim(label)), 'àâäáãåéèêëíìîïóòôöõúùûüçñ', 'aaaaaaeeeeiiiiooooouuuucn'), '\\s+', ' ', 'g') = ?",
                     [preg_replace('/\s+/', ' ', \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii(trim($s->nom))))])
                 ->value('id');
-            $creee = false;
-            if (!$org) {
-                if (!$typeDefaut) continue;   // aucune nature d'organisation : rien à rattacher
-                $org = DB::table('organisations')->insertGetId([
-                    'label' => $s->nom, 'description' => $s->description,
-                    'typesorganisation_id' => $types[self::TYPES[$s->type_entite] ?? 'SERVICE'] ?? $typeDefaut,
-                    'chefs' => $s->chef_du_service_id, 'statut' => $s->est_actif ? 1 : 0,
-                    'created_at' => $s->created_at ?? now(), 'updated_at' => now(),
-                    'deleted_at' => $s->deleted_at,
-                ]);
-                $creee = true;
-            }
-            // Compléments repris du service quand l'organisation ne les a pas
-            $o = DB::table('organisations')->where('id', $org)->first();
-            $complements = array_filter([
-                'code' => $o->code ?: $s->code, 'email' => $o->email ?: $s->email,
-                'telephone' => $o->telephone ?: $s->telephone, 'localisation' => $o->localisation ?: $s->localisation,
-                'chefs' => $o->chefs ?: $s->chef_du_service_id,
-            ], fn($v) => $v !== null && $v !== '');
-            if ($complements) DB::table('organisations')->where('id', $org)->update($complements);
+            if (!$org) continue;
             $map[$s->id] = $org;
-            DB::table('fusion_services_organisations')->insert(['service_id' => $s->id, 'organisation_id' => $org, 'creee' => $creee]);
-        }
-        // Hiérarchie des organisations créées
-        foreach ($services as $s) {
-            if ($s->parent_id && isset($map[$s->id], $map[$s->parent_id])
-                && DB::table('fusion_services_organisations')->where('service_id', $s->id)->value('creee')) {
-                DB::table('organisations')->where('id', $map[$s->id])->update(['peres' => $map[$s->parent_id]]);
-            }
+            DB::table('fusion_services_organisations')->insert(['service_id' => $s->id, 'organisation_id' => $org, 'creee' => false]);
         }
 
         // 2. Membres
