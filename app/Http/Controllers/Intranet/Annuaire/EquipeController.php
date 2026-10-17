@@ -11,7 +11,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
-/** Annuaire — Équipes transverses (comités, taskforces, communautés…). */
+/**
+ * Annuaire — Équipes.
+ *  - Équipes formelles : les entités de l'organigramme (Système → Organisations), affichées ici en lecture.
+ *  - Équipes de travail : créées ici, pérennes (comité, communauté…) ou ponctuelles (circonstance, avec période).
+ */
 class EquipeController extends Controller
 {
     public function index()
@@ -21,7 +25,12 @@ class EquipeController extends Controller
             ->orderBy('nom')
             ->get();
 
-        return view('intranet.annuaire.equipes.index', compact('equipes'));
+        // Équipes formelles : entités de l'organigramme, avec leurs collaborateurs rattachés
+        $formelles = Organisation::actif()->with(['type:id,label', 'parent:id,label'])
+            ->withCount(['membres' => fn($q) => $q->whereNull('organisation_user.date_depart')])
+            ->ordonne()->get();
+
+        return view('intranet.annuaire.equipes.index', compact('equipes', 'formelles'));
     }
 
     public function show(Groupe $equipe)
@@ -34,7 +43,7 @@ class EquipeController extends Controller
     public function create(Request $request)
     {
         return view('intranet.annuaire.equipes.form', [
-            'equipe' => new Groupe(['couleur' => '#7C3AED']),
+            'equipe' => new Groupe(['couleur' => '#7C3AED', 'nature' => $request->query('nature') === 'ponctuelle' ? 'ponctuelle' : 'perenne']),
             'membresInitiaux' => [['id' => $request->user()->id, 'role' => 'animateur']],
         ] + $this->donneesSelecteur());
     }
@@ -49,9 +58,9 @@ class EquipeController extends Controller
 
     public function store(Request $request)
     {
-        $d = $this->valider($request);
+        $d = $this->periode($this->valider($request));
         $equipe = DB::transaction(function () use ($request, $d) {
-            $equipe = Groupe::create(collect($d)->only(['nom', 'description', 'couleur'])->all() + ['created_by' => $request->user()->id]);
+            $equipe = Groupe::create(collect($d)->only(['nom', 'description', 'couleur', 'nature', 'date_debut', 'date_fin'])->all() + ['created_by' => $request->user()->id]);
             $this->images($request, $equipe);
             $equipe->membres()->sync($this->membres($d));
             return $equipe;
@@ -62,9 +71,9 @@ class EquipeController extends Controller
 
     public function update(Request $request, Groupe $equipe)
     {
-        $d = $this->valider($request);
+        $d = $this->periode($this->valider($request));
         DB::transaction(function () use ($request, $d, $equipe) {
-            $equipe->update(collect($d)->only(['nom', 'description', 'couleur'])->all());
+            $equipe->update(collect($d)->only(['nom', 'description', 'couleur', 'nature', 'date_debut', 'date_fin'])->all());
             $this->images($request, $equipe);
             if ($request->has('membres_envoyes')) $equipe->membres()->sync($this->membres($d));
         });
@@ -117,6 +126,9 @@ class EquipeController extends Controller
             'nom'                 => 'required|string|max:255',
             'description'         => 'nullable|string|max:2000',
             'couleur'             => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'nature'              => ['required', Rule::in(array_keys(Groupe::NATURES))],
+            'date_debut'          => 'nullable|date',
+            'date_fin'            => 'nullable|date|after_or_equal:date_debut',
             'avatar'              => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'couverture'          => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
             'retirer_avatar'      => 'nullable|boolean',
@@ -129,7 +141,15 @@ class EquipeController extends Controller
             'avatar.max' => "L'image de profil ne doit pas dépasser 5 Mo.",
             'couverture.image' => "L'image de couverture doit être une image (JPG, PNG ou WebP).",
             'couverture.max' => "L'image de couverture ne doit pas dépasser 8 Mo.",
+            'date_fin.after_or_equal' => 'La date de fin doit suivre la date de début.',
         ]);
+    }
+
+    /** Une équipe pérenne n'a pas de période. */
+    private function periode(array $d): array
+    {
+        if (($d['nature'] ?? 'perenne') !== 'ponctuelle') { $d['date_debut'] = null; $d['date_fin'] = null; }
+        return $d;
     }
 
     /** [user_id => ['role' => …]] à partir de membres[i][id|role] (un rôle par personne, animateur prioritaire). */

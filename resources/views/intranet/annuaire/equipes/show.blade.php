@@ -46,6 +46,7 @@
         <div class="eqs-corps">
             <div class="eqs-av">@if($equipe->avatar)<img src="{{ $equipe->avatarUrl() }}" alt="">@else{{ $equipe->initiales }}@endif</div>
             <div class="eqs-titre">
+                <span class="badge rounded-pill {{ $equipe->est_terminee ? 'text-bg-secondary' : '' }}" style="{{ $equipe->est_terminee ? '' : 'background:#F5F3FF;color:#5B21B6;' }}font-size:.68rem;"><i class="fas {{ $equipe->nature === 'ponctuelle' ? 'fa-hourglass-half' : 'fa-infinity' }} me-1"></i>Équipe de travail · {{ $equipe->nature_libelle }}</span>
                 <h1>{{ $equipe->nom }}</h1>
                 <p>{{ $equipe->membres->count() }} membre{{ $equipe->membres->count() > 1 ? 's' : '' }}@if($equipe->auteur) · créée par {{ $equipe->auteur->prenoms }} {{ $equipe->auteur->name }} le {{ $equipe->created_at->format('d/m/Y') }} @endif</p>
             </div>

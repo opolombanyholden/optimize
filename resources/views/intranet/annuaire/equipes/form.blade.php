@@ -38,6 +38,13 @@
 .eq-teintes { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; }
 .eq-teinte { width:28px; height:28px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 1px #E2E8F0; cursor:pointer; }
 .eq-teinte[aria-pressed="true"] { box-shadow:0 0 0 2px #0F172A; }
+.eq-nature { display:flex; gap:.75rem; align-items:flex-start; border:2px solid #E2E8F0; border-radius:14px; padding:.8rem .9rem; cursor:pointer; height:100%; transition:border-color .15s, background .15s; }
+.eq-nature i { font-size:1.1rem; color:#94A3B8; margin-top:.15rem; width:20px; text-align:center; }
+.eq-nature strong { display:block; font-size:.9rem; color:#0F172A; }
+.eq-nature small { display:block; font-size:.76rem; color:#64748B; }
+.btn-check:checked + .eq-nature { border-color:var(--eq-c, #7C3AED); background:#FAF5FF; }
+.btn-check:checked + .eq-nature i { color:var(--eq-c, #7C3AED); }
+.btn-check:focus-visible + .eq-nature { outline:3px solid rgba(124,58,237,.35); outline-offset:2px; }
 .eq-barre { position:sticky; bottom:0; z-index:5; background:rgba(248,250,252,.92); backdrop-filter:blur(6px); border-top:1px solid #E2E8F0; padding:.75rem 0; margin-top:1rem; display:flex; justify-content:flex-end; gap:.5rem; }
 .eq-entete :focus-visible { outline:3px solid rgba(124,58,237,.45); outline-offset:2px; }
 @media (max-width: 575.98px) { .eq-corps { flex-direction:column; align-items:flex-start; margin-top:-48px; } .eq-titre { margin-top:0; width:100%; } .eq-avatar { width:92px; height:92px; } .eq-couv { height:150px; } }
@@ -84,6 +91,36 @@
             </div>
         </div>
         <div class="text-muted mt-1" style="font-size:.74rem;">Couverture : format large (ex. 1500 × 400), 8 Mo max · Profil : image carrée, 5 Mo max · JPG, PNG ou WebP.</div>
+
+        {{-- Type d'équipe de travail --}}
+        @php $nature = old('nature', $equipe->nature ?: 'perenne'); @endphp
+        <div class="eq-carte">
+            <h2>Type d'équipe de travail</h2>
+            <p class="eq-aide">Les directions, services et cellules de l'organigramme sont déjà des <strong>équipes formelles</strong> (Annuaire → Entités) : inutile de les recréer ici.</p>
+            <div class="row g-2" role="radiogroup" aria-label="Type d'équipe">
+                @foreach(['perenne' => ['fa-infinity', 'Pérenne', 'Fonctionne dans la durée : comité, commission, communauté de pratique…'],
+                          'ponctuelle' => ['fa-hourglass-half', 'Ponctuelle', 'Créée pour une circonstance : projet, événement, mission, taskforce…']] as $val => [$ic, $lib, $aide])
+                    <div class="col-md-6">
+                        <input type="radio" class="btn-check" name="nature" id="nature_{{ $val }}" value="{{ $val }}" @checked($nature === $val)>
+                        <label class="eq-nature" for="nature_{{ $val }}">
+                            <i class="fas {{ $ic }}"></i>
+                            <span><strong>{{ $lib }}</strong><small>{{ $aide }}</small></span>
+                        </label>
+                    </div>
+                @endforeach
+            </div>
+            <div class="row g-2 mt-1" id="eqPeriode" @if($nature !== 'ponctuelle') hidden @endif>
+                <div class="col-sm-6 col-md-4">
+                    <label for="eqDebut" class="form-label mb-1" style="font-size:.82rem;">Début</label>
+                    <input type="date" name="date_debut" id="eqDebut" class="form-control" value="{{ old('date_debut', $equipe->date_debut?->toDateString() ?? now()->toDateString()) }}">
+                </div>
+                <div class="col-sm-6 col-md-4">
+                    <label for="eqFin" class="form-label mb-1" style="font-size:.82rem;">Fin prévue <span class="text-muted fw-normal">(facultatif)</span></label>
+                    <input type="date" name="date_fin" id="eqFin" class="form-control" value="{{ old('date_fin', $equipe->date_fin?->toDateString()) }}">
+                </div>
+                <div class="col-md-4 d-flex align-items-end"><div class="text-muted" style="font-size:.76rem;">Une fois la date de fin passée, l'équipe est classée parmi les équipes terminées.</div></div>
+            </div>
+        </div>
 
         {{-- Présentation --}}
         <div class="eq-carte">
@@ -173,6 +210,14 @@
         else { const s = document.createElement('span'); s.id = 'eqInitiales'; z.prepend(s); initiales(); }
     });
     $('eqAvatarChoisir').addEventListener('click', () => $('eqFichierAvatar').click());
+
+    // Période visible pour une équipe ponctuelle
+    document.querySelectorAll('input[name="nature"]').forEach(r => r.addEventListener('change', () => {
+        $('eqPeriode').hidden = document.querySelector('input[name="nature"]:checked').value !== 'ponctuelle';
+    }));
+    // La couleur choisie colore aussi les cartes de choix
+    document.querySelector('.eq-form').style.setProperty('--eq-c', $('eqCouleur').value);
+    document.querySelectorAll('.eq-teinte, #eqTeinteLibre').forEach(el => el.addEventListener(el.type === 'color' ? 'input' : 'click', () => document.querySelector('.eq-form').style.setProperty('--eq-c', $('eqCouleur').value)));
 
     // Entrée dans la recherche de membres : ne pas envoyer le formulaire
     $('eqForm').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.sm-champ, .sm-filtre-entites')) e.preventDefault(); });

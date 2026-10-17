@@ -25,6 +25,7 @@
         </div>
         <div class="contact-detail-identity">
             <div class="contact-detail-badges">
+                <span class="opp-stage-badge" style="background:#0F766E;" title="Chaque entité de l'organigramme est une équipe formelle"><i class="fas fa-sitemap me-1"></i>Équipe formelle</span>
                 @if($service->code)<code class="opp-ref">{{ $service->code }}</code>@endif
                 @if($service->type)<span class="opp-stage-badge" style="background:#475569;">{{ $service->type->label }}</span>@endif
                 <span class="opp-stage-badge" style="background:{{ $color }};">{{ $service->membres->count() }} collaborateur(s)</span>
