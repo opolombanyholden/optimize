@@ -127,6 +127,7 @@
                 </ul>
                 <p class="text-muted mb-0 mt-2" style="font-size:.72rem;"><i class="fas fa-circle-info me-1"></i>Informations issues de Système → Organisations.</p>
             </div>
+            @include('systeme.organisations._carte', ['org' => $service])
         </div>
     </div>
 </div>

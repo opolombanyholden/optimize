@@ -89,6 +89,7 @@
                 </div>
             </div>
         </div>
+        @include('systeme.organisations._carte', ['org' => $organisation])
     </div>
 
     {{-- Sous-organisations --}}

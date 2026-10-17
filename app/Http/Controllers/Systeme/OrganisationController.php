@@ -50,10 +50,20 @@ class OrganisationController extends Controller
             'telephone' => 'nullable|string|max:50',
             'localisation' => 'nullable|string|max:255',
             'ordre' => 'nullable|integer|min:0|max:9999',
+            'latitude' => 'nullable|required_with:longitude|numeric|between:-90,90',
+            'longitude' => 'nullable|required_with:latitude|numeric|between:-180,180',
+            'croquis' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:10240',
+            'supprimer_croquis' => 'nullable|boolean',
+        ], [
+            'croquis.mimes' => 'Le croquis doit être une image (JPG, PNG, WebP) ou un PDF.',
+            'croquis.max' => 'Le croquis ne doit pas dépasser 10 Mo.',
+            'latitude.required_with' => 'Indiquez la latitude et la longitude, ou placez le repère sur la carte.',
+            'longitude.required_with' => 'Indiquez la latitude et la longitude, ou placez le repère sur la carte.',
         ]);
 
         $validated['statut'] = $validated['statut'] ?? 1;
-        Organisation::create($validated);
+        $organisation = Organisation::create(collect($validated)->except(['croquis', 'supprimer_croquis'])->all());
+        $this->enregistrerCroquis($request, $organisation);
 
         return redirect()->route('systeme.organisations.index')
             ->with('success', 'Organisation cr\u00e9\u00e9e avec succ\u00e8s.');
@@ -93,9 +103,19 @@ class OrganisationController extends Controller
             'telephone' => 'nullable|string|max:50',
             'localisation' => 'nullable|string|max:255',
             'ordre' => 'nullable|integer|min:0|max:9999',
+            'latitude' => 'nullable|required_with:longitude|numeric|between:-90,90',
+            'longitude' => 'nullable|required_with:latitude|numeric|between:-180,180',
+            'croquis' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:10240',
+            'supprimer_croquis' => 'nullable|boolean',
+        ], [
+            'croquis.mimes' => 'Le croquis doit être une image (JPG, PNG, WebP) ou un PDF.',
+            'croquis.max' => 'Le croquis ne doit pas dépasser 10 Mo.',
+            'latitude.required_with' => 'Indiquez la latitude et la longitude, ou placez le repère sur la carte.',
+            'longitude.required_with' => 'Indiquez la latitude et la longitude, ou placez le repère sur la carte.',
         ]);
 
-        $organisation->update($validated);
+        $organisation->update(collect($validated)->except(['croquis', 'supprimer_croquis'])->all());
+        $this->enregistrerCroquis($request, $organisation);
 
         return redirect()->route('systeme.organisations.index')
             ->with('success', 'Organisation mise \u00e0 jour avec succ\u00e8s.');
@@ -108,5 +128,20 @@ class OrganisationController extends Controller
 
         return redirect()->route('systeme.organisations.index')
             ->with('success', 'Organisation supprim\u00e9e avec succ\u00e8s.');
+    }
+
+    /** Croquis (plan d'accès) : nouveau fichier, remplacement ou suppression. */
+    private function enregistrerCroquis(Request $request, Organisation $organisation): void
+    {
+        $ancien = $organisation->croquis;
+        if ($request->hasFile('croquis')) {
+            $f = $request->file('croquis');
+            $organisation->update(['croquis' => $f->store('organisations/croquis', 'public'), 'croquis_nom' => mb_substr($f->getClientOriginalName(), 0, 255)]);
+        } elseif ($request->boolean('supprimer_croquis')) {
+            $organisation->update(['croquis' => null, 'croquis_nom' => null]);
+        } else {
+            return;
+        }
+        if ($ancien && $ancien !== $organisation->croquis) \Illuminate\Support\Facades\Storage::disk('public')->delete($ancien);
     }
 }

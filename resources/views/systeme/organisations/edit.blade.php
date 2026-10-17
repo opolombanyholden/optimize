@@ -19,7 +19,7 @@
 
 <div class="card data-card">
     <div class="card-body">
-        <form method="POST" action="{{ route('systeme.organisations.update', $organisation) }}">
+        <form method="POST" enctype="multipart/form-data" action="{{ route('systeme.organisations.update', $organisation) }}">
             @csrf
             @method('PUT')
 
@@ -126,6 +126,8 @@
                         <option value="0" {{ old('statut', $organisation->statut) == 0 ? 'selected' : '' }}>Inactif</option>
                     </select>
                 </div>
+
+                @include('systeme.organisations._localisation')
             </div>
 
             <div class="mt-4 d-flex gap-2">

@@ -14,12 +14,15 @@ class Organisation extends Model
         'typesorganisation_id', 'chefs', 'peres',
         'statut', 'extra_attributes',
         'code', 'email', 'telephone', 'localisation', 'ordre',
+        'latitude', 'longitude', 'croquis', 'croquis_nom',
     ];
 
     protected function casts(): array
     {
         return [
             'extra_attributes' => 'array',
+            'latitude' => 'float',
+            'longitude' => 'float',
         ];
     }
 
@@ -54,6 +57,21 @@ class Organisation extends Model
     public function membresActifs()
     {
         return $this->membres()->wherePivotNull('date_depart');
+    }
+
+    public function aPosition(): bool
+    {
+        return $this->latitude !== null && $this->longitude !== null;
+    }
+
+    public function croquisUrl(): ?string
+    {
+        return $this->croquis ? asset('storage/'.$this->croquis) : null;
+    }
+
+    public function croquisEstImage(): bool
+    {
+        return (bool) preg_match('/\.(jpe?g|png|webp|gif)$/i', (string) $this->croquis);
     }
 
     /** Tri d'affichage : d'abord l'ordre défini, puis les entités sans ordre par ordre alphabétique. */
