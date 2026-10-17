@@ -10,7 +10,6 @@ use App\Models\TypeDysfonctionnement;
 use App\Models\Organisation;
 use App\Models\User;
 use App\Models\Intranet\Groupe;
-use App\Models\Intranet\Service;
 use Illuminate\Http\Request;
 
 class DysfonctionnementController extends Controller
@@ -208,7 +207,7 @@ class DysfonctionnementController extends Controller
             'immobilisations' => Immobilisation::orderBy('designation')->get(),
             'priorites'       => Dysfonctionnement::PRIORITES,
             'usersDispo'      => User::orderBy('name')->get(['id', 'name', 'prenoms']),
-            'servicesDispo'   => Service::orderBy('nom')->get(['id', 'nom']),
+            'servicesDispo'   => Organisation::actif()->orderBy('label')->get(['id', 'label']),
             'groupesDispo'    => Groupe::orderBy('nom')->get(['id', 'nom']),
             'entitesDispo'    => Organisation::orderBy('label')->get(['id', 'label']),
         ];

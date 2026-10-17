@@ -11,7 +11,6 @@ use App\Models\Intranet\PieceJointe;
 use App\Models\Intranet\Tache;
 use App\Models\Social\SocialGroup;
 use App\Models\Social\SocialGroupMember;
-use App\Models\Intranet\Service;
 use App\Models\Organisation;
 use App\Models\Social\Post;
 use App\Models\User;

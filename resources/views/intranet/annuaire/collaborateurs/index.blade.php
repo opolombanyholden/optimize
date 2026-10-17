@@ -97,8 +97,8 @@
                 <label class="form-label" style="font-size:.72rem;">Type</label>
                 <select name="type_entite" class="form-select">
                     <option value="">Tous types</option>
-                    @foreach(\App\Models\Intranet\Service::TYPES_ENTITE as $k => $lbl)
-                        <option value="{{ $k }}" {{ $typeEntite === $k ? 'selected' : '' }}>{{ $lbl }}</option>
+                    @foreach($types as $t)
+                        <option value="{{ $t->id }}" {{ (string) $typeEntite === (string) $t->id ? 'selected' : '' }}>{{ \Illuminate\Support\Str::ucfirst(mb_strtolower($t->label)) }}</option>
                     @endforeach
                 </select>
             </div>
@@ -133,7 +133,7 @@
                 $palette = ['#7C3AED','#059669','#D97706','#0891B2','#0D9488','#4F46E5','#DC2626','#16A34A'];
                 $color = $palette[$u->id % 8];
                 $initials = strtoupper(substr($u->prenoms ?? $u->name, 0, 1)) . strtoupper(substr($u->name, 0, 1));
-                $servicePrincipal = $u->services->where('pivot.est_principal', true)->first() ?? $u->services->first();
+                $servicePrincipal = $u->entites->where('pivot.est_principal', true)->first() ?? $u->entites->first();
             @endphp
             <div class="col-md-4 col-lg-3">
                 <a href="{{ route('intranet.annuaire.collaborateurs.show', $u) }}" class="form-card h-100 d-block" style="text-decoration:none;color:inherit;">
@@ -170,7 +170,7 @@
                     <tr>
                         <th>Nom</th>
                         <th>Poste</th>
-                        <th>Service principal</th>
+                        <th>Entité principale</th>
                         <th>Email</th>
                         <th>Téléphone</th>
                         <th>Matricule</th>
@@ -178,7 +178,7 @@
                 </thead>
                 <tbody>
                     @foreach($users as $u)
-                    @php $sp = $u->services->where('pivot.est_principal', true)->first() ?? $u->services->first(); @endphp
+                    @php $sp = $u->entites->where('pivot.est_principal', true)->first() ?? $u->entites->first(); @endphp
                     <tr>
                         <td><a href="{{ route('intranet.annuaire.collaborateurs.show', $u) }}"><strong>{{ $u->prenoms }} {{ $u->name }}</strong></a></td>
                         <td>{{ $u->poste ?? '—' }}</td>

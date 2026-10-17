@@ -7,7 +7,7 @@ use App\Http\Requests\Intranet\CourrierRequest;
 use App\Models\Intranet\Courrier;
 use App\Models\Intranet\Groupe;
 use App\Models\Intranet\PieceJointe;
-use App\Models\Intranet\Service;
+use App\Models\Organisation;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -53,7 +53,7 @@ class CourrierController extends Controller
     {
         return view('intranet.courriers.create', [
             'courrier'      => new Courrier(['type' => 'entrant', 'statut' => 'recu', 'date_reception' => now()->toDateString()]),
-            'services'      => Service::orderBy('nom')->get(),
+            'services'      => Organisation::actif()->orderBy('label')->get(),
             'utilisateurs'  => User::actif()->orderBy('name')->get(['id', 'name', 'prenoms', 'email', 'email_interne']),
             'users'         => User::actif()->orderBy('name')->get(['id', 'name', 'prenoms', 'email', 'email_interne']),
             'groupes'       => Groupe::orderBy('nom')->get(['id', 'nom', 'couleur']),
@@ -133,7 +133,7 @@ class CourrierController extends Controller
 
         return view('intranet.courriers.edit', [
             'courrier'      => $courrier,
-            'services'      => Service::orderBy('nom')->get(),
+            'services'      => Organisation::actif()->orderBy('label')->get(),
             'utilisateurs'  => User::actif()->orderBy('name')->get(['id', 'name', 'prenoms', 'email', 'email_interne']),
             'users'         => User::actif()->orderBy('name')->get(['id', 'name', 'prenoms', 'email', 'email_interne']),
             'groupes'       => Groupe::orderBy('nom')->get(['id', 'nom', 'couleur']),

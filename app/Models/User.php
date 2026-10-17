@@ -101,20 +101,28 @@ class User extends Authenticatable
         return $this->hasMany(\App\Models\Intranet\Commentaire::class, 'user_id');
     }
 
+    /** Entités de l'organisation (Système → Organisations) auxquelles l'utilisateur est rattaché. */
+    public function entites()
+    {
+        return $this->belongsToMany(\App\Models\Organisation::class, 'organisation_user', 'user_id', 'organisation_id')
+            ->withPivot(['poste', 'est_principal', 'date_arrivee', 'date_depart'])
+            ->withTimestamps();
+    }
+
+    /** @deprecated ancien nom (services de l'annuaire, désormais fusionnés dans les organisations) */
     public function services()
     {
-        return $this->belongsToMany(
-            \App\Models\Intranet\Service::class,
-            'intranet_service_user',
-            'user_id',
-            'service_id'
-        )->withPivot(['poste', 'est_principal', 'date_arrivee', 'date_depart'])
-         ->withTimestamps();
+        return $this->entites();
+    }
+
+    public function entitePrincipale()
+    {
+        return $this->entites()->wherePivot('est_principal', true)->first();
     }
 
     public function servicePrincipal()
     {
-        return $this->services()->wherePivot('est_principal', true)->first();
+        return $this->entitePrincipale();
     }
 
     // Scopes

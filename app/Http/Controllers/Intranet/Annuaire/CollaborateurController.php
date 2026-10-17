@@ -3,7 +3,8 @@
 namespace App\Http\Controllers\Intranet\Annuaire;
 
 use App\Http\Controllers\Controller;
-use App\Models\Intranet\Service;
+use App\Models\Organisation;
+use App\Models\TypeOrganisation;
 use App\Models\User;
 use Illuminate\Http\Request;
 
@@ -25,12 +26,12 @@ class CollaborateurController extends Controller
         $mesEquipesIds  = collect();
         if ($monId) {
             $monUser = User::find($monId);
-            $mesServicesIds = $monUser?->services()->pluck('intranet_services.id') ?? collect();
+            $mesServicesIds = $monUser?->entites()->pluck('organisations.id') ?? collect();
             $mesEquipesIds  = $monUser?->groupesIntranet()->pluck('intranet_groupes.id') ?? collect();
         }
 
         $users = User::actif()
-            ->with(['services', 'roles', 'groupesIntranet'])
+            ->with(['entites', 'roles', 'groupesIntranet'])
             ->when($q, fn($qb) => $qb->where(function ($w) use ($q) {
                 $w->where('name', 'like', "%{$q}%")
                   ->orWhere('prenoms', 'like', "%{$q}%")
@@ -38,37 +39,38 @@ class CollaborateurController extends Controller
                   ->orWhere('matricule', 'like', "%{$q}%")
                   ->orWhere('poste', 'like', "%{$q}%");
             }))
-            ->when($serviceId, fn($qb) => $qb->whereHas('services', fn($s) => $s->where('intranet_services.id', $serviceId)))
-            ->when($typeEntite, fn($qb) => $qb->whereHas('services', fn($s) => $s->where('type_entite', $typeEntite)))
+            ->when($serviceId, fn($qb) => $qb->whereHas('entites', fn($s) => $s->whereIn('organisations.id', Organisation::idsAvecSousEntites((int) $serviceId))))
+            ->when($typeEntite, fn($qb) => $qb->whereHas('entites', fn($s) => $s->where('typesorganisation_id', (int) $typeEntite)))
             ->when($equipeId, fn($qb) => $qb->whereHas('groupesIntranet', fn($g) => $g->where('intranet_groupes.id', $equipeId)))
             ->when($mode === 'mes_entites' && $mesServicesIds->isNotEmpty(),
-                fn($qb) => $qb->whereHas('services', fn($s) => $s->whereIn('intranet_services.id', $mesServicesIds)))
+                fn($qb) => $qb->whereHas('entites', fn($s) => $s->whereIn('organisations.id', $mesServicesIds)))
             ->when($mode === 'mes_equipes' && $mesEquipesIds->isNotEmpty(),
                 fn($qb) => $qb->whereHas('groupesIntranet', fn($g) => $g->whereIn('intranet_groupes.id', $mesEquipesIds)))
             ->orderBy('name')
             ->paginate(24)
             ->withQueryString();
 
-        $services = Service::actif()->orderBy('nom')->get();
+        $services = Organisation::actif()->orderBy('label')->get();
+        $types    = TypeOrganisation::whereIn('id', $services->pluck('typesorganisation_id')->unique())->orderBy('label')->get(['id', 'label']);
         $equipes  = \App\Models\Intranet\Groupe::orderBy('nom')->get();
 
         $stats = [
             'total'           => User::actif()->count(),
-            'avec_service'    => User::actif()->whereHas('services')->count(),
-            'sans_service'    => User::actif()->whereDoesntHave('services')->count(),
+            'avec_service'    => User::actif()->whereHas('entites')->count(),
+            'sans_service'    => User::actif()->whereDoesntHave('entites')->count(),
             'services_actifs' => $services->count(),
             'mes_entites'     => $mesServicesIds->count(),
             'mes_equipes'     => $mesEquipesIds->count(),
         ];
 
         return view('intranet.annuaire.collaborateurs.index', compact(
-            'users', 'services', 'equipes', 'stats', 'vue', 'mode', 'typeEntite'
+            'users', 'services', 'types', 'equipes', 'stats', 'vue', 'mode', 'typeEntite'
         ));
     }
 
     public function show(User $collaborateur)
     {
-        $collaborateur->load(['services', 'roles', 'employee', 'groupesIntranet']);
+        $collaborateur->load(['entites.type', 'roles', 'employee', 'groupesIntranet']);
 
         return view('intranet.annuaire.collaborateurs.show', ['user' => $collaborateur]);
     }

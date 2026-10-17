@@ -32,7 +32,7 @@ class Objectif extends Model
     public function sousObjectifs() { return $this->hasMany(Objectif::class, 'parent_id'); }
     public function auteur()        { return $this->belongsTo(User::class, 'created_by'); }
     public function responsable()   { return $this->belongsTo(User::class, 'responsable_id'); }
-    public function service()       { return $this->belongsTo(Service::class, 'service_id'); }
+    public function service()       { return $this->belongsTo(\App\Models\Organisation::class, 'service_id'); }
     public function projets()       { return $this->hasMany(Projet::class, 'objectif_id'); }
     public function taches()        { return $this->hasMany(Tache::class, 'objectif_id'); }
     public function plansAction()   { return $this->hasMany(PlanAction::class, 'objectif_id'); }

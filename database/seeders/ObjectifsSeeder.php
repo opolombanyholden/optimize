@@ -7,7 +7,7 @@ use App\Models\Intranet\Kpi;
 use App\Models\Intranet\KpiValeur;
 use App\Models\Intranet\Objectif;
 use App\Models\Intranet\PlanAction;
-use App\Models\Intranet\Service;
+use App\Models\Organisation;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -22,7 +22,7 @@ class ObjectifsSeeder extends Seeder
         }
 
         $userIdBy = User::pluck('id', 'email');
-        $serviceIdBy = Service::pluck('id', 'code');
+        $serviceIdBy = Organisation::whereNotNull('code')->pluck('id', 'code');
 
         // ── Objectifs stratégiques (Organisation) ──
         $strategiques = [

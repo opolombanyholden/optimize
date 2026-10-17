@@ -3,7 +3,8 @@
 namespace Database\Seeders;
 
 use App\Models\Intranet\Groupe;
-use App\Models\Intranet\Service;
+use App\Models\Organisation;
+use App\Models\TypeOrganisation;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -67,8 +68,13 @@ class AnnuaireSeeder extends Seeder
             ['nom' => 'Achats & Approvisionnement',   'code' => 'APP',  'couleur' => '#0891B2', 'icone' => 'fa-cart-flatbed',  'localisation' => 'RDC',     'description' => 'Achats, fournisseurs, supply chain.'],
         ];
 
+        // Entités de démonstration dans la structure de l'organisation (Système → Organisations)
+        $type = TypeOrganisation::firstOrCreate(['label' => 'SERVICE'])->id;
         foreach ($services as $sd) {
-            Service::firstOrCreate(['code' => $sd['code']], array_merge($sd, ['est_actif' => true]));
+            Organisation::firstOrCreate(['code' => $sd['code']], [
+                'label' => $sd['nom'], 'description' => $sd['description'], 'localisation' => $sd['localisation'],
+                'typesorganisation_id' => $type, 'statut' => 1,
+            ]);
         }
 
         // Affecter les chefs de service
@@ -82,10 +88,10 @@ class AnnuaireSeeder extends Seeder
         ];
 
         foreach ($assignations as $code => $email) {
-            $service = Service::where('code', $code)->first();
+            $service = Organisation::where('code', $code)->first();
             $chef    = User::where('email', $email)->first();
             if ($service && $chef) {
-                $service->update(['chef_du_service_id' => $chef->id]);
+                $service->update(['chefs' => $chef->id]);
             }
         }
 
@@ -112,7 +118,7 @@ class AnnuaireSeeder extends Seeder
         ];
 
         foreach ($membres as $code => $list) {
-            $service = Service::where('code', $code)->first();
+            $service = Organisation::where('code', $code)->first();
             if (! $service) continue;
             foreach ($list as $m) {
                 $user = User::where('email', $m['email'])->first();

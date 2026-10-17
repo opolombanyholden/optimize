@@ -6,6 +6,10 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * @deprecated Les services de l'annuaire sont fusionnés dans les organisations (App\Models\Organisation,
+ * migration 2026_10_17_130000_fusion_services_organisations). Conservé pour le retour arrière uniquement.
+ */
 class Service extends Model
 {
     use SoftDeletes;

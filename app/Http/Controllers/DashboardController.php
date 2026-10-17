@@ -21,7 +21,7 @@ use App\Models\Intranet\Opportunite;
 use App\Models\Intranet\Projet;
 use App\Models\Intranet\Publication;
 use App\Models\Intranet\Ressource;
-use App\Models\Intranet\Service;
+use App\Models\Organisation;
 use App\Models\Intranet\Tache;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -82,7 +82,7 @@ class DashboardController extends Controller
 
         // ── ANNUAIRE ────────────────────────────────────────────────
         $totalCollaborateurs = User::actif()->count();
-        $totalServices       = Service::actif()->count();
+        $totalServices       = Organisation::actif()->count();
         $totalEquipes        = Groupe::count();
 
         // ── OBJECTIFS & KPI ─────────────────────────────────────────

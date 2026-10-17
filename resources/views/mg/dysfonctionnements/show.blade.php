@@ -139,7 +139,6 @@
                         @php
                             [$icon, $bg, $color, $label] = match($a->assignable_type) {
                                 \App\Models\User::class             => ['fa-user',        '#EEF2FF', '#4F46E5', trim(($a->assignable->prenoms ?? '').' '.($a->assignable->name ?? '—'))],
-                                \App\Models\Intranet\Service::class => ['fa-building',    '#ECFEFF', '#0891B2', $a->assignable->nom   ?? '—'],
                                 \App\Models\Intranet\Groupe::class  => ['fa-people-group','#F5F3FF', '#7C3AED', $a->assignable->nom   ?? '—'],
                                 \App\Models\Organisation::class     => ['fa-sitemap',     '#FFFBEB', '#D97706', $a->assignable->label ?? '—'],
                                 default => ['fa-question','#F1F5F9','#64748B','?'],

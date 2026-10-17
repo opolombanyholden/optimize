@@ -1,55 +1,66 @@
 @extends('layouts.app')
-@section('title', $service->nom . ' — Service')
+@section('title', $service->label . ' — Annuaire')
 
 @section('breadcrumb')
 <ol class="breadcrumb mb-0" style="font-size:.78rem;">
     <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Intranet</a></li>
     <li class="breadcrumb-item">Annuaire</li>
-    <li class="breadcrumb-item"><a href="{{ route('intranet.annuaire.services.index') }}">Services</a></li>
-    @if($service->parent)<li class="breadcrumb-item"><a href="{{ route('intranet.annuaire.services.show', $service->parent) }}">{{ $service->parent->nom }}</a></li>@endif
-    <li class="breadcrumb-item active">{{ $service->nom }}</li>
+    <li class="breadcrumb-item"><a href="{{ route('intranet.annuaire.services.index') }}">Entités</a></li>
+    @if($service->parent)<li class="breadcrumb-item"><a href="{{ route('intranet.annuaire.services.show', $service->parent) }}">{{ $service->parent->label }}</a></li>@endif
+    <li class="breadcrumb-item active">{{ $service->label }}</li>
 </ol>
 @endsection
 
 @section('content')
-@php $color = $service->couleur ?? '#0D9488'; @endphp
+@php
+    $color = '#0D9488';
+    $peutRattacher = auth()->user()->can('assign:organisation');
+    $peutModifier = auth()->user()->can('update:organisation');
+@endphp
 <div class="page-intranet" style="--accent: {{ $color }};">
 
     <div class="contact-detail-header" style="border-top-color: {{ $color }};">
         <div class="contact-detail-photo" style="background: {{ $color }}; display:flex;align-items:center;justify-content:center;">
-            <i class="fas {{ $service->icone ?? 'fa-building' }}" style="color:#fff;font-size:1.5rem;"></i>
+            <i class="fas fa-sitemap" style="color:#fff;font-size:1.5rem;"></i>
         </div>
         <div class="contact-detail-identity">
             <div class="contact-detail-badges">
                 @if($service->code)<code class="opp-ref">{{ $service->code }}</code>@endif
-                <span class="opp-stage-badge" style="background:{{ $color }};">{{ $service->membres->count() }} membre(s)</span>
-                @if(!$service->est_actif)<span class="opp-stage-badge" style="background:#94A3B8;">Inactif</span>@endif
+                @if($service->type)<span class="opp-stage-badge" style="background:#475569;">{{ $service->type->label }}</span>@endif
+                <span class="opp-stage-badge" style="background:{{ $color }};">{{ $service->membres->count() }} collaborateur(s)</span>
+                @if((int) $service->statut !== 1)<span class="opp-stage-badge" style="background:#94A3B8;">Inactive</span>@endif
             </div>
-            <h1 class="contact-detail-name">{{ $service->nom }}</h1>
+            <h1 class="contact-detail-name">{{ $service->label }}</h1>
             @if($service->parent)
-            <a href="{{ route('intranet.annuaire.services.show', $service->parent) }}" class="contact-detail-orga"><i class="fas fa-arrow-up-from-bracket"></i> {{ $service->parent->nom }}</a>
+            <a href="{{ route('intranet.annuaire.services.show', $service->parent) }}" class="contact-detail-orga"><i class="fas fa-arrow-up-from-bracket"></i> {{ $service->parent->label }}</a>
             @endif
         </div>
         <div class="contact-detail-actions">
-            <a href="{{ route('intranet.annuaire.services.index') }}" class="btn btn-light"><i class="fas fa-arrow-left me-1"></i> Tous les services</a>
+            <a href="{{ route('intranet.annuaire.services.index') }}" class="btn btn-light"><i class="fas fa-arrow-left me-1"></i> Toutes les entités</a>
+            @if($peutModifier)
+                <a href="{{ route('systeme.organisations.edit', $service->id) }}" class="btn btn-light"><i class="fas fa-pen-to-square me-1"></i> Modifier</a>
+            @endif
+            @if($peutRattacher)
             <button class="btn btn-intranet" style="background:{{ $color }};" data-bs-toggle="modal" data-bs-target="#modalAddMember">
-                <i class="fas fa-user-plus me-1"></i> Ajouter un membre
+                <i class="fas fa-user-plus me-1"></i> Rattacher un collaborateur
             </button>
+            @endif
         </div>
     </div>
 
-    @if($service->description)
+    @if($service->introduction || $service->description)
     <div class="contact-detail-card mt-3">
-        <h4 class="contact-detail-card-title"><i class="fas fa-align-left"></i> Description</h4>
-        <p style="font-size:.85rem;color:#475569;">{{ $service->description }}</p>
+        <h4 class="contact-detail-card-title"><i class="fas fa-align-left"></i> Présentation</h4>
+        @if($service->introduction)<p style="font-size:.88rem;color:#334155;font-weight:500;">{{ $service->introduction }}</p>@endif
+        @if($service->description)<p style="font-size:.85rem;color:#475569;white-space:pre-line;" class="mb-0">{{ $service->description }}</p>@endif
     </div>
     @endif
 
     <div class="row g-4 mt-1">
         <div class="col-lg-8">
-            {{-- Membres --}}
+            {{-- Collaborateurs rattachés --}}
             <div class="contact-detail-card">
-                <h4 class="contact-detail-card-title"><i class="fas fa-users"></i> Membres ({{ $service->membres->count() }})</h4>
+                <h4 class="contact-detail-card-title"><i class="fas fa-users"></i> Collaborateurs ({{ $service->membres->count() }})</h4>
                 @if($service->membres->count())
                 <div class="row g-2">
                     @foreach($service->membres as $m)
@@ -65,32 +76,35 @@
                                 <a href="{{ route('intranet.annuaire.collaborateurs.show', $m) }}" style="text-decoration:none;color:inherit;">
                                     <strong style="font-size:.8rem;">{{ $m->prenoms }} {{ $m->name }}</strong>
                                 </a>
-                                @if($m->pivot->poste)<div style="font-size:.65rem;color:#64748B;">{{ $m->pivot->poste }}</div>@endif
+                                <div style="font-size:.65rem;color:#64748B;">{{ $m->pivot->poste ?: $m->poste }}</div>
                             </div>
-                            @if($m->pivot->est_principal)<span class="opp-stage-badge" style="background:#16A34A;font-size:.55rem;">Principal</span>@endif
-                            <form action="{{ route('intranet.annuaire.services.membres.detach', [$service, $m]) }}" method="POST" onsubmit="return confirm('Retirer ce membre ?');">
+                            @if($m->pivot->est_principal)<span class="opp-stage-badge" style="background:#16A34A;font-size:.55rem;">Principale</span>@endif
+                            @if($peutRattacher)
+                            <form action="{{ route('intranet.annuaire.services.membres.detach', [$service, $m]) }}" method="POST" onsubmit="return confirm('Retirer ce collaborateur de l\'entité ?');">
                                 @csrf @method('DELETE')
-                                <button class="ged-action-btn" title="Retirer"><i class="fas fa-xmark text-danger" style="font-size:.7rem;"></i></button>
+                                <button class="ged-action-btn" title="Retirer de l'entité" aria-label="Retirer {{ $m->prenoms }} {{ $m->name }} de l'entité"><i class="fas fa-xmark text-danger" style="font-size:.7rem;"></i></button>
                             </form>
+                            @endif
                         </div>
                     </div>
                     @endforeach
                 </div>
                 @else
-                <p class="text-muted small mb-0">Aucun membre.</p>
+                <p class="text-muted small mb-0">Aucun collaborateur rattaché à cette entité.@if($peutRattacher) Utilisez « Rattacher un collaborateur ».@endif</p>
                 @endif
             </div>
 
-            {{-- Sous-services --}}
-            @if($service->sousServices->count())
+            {{-- Sous-entités --}}
+            @if($service->enfants->count())
             <div class="contact-detail-card mt-3">
-                <h4 class="contact-detail-card-title"><i class="fas fa-sitemap"></i> Sous-services ({{ $service->sousServices->count() }})</h4>
+                <h4 class="contact-detail-card-title"><i class="fas fa-sitemap"></i> Sous-entités ({{ $service->enfants->count() }})</h4>
                 <div class="d-flex flex-column gap-2">
-                    @foreach($service->sousServices as $sub)
+                    @foreach($service->enfants as $sub)
                     <a href="{{ route('intranet.annuaire.services.show', $sub) }}" class="d-flex align-items-center gap-2 p-2" style="background:#F8FAFC;border-radius:8px;text-decoration:none;color:inherit;">
-                        <i class="fas {{ $sub->icone ?? 'fa-building' }}" style="color:{{ $sub->couleur ?? '#0D9488' }};"></i>
-                        <strong style="flex:1;font-size:.85rem;">{{ $sub->nom }}</strong>
-                        @if($sub->chef)<span style="font-size:.7rem;color:#64748B;">Chef : {{ $sub->chef->prenoms }} {{ $sub->chef->name }}</span>@endif
+                        <i class="fas fa-sitemap" style="color:{{ $color }};"></i>
+                        <strong style="flex:1;font-size:.85rem;">{{ $sub->label }}</strong>
+                        <span style="font-size:.7rem;color:#64748B;">{{ $sub->membres_count }} collaborateur(s)</span>
+                        @if($sub->chef)<span style="font-size:.7rem;color:#64748B;">Responsable : {{ $sub->chef->prenoms }} {{ $sub->chef->name }}</span>@endif
                     </a>
                     @endforeach
                 </div>
@@ -103,55 +117,56 @@
                 <h4 class="contact-detail-card-title"><i class="fas fa-circle-info"></i> Informations</h4>
                 <ul class="contact-info-list">
                     @if($service->chef)
-                    <li><strong>Chef :</strong> <a href="{{ route('intranet.annuaire.collaborateurs.show', $service->chef) }}">{{ $service->chef->prenoms }} {{ $service->chef->name }}</a></li>
+                    <li><strong>Responsable :</strong> <a href="{{ route('intranet.annuaire.collaborateurs.show', $service->chef) }}">{{ $service->chef->prenoms }} {{ $service->chef->name }}</a></li>
                     @endif
+                    @if($service->type)<li><strong>Nature :</strong> {{ $service->type->label }}</li>@endif
                     @if($service->email)<li><i class="fas fa-envelope"></i> <a href="mailto:{{ $service->email }}">{{ $service->email }}</a></li>@endif
                     @if($service->telephone)<li><i class="fas fa-phone"></i> {{ $service->telephone }}</li>@endif
                     @if($service->localisation)<li><i class="fas fa-location-dot"></i> {{ $service->localisation }}</li>@endif
                     <li><strong>Effectif :</strong> {{ $service->membres->count() }}</li>
-                    <li><strong>Créé le :</strong> {{ $service->created_at->format('d/m/Y') }}</li>
                 </ul>
+                <p class="text-muted mb-0 mt-2" style="font-size:.72rem;"><i class="fas fa-circle-info me-1"></i>Informations issues de Système → Organisations.</p>
             </div>
         </div>
     </div>
 </div>
 
-{{-- Modale ajout membre --}}
+@if($peutRattacher)
+{{-- Modale : rattacher un collaborateur --}}
 <div class="modal fade" id="modalAddMember" tabindex="-1">
     <div class="modal-dialog">
         <form method="POST" class="modal-content" action="{{ route('intranet.annuaire.services.membres.attach', $service) }}">
             @csrf
-            <div class="modal-header"><h5 class="modal-title">Ajouter un membre au service</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-header"><h5 class="modal-title">Rattacher un collaborateur à « {{ $service->label }} »</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
             <div class="modal-body">
                 <div class="mb-3">
-                    <label class="form-label">Collaborateur <span class="text-danger">*</span></label>
-                    <select name="user_id" class="form-select" required>
+                    <label class="form-label" for="amUser">Collaborateur <span class="text-danger">*</span></label>
+                    <select name="user_id" id="amUser" class="form-select" required>
                         <option value="">— Choisir —</option>
-                        @foreach(\App\Models\User::actif()->orderBy('name')->get() as $u)
-                            @if(!$service->membres->contains($u->id))
+                        @foreach($candidats as $u)
                             <option value="{{ $u->id }}">{{ $u->prenoms }} {{ $u->name }}</option>
-                            @endif
                         @endforeach
                     </select>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Poste dans ce service</label>
-                    <input type="text" name="poste" class="form-control" placeholder="Développeur, Comptable...">
+                    <label class="form-label" for="amPoste">Fonction dans l'entité</label>
+                    <input type="text" name="poste" id="amPoste" class="form-control" placeholder="Laissez vide pour reprendre le poste du collaborateur">
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Date d'arrivée</label>
-                    <input type="date" name="date_arrivee" class="form-control" value="{{ now()->toDateString() }}">
+                    <label class="form-label" for="amDate">Date d'arrivée</label>
+                    <input type="date" name="date_arrivee" id="amDate" class="form-control" value="{{ now()->toDateString() }}">
                 </div>
                 <div class="form-check form-switch">
-                    <input class="form-check-input" type="checkbox" name="est_principal" id="estPrincipal" value="1">
-                    <label class="form-check-label" for="estPrincipal">Service principal du collaborateur</label>
+                    <input class="form-check-input" type="checkbox" name="est_principal" id="estPrincipal" value="1" checked>
+                    <label class="form-check-label" for="estPrincipal">Entité principale du collaborateur</label>
                 </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button>
-                <button type="submit" class="btn btn-intranet" style="background:{{ $color }};"><i class="fas fa-user-plus me-2"></i>Ajouter</button>
+                <button type="submit" class="btn btn-intranet" style="background:{{ $color }};"><i class="fas fa-user-plus me-2"></i>Rattacher</button>
             </div>
         </form>
     </div>
 </div>
+@endif
 @endsection

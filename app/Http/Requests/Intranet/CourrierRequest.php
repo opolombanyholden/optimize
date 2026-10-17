@@ -23,8 +23,8 @@ class CourrierRequest extends FormRequest
             'destinataire'            => ['nullable', 'string', 'max:255'],
             'destinataire_email'      => ['nullable', 'email', 'max:255'],
 
-            'service_destinataire_id' => ['nullable', 'exists:intranet_services,id'],
-            'service_expediteur_id'   => ['nullable', 'exists:intranet_services,id'],
+            'service_destinataire_id' => ['nullable', 'exists:organisations,id'],
+            'service_expediteur_id'   => ['nullable', 'exists:organisations,id'],
 
             'date_reception'          => ['nullable', 'date'],
             'date_expedition'         => ['nullable', 'date'],

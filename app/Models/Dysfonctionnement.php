@@ -193,7 +193,7 @@ class Dysfonctionnement extends Model
         $userId = $userId ?? auth()->id();
         $map = [
             'user'    => User::class,
-            'service' => \App\Models\Intranet\Service::class,
+            'service' => \App\Models\Organisation::class,   // ancien nom des entités
             'groupe'  => \App\Models\Intranet\Groupe::class,
             'entite'  => \App\Models\Organisation::class,
         ];

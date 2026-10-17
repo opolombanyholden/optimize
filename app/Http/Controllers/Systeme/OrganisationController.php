@@ -45,6 +45,10 @@ class OrganisationController extends Controller
             'chefs' => 'nullable|exists:users,id',
             'peres' => 'nullable|exists:organisations,id',
             'statut' => 'nullable|integer|in:0,1',
+            'code' => 'nullable|string|max:20',
+            'email' => 'nullable|email|max:255',
+            'telephone' => 'nullable|string|max:50',
+            'localisation' => 'nullable|string|max:255',
         ]);
 
         $validated['statut'] = $validated['statut'] ?? 1;
@@ -83,6 +87,10 @@ class OrganisationController extends Controller
             'chefs' => 'nullable|exists:users,id',
             'peres' => 'nullable|exists:organisations,id',
             'statut' => 'nullable|integer|in:0,1',
+            'code' => 'nullable|string|max:20',
+            'email' => 'nullable|email|max:255',
+            'telephone' => 'nullable|string|max:50',
+            'localisation' => 'nullable|string|max:255',
         ]);
 
         $organisation->update($validated);

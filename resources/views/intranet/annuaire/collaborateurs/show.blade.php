@@ -60,16 +60,16 @@
                 </div>
                 @endif
 
-                {{-- Services --}}
+                {{-- Entités de l'organisation --}}
                 <div class="contact-detail-card mb-4">
-                    <h4 class="contact-detail-card-title"><i class="fas fa-building"></i> Services ({{ $user->services->count() }})</h4>
-                    @if($user->services->count())
+                    <h4 class="contact-detail-card-title"><i class="fas fa-sitemap"></i> Entités ({{ $user->entites->count() }})</h4>
+                    @if($user->entites->count())
                     <div class="d-flex flex-column gap-2">
-                        @foreach($user->services as $s)
+                        @foreach($user->entites as $s)
                         <a href="{{ route('intranet.annuaire.services.show', $s) }}" class="d-flex align-items-center gap-2 p-2" style="background:#F8FAFC;border-radius:8px;text-decoration:none;color:inherit;border-left:3px solid {{ $s->couleur ?? '#0D9488' }};">
                             <i class="fas {{ $s->icone ?? 'fa-building' }}" style="color:{{ $s->couleur ?? '#0D9488' }};"></i>
                             <div style="flex:1;">
-                                <strong style="font-size:.85rem;">{{ $s->nom }}</strong>
+                                <strong style="font-size:.85rem;">{{ $s->nom }}</strong> <span style="font-size:.68rem;color:#64748B;">{{ $s->type_entite_libelle }}</span>
                                 @if($s->pivot->poste)<div style="font-size:.7rem;color:#64748B;">{{ $s->pivot->poste }}</div>@endif
                             </div>
                             @if($s->pivot->est_principal)<span class="opp-stage-badge" style="background:#16A34A;font-size:.6rem;">Principal</span>@endif
@@ -78,7 +78,7 @@
                         @endforeach
                     </div>
                     @else
-                    <p class="text-muted small mb-0">Pas encore affecté à un service.</p>
+                    <p class="text-muted small mb-0">Pas encore rattaché à une entité.</p>
                     @endif
                 </div>
 

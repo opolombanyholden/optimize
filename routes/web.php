@@ -1241,14 +1241,11 @@ Route::middleware(['auth'])->group(function () {
             Route::get('collaborateurs', [\App\Http\Controllers\Intranet\Annuaire\CollaborateurController::class, 'index'])->name('collaborateurs.index');
             Route::get('collaborateurs/{collaborateur}', [\App\Http\Controllers\Intranet\Annuaire\CollaborateurController::class, 'show'])->name('collaborateurs.show');
 
-            // Services
+            // Entités : structure de Système → Organisations (gérée là-bas) + collaborateurs rattachés
             Route::get('services', [\App\Http\Controllers\Intranet\Annuaire\ServiceController::class, 'index'])->name('services.index');
-            Route::post('services', [\App\Http\Controllers\Intranet\Annuaire\ServiceController::class, 'store'])->name('services.store');
-            Route::get('services/{service}', [\App\Http\Controllers\Intranet\Annuaire\ServiceController::class, 'show'])->name('services.show');
-            Route::put('services/{service}', [\App\Http\Controllers\Intranet\Annuaire\ServiceController::class, 'update'])->name('services.update');
-            Route::delete('services/{service}', [\App\Http\Controllers\Intranet\Annuaire\ServiceController::class, 'destroy'])->name('services.destroy');
-            Route::post('services/{service}/membres', [\App\Http\Controllers\Intranet\Annuaire\ServiceController::class, 'attacherMembre'])->name('services.membres.attach');
-            Route::delete('services/{service}/membres/{user}', [\App\Http\Controllers\Intranet\Annuaire\ServiceController::class, 'detacherMembre'])->name('services.membres.detach');
+            Route::get('services/{service}', [\App\Http\Controllers\Intranet\Annuaire\ServiceController::class, 'show'])->whereNumber('service')->name('services.show');
+            Route::post('services/{service}/membres', [\App\Http\Controllers\Intranet\Annuaire\ServiceController::class, 'attacherMembre'])->whereNumber('service')->middleware('permission:assign:organisation')->name('services.membres.attach');
+            Route::delete('services/{service}/membres/{user}', [\App\Http\Controllers\Intranet\Annuaire\ServiceController::class, 'detacherMembre'])->whereNumber('service')->middleware('permission:assign:organisation')->name('services.membres.detach');
 
             // Équipes (basées sur Groupes)
             Route::get('equipes', [\App\Http\Controllers\Intranet\Annuaire\EquipeController::class, 'index'])->name('equipes.index');

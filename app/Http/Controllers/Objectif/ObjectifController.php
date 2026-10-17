@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Objectif;
 
 use App\Http\Controllers\Controller;
 use App\Models\Intranet\Objectif;
-use App\Models\Intranet\Service;
+use App\Models\Organisation;
 use App\Models\User;
 use Illuminate\Http\Request;
 
@@ -44,7 +44,7 @@ class ObjectifController extends Controller
 
         $objectifs = $query->orderBy('date_fin')->get();
 
-        $services      = Service::actif()->orderBy('nom')->get();
+        $services      = Organisation::actif()->orderBy('label')->get();
         $users         = User::actif()->orderBy('name')->get(['id', 'name', 'prenoms']);
         $strategiques  = Objectif::strategique()->orderBy('titre')->get(['id', 'titre']);
 
@@ -72,7 +72,7 @@ class ObjectifController extends Controller
             'portee'         => 'required|in:organisation,service,equipe,individuel',
             'parent_id'      => 'nullable|exists:intranet_objectifs,id',
             'responsable_id' => 'nullable|exists:users,id',
-            'service_id'     => 'nullable|exists:intranet_services,id',
+            'service_id'     => 'nullable|exists:organisations,id',
             'date_debut'     => 'nullable|date',
             'date_fin'       => 'nullable|date|after_or_equal:date_debut',
             'statut'         => 'required|in:actif,atteint,non_atteint,abandonne',
@@ -95,7 +95,7 @@ class ObjectifController extends Controller
             'portee'         => 'required|in:organisation,service,equipe,individuel',
             'parent_id'      => 'nullable|exists:intranet_objectifs,id',
             'responsable_id' => 'nullable|exists:users,id',
-            'service_id'     => 'nullable|exists:intranet_services,id',
+            'service_id'     => 'nullable|exists:organisations,id',
             'date_debut'     => 'nullable|date',
             'date_fin'       => 'nullable|date|after_or_equal:date_debut',
             'statut'         => 'required|in:actif,atteint,non_atteint,abandonne',

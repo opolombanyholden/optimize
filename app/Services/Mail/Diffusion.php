@@ -7,7 +7,7 @@ use App\Models\Intranet\ContactOrganisation;
 use App\Models\Intranet\Groupe;
 use App\Models\Intranet\MailListe;
 use App\Models\Intranet\SecteurActivite;
-use App\Models\Intranet\Service;
+use App\Models\Organisation;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Symfony\Component\Mime\Address;
@@ -39,10 +39,10 @@ class Diffusion
             ->map(fn($l) => self::entree("liste:{$l->id}", $l->nom, 'liste',
                 $l->membres_count.' membre(s)'.($l->proprietaire_id === $user->id ? '' : ' · liste de '.trim($l->proprietaire?->prenoms.' '.$l->proprietaire?->name))));
 
-        $entites = $filtre(Service::actif(), 'nom')->orderBy('nom')->limit($limite)->get()
+        $entites = $filtre(Organisation::actif()->with('type:id,label'), 'label')->orderBy('label')->limit($limite)->get()
             ->map(function ($s) {
                 $ids = self::idsEntite($s->id);
-                $n = User::actif()->whereHas('services', fn($x) => $x->whereIn('intranet_services.id', $ids)->whereNull('intranet_service_user.date_depart'))->count();
+                $n = User::actif()->whereHas('entites', fn($x) => $x->whereIn('organisations.id', $ids)->whereNull('organisation_user.date_depart'))->count();
                 return self::entree("entite:{$s->id}", $s->nom, 'entite',
                     $s->type_entite_libelle.(count($ids) > 1 ? ' et sous-entités' : '').' · '.$n.' membre(s)');
             });
@@ -109,8 +109,8 @@ class Diffusion
                             ? self::membresContacts(Contact::whereHas('organisation', fn($o) => $o->where('secteur_id', $id)))
                             : null,
             'liste'  => self::membresListe((int) $id, $user),
-            'entite' => self::membresUtilisateurs(User::actif()->whereHas('services', fn($s) => $s
-                            ->whereIn('intranet_services.id', self::idsEntite((int) $id))->whereNull('intranet_service_user.date_depart'))),
+            'entite' => self::membresUtilisateurs(User::actif()->whereHas('entites', fn($s) => $s
+                            ->whereIn('organisations.id', self::idsEntite((int) $id))->whereNull('organisation_user.date_depart'))),
             'equipe' => Groupe::whereKey($id)->exists()
                             ? self::membresUtilisateurs(User::actif()->whereHas('groupesIntranet', fn($g) => $g->whereKey($id)))
                             : null,
@@ -132,7 +132,7 @@ class Diffusion
         $id = ($m[1] ?? '') !== '' ? $m[2] : $m[4];
         $nom = match ($type) {
             'liste'   => MailListe::whereKey($id)->value('nom'),
-            'entite'  => Service::whereKey($id)->value('nom'),
+            'entite'  => Organisation::whereKey($id)->value('label'),
             'equipe'  => Groupe::whereKey($id)->value('nom'),
             'crm'     => 'Tous les contacts CRM',
             'crmcat'  => isset(self::CATEGORIES_CRM[$id]) ? 'CRM — '.self::CATEGORIES_CRM[$id] : null,
@@ -179,12 +179,6 @@ class Diffusion
     /** L'entité et toutes ses sous-entités actives. */
     public static function idsEntite(int $id): array
     {
-        static $enfants = null;
-        $enfants ??= Service::actif()->whereNotNull('parent_id')->get(['id', 'parent_id'])->groupBy('parent_id')->map->pluck('id');
-        $ids = [$id];
-        for ($i = 0; $i < count($ids) && $i < 500; $i++) {
-            foreach ($enfants[$ids[$i]] ?? [] as $e) if (!in_array($e, $ids, true)) $ids[] = $e;
-        }
-        return $ids;
+        return Organisation::idsAvecSousEntites($id);
     }
 }

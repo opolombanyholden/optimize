@@ -110,12 +110,12 @@ class Courrier extends Model
 
     public function serviceDestinataire()
     {
-        return $this->belongsTo(\App\Models\Intranet\Service::class, 'service_destinataire_id');
+        return $this->belongsTo(\App\Models\Organisation::class, 'service_destinataire_id');
     }
 
     public function serviceExpediteur()
     {
-        return $this->belongsTo(\App\Models\Intranet\Service::class, 'service_expediteur_id');
+        return $this->belongsTo(\App\Models\Organisation::class, 'service_expediteur_id');
     }
 
     public function traitements()

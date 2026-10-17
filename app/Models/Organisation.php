@@ -13,6 +13,7 @@ class Organisation extends Model
         'label', 'introduction', 'description',
         'typesorganisation_id', 'chefs', 'peres',
         'statut', 'extra_attributes',
+        'code', 'email', 'telephone', 'localisation',
     ];
 
     protected function casts(): array
@@ -40,5 +41,48 @@ class Organisation extends Model
     public function enfants()
     {
         return $this->hasMany(Organisation::class, 'peres');
+    }
+
+    /** Collaborateurs rattachés à l'entité (annuaire). */
+    public function membres()
+    {
+        return $this->belongsToMany(User::class, 'organisation_user', 'organisation_id', 'user_id')
+                    ->withPivot(['poste', 'est_principal', 'date_arrivee', 'date_depart'])
+                    ->withTimestamps();
+    }
+
+    public function membresActifs()
+    {
+        return $this->membres()->wherePivotNull('date_depart');
+    }
+
+    public function scopeActif($query)
+    {
+        return $query->where('organisations.statut', 1);
+    }
+
+    /** Nom affiché (les anciens « services » de l'annuaire utilisaient « nom »). */
+    public function getNomAttribute(): string
+    {
+        return (string) $this->label;
+    }
+
+    /** Nature de l'entité (Direction, Service, Cellule…), d'après son type. */
+    public function getTypeEntiteLibelleAttribute(): string
+    {
+        $l = $this->type?->label;
+        return $l ? \Illuminate\Support\Str::ucfirst(mb_strtolower($l)) : 'Entité';
+    }
+
+    /** L'entité et toutes ses sous-entités actives (identifiants). */
+    public static function idsAvecSousEntites(int $id): array
+    {
+        static $enfants = null;
+        $enfants ??= self::actif()->whereNotNull('peres')->get(['id', 'peres'])->groupBy('peres')->map->pluck('id');
+        $ids = [$id];
+        for ($i = 0; $i < count($ids) && $i < 500; $i++) {
+            foreach ($enfants[$ids[$i]] ?? [] as $e) if (!in_array($e, $ids, true)) $ids[] = $e;
+        }
+        return $ids;
     }
 }

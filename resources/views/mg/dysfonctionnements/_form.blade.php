@@ -41,7 +41,6 @@
                 if ($assignesActuels->isEmpty() && $dysfonctionnement->exists) {
                     $assignesActuels = $dysfonctionnement->assignationsActives->map(function ($a) {
                         $type = match ($a->assignable_type) {
-                            \App\Models\Intranet\Service::class => 'service',
                             \App\Models\Organisation::class     => 'entite',
                             \App\Models\User::class             => 'user',
                             \App\Models\Intranet\Groupe::class  => 'groupe',
@@ -52,11 +51,11 @@
                 }
             @endphp
             <div class="col-md-6">
-                <label class="form-label">Services assignés</label>
-                <select name="assignees[]" multiple class="form-select tomselect-assignees" placeholder="Rechercher un service…">
+                <label class="form-label">Entités assignées</label>
+                <select name="assignees[]" multiple class="form-select tomselect-assignees" placeholder="Rechercher une direction, un service…">
                     @foreach($servicesDispo as $s)
-                        @php $val = "service:{$s->id}"; @endphp
-                        <option value="{{ $val }}" @selected($assignesActuels->contains($val))>{{ $s->nom }}</option>
+                        @php $val = "entite:{$s->id}"; @endphp
+                        <option value="{{ $val }}" @selected($assignesActuels->contains($val))>{{ $s->label }}</option>
                     @endforeach
                 </select>
             </div>

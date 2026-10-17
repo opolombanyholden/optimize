@@ -29,7 +29,7 @@ class MailListe extends Model
     /** Listes utilisables par l'utilisateur : les siennes, les publiques, celles partagées avec lui. */
     public function scopeAccessibles(Builder $q, User $user): Builder
     {
-        $entites = $user->services()->pluck('intranet_services.id');
+        $entites = $user->entites()->pluck('organisations.id');
         $equipes = $user->groupesIntranet()->pluck('intranet_groupes.id');
         return $q->where(function ($w) use ($user, $entites, $equipes) {
             $w->where('proprietaire_id', $user->id)
