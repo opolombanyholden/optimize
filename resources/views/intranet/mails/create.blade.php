@@ -306,7 +306,7 @@
     });
     // `@_module&@_section&@_titre` : insère un lien vers un contenu de l'ERP
     if (window.MentionsErp) MentionsErp.quill(quill, { url: document.getElementById('mentionsErpScript')?.dataset.mentionUrl });
-    const ancien = @json(old('html'));
+    const ancien = @json(old('html')) || @json($brouillon['corps_html'] ?? null);
     if (ancien) quill.clipboard.dangerouslyPasteHTML(ancien);
 
     // ── Signature : aperçu de la signature choisie ────────

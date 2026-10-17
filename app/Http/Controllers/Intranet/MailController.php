@@ -201,7 +201,10 @@ class MailController extends Controller
 
         $compte = $this->compteDemande($request, $comptes);
         $mode   = (string) $request->query('mode', 'nouveau');
-        $brouillon = ['a' => (string) $request->query('a', ''), 'cc' => '', 'sujet' => '', 'citation' => '', 'en_reponse_a' => null, 'references' => null, 'pieces_origine' => []];
+        $brouillon = ['a' => (string) $request->query('a', ''), 'cc' => '', 'sujet' => mb_substr((string) $request->query('sujet', ''), 0, 255), 'citation' => '', 'en_reponse_a' => null, 'references' => null, 'pieces_origine' => []];
+        // Brouillon proposé par OKULA : texte simple, échappé ligne par ligne
+        $corps = mb_substr((string) $request->query('corps', ''), 0, 5000);
+        $brouillon['corps_html'] = $corps !== '' ? collect(preg_split('/\R/u', $corps))->map(fn($l) => trim($l) === '' ? '<p><br></p>' : '<p>'.e($l).'</p>')->implode('') : null;
         $origine = null;
 
         if (in_array($mode, ['repondre', 'repondre-tous', 'transferer'], true) && $request->filled('uid')) {

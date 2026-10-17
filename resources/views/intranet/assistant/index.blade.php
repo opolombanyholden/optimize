@@ -79,6 +79,20 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
 .ia-pied button:hover { color:#fff; background:var(--surface-2); }
 .ia-pied button.choisi { color:var(--rose); }
 .ia-actions { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.6rem; }
+.ia-action { border:1px solid rgba(183,156,255,.35); background:rgba(124,58,237,.08); border-radius:14px; margin-top:.6rem; padding:.75rem .9rem; }
+.ia-action .ent { display:flex; align-items:center; gap:.5rem; font-weight:600; font-size:.86rem; color:#E9DDFF; margin-bottom:.5rem; }
+.ia-action dl { display:grid; grid-template-columns:auto 1fr; gap:.25rem .9rem; margin:0; font-size:.86rem; }
+.ia-action dt { color:var(--doux); font-weight:500; }
+.ia-action dd { margin:0; color:#fff; }
+.ia-action .note { font-size:.78rem; color:#FCD34D; margin-top:.5rem; }
+.ia-action .boutons { display:flex; gap:.5rem; margin-top:.7rem; }
+.ia-action .etat { margin-top:.6rem; font-size:.8rem; font-weight:600; }
+.ia-action.faite { border-color:rgba(52,211,153,.4); background:rgba(16,185,129,.07); }
+.ia-action.annulee, .ia-action.remplacee { opacity:.6; }
+.ia-lien { margin-top:.55rem; }
+.ia-registre { display:inline-flex; border:1px solid var(--trait); border-radius:999px; padding:2px; }
+.ia-registre button { border:0; background:none; color:var(--doux); font-size:.72rem; font-weight:600; padding:.15rem .6rem; border-radius:999px; }
+.ia-registre button[aria-pressed="true"] { background:#7C3AED; color:#fff; }
 .ia-actions .btn-outline-secondary { color:var(--texte); border-color:var(--trait); }
 .ia-actions .btn-outline-secondary:hover { background:var(--surface-2); color:#fff; }
 
@@ -115,6 +129,10 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
         <span class="ia-mini okula-pastille" data-okula="visage" aria-hidden="true"></span>
         <div class="nom">OKULA<small>Assistant IA d'OptimiZe</small></div>
         <div class="ms-auto d-flex align-items-center gap-2">
+            <div class="ia-registre" role="group" aria-label="Comment OKULA s'adresse à vous" title="Vouvoiement ou tutoiement">
+                <button type="button" data-registre="0" aria-pressed="{{ $tutoie ? 'false' : 'true' }}">Vous</button>
+                <button type="button" data-registre="1" aria-pressed="{{ $tutoie ? 'true' : 'false' }}">Tu</button>
+            </div>
             <div class="form-check form-switch mb-0" style="font-size:.8rem;" title="OKULA lit ses réponses à voix haute">
                 <input class="form-check-input" type="checkbox" id="iaVoix">
                 <label class="form-check-label" for="iaVoix"><i class="fas fa-volume-high me-1"></i><span class="ia-voix-lib">Réponse vocale</span></label>
@@ -132,7 +150,7 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
                 <button type="button" class="ia-orbe" id="iaOrbe" title="Parler à OKULA" aria-label="Parler à OKULA (dicter une question)"><canvas id="iaCanvas"></canvas><span class="ia-okula" id="iaOkula"></span></button>
                 <div>
                     <h2 class="ia-salut">Bonjour {{ auth()->user()->prenoms ?: auth()->user()->name }}, je suis OKULA.</h2>
-                    <p class="ia-etat" id="iaEtat" role="status" aria-live="polite">Votre assistant IA d'OptimiZe. Posez-moi une question, ou touchez mon visage pour me parler.</p>
+                    <p class="ia-etat" id="iaEtat" role="status" aria-live="polite">{{ $accueil ?: "Votre assistant IA d'OptimiZe. Posez-moi une question, ou touchez mon visage pour me parler." }}</p>
                 </div>
                 <div class="ia-suggestions">
                     @foreach($suggestions as $s)
@@ -229,11 +247,13 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
         const qui = document.createElement('div'); qui.className = 'qui'; qui.textContent = d.moteur === 'claude' ? 'OKULA · avec Claude' : 'OKULA'; corps.appendChild(qui);
         const t = document.createElement('div'); t.className = 'texte'; t.innerHTML = texteRiche(d.contenu); corps.appendChild(t);
         (d.donnees || []).forEach(r => { if ((r.elements || []).length) corps.appendChild(carte(r)); });
+        if (d.action && !d.action.manque) corps.appendChild(carteAction(d));
+        if (d.lien) { const a = document.createElement('a'); a.className = 'btn btn-sm btn-outline-light ia-lien'; a.href = d.lien.url; a.innerHTML = '<i class="fas fa-arrow-up-right-from-square me-1"></i>'; a.append(d.lien.libelle); corps.appendChild(a); }
 
         if (d.moteur === 'aucun') {
             const act = document.createElement('div'); act.className = 'ia-actions';
             if (CLAUDE) act.appendChild(boutonClaude(d.id, 'btn-primary'));
-            SUGGESTIONS.slice(0, 4).forEach(s => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm btn-outline-secondary'; b.textContent = s; b.addEventListener('click', () => poser(s)); act.appendChild(b); });
+            SUGGESTIONS.slice(0, 4).forEach(s => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm btn-outline-secondary'; b.textContent = s; b.addEventListener('click', () => suggerer(s)); act.appendChild(b); });
             corps.appendChild(act);
         } else if (d.moteur !== 'erreur') {
             const pied = document.createElement('div'); pied.className = 'ia-pied';
@@ -257,6 +277,41 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
         }
         m.append(avatar(), corps); colonne.appendChild(m); defiler();
         return m;
+    }
+    // Récapitulatif d'une action proposée, avec Confirmer / Annuler tant qu'elle est en attente
+    const ICONES_ACTION = { tache: 'fa-list-check', reunion: 'fa-calendar-plus', note: 'fa-note-sticky', mail: 'fa-envelope' };
+    const TITRES_ACTION = { tache: 'Nouvelle tâche', reunion: 'Nouvelle réunion', note: 'Nouvelle note', mail: 'Brouillon de mail' };
+    const ETATS_ACTION = { faite: '✓ Fait', annulee: 'Annulé', remplacee: 'Remplacé par la proposition suivante', refusee: 'Non autorisé', echec: 'Échec' };
+    function carteAction(d) {
+        const a = d.action, c = document.createElement('div'); c.className = 'ia-action ' + (a.statut || '');
+        const ent = document.createElement('div'); ent.className = 'ent'; ent.innerHTML = '<i class="fas ' + (ICONES_ACTION[a.type] || 'fa-bolt') + '"></i>'; ent.append(TITRES_ACTION[a.type] || 'Action'); c.appendChild(ent);
+        const dl = document.createElement('dl');
+        Object.entries(a.recap || {}).forEach(([k, v]) => { const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; dl.append(dt, dd); });
+        c.appendChild(dl);
+        if (a.note) { const n = document.createElement('div'); n.className = 'note'; n.innerHTML = '<i class="fas fa-circle-info me-1"></i>'; n.append(a.note); c.appendChild(n); }
+        if (a.statut === 'en_attente') {
+            const bt = document.createElement('div'); bt.className = 'boutons';
+            const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'btn btn-sm btn-primary'; ok.innerHTML = '<i class="fas fa-check me-1"></i>' + (a.type === 'mail' ? 'Préparer le brouillon' : 'Confirmer');
+            const non = document.createElement('button'); non.type = 'button'; non.className = 'btn btn-sm btn-outline-light'; non.textContent = 'Annuler';
+            ok.addEventListener('click', () => decider(d.id, 'confirmer', c)); non.addEventListener('click', () => decider(d.id, 'annuler', c));
+            bt.append(ok, non); c.appendChild(bt);
+        } else if (ETATS_ACTION[a.statut]) {
+            const e = document.createElement('div'); e.className = 'etat'; e.textContent = ETATS_ACTION[a.statut]; c.appendChild(e);
+        }
+        return c;
+    }
+    function decider(id, decision, carteEl) {
+        carteEl.querySelectorAll('button').forEach(b => b.disabled = true);
+        attente();
+        fetch(URLS.base + '/messages/' + id + '/action', { method: 'POST', headers: { 'X-CSRF-TOKEN': CSRF, 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ decision }) })
+            .then(r => r.json().then(j => r.ok ? j : Promise.reject(j)))
+            .then(function (j) {
+                finAttente();
+                carteEl.replaceWith(carteAction(j.action));
+                msgAssistant(j.message); if (decision === 'confirmer') okula.joie();
+                if ($('iaVoix').checked) parler(j.message.contenu);
+            })
+            .catch(e => { finAttente(); carteEl.querySelectorAll('button').forEach(b => b.disabled = false); erreur((e && e.message) || "L'action n'a pas pu être traitée."); });
     }
     function boutonClaude(id, classe) {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm ' + classe; b.innerHTML = '<i class="fas fa-asterisk me-1"></i>Demander à Claude';
@@ -284,6 +339,7 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
             .then(function (d) {
                 finAttente();
                 if (!conversationId) { conversationId = d.conversation.id; history.replaceState(null, '', '?c=' + conversationId); ajouterHistorique(d.conversation); }
+                if (d.action_precedente) { const el = colonne.querySelector('.ia-msg.a[data-id="' + d.action_precedente.id + '"] .ia-action'); if (el) el.replaceWith(carteAction(d.action_precedente)); }
                 msgAssistant(d.message); if (d.message.moteur !== 'aucun') okula.joie();
                 if (parVoix || $('iaVoix').checked) parler(d.message.contenu);
                 parVoix = false;
@@ -312,7 +368,18 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
     champ.addEventListener('input', ajuster);
     champ.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); poser(champ.value); } });
     $('iaForm').addEventListener('submit', e => { e.preventDefault(); poser(champ.value); });
-    document.querySelectorAll('[data-question]').forEach(b => b.addEventListener('click', () => poser(b.dataset.question)));
+    // Suggestion : envoyée telle quelle, ou placée dans le champ si c'est un modèle à compléter (« … »)
+    function suggerer(q) {
+        if (!q.includes('…')) return poser(q);
+        champ.value = q; ajuster(); champ.focus(); const i = q.indexOf('…'); champ.setSelectionRange(i, i + 1);
+    }
+    document.querySelectorAll('[data-question]').forEach(b => b.addEventListener('click', () => suggerer(b.dataset.question)));
+    // Vouvoiement / tutoiement
+    document.querySelectorAll('[data-registre]').forEach(b => b.addEventListener('click', function () {
+        document.querySelectorAll('[data-registre]').forEach(x => x.setAttribute('aria-pressed', x === b));
+        fetch(URLS.base + '/preferences', { method: 'POST', headers: { 'X-CSRF-TOKEN': CSRF, 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ tutoiement: b.dataset.registre === '1' }) })
+            .then(r => r.json()).then(d => etat('repos', d.message));
+    }));
     $('iaSupprimer')?.addEventListener('click', function () {
         if (!confirm('Supprimer cette conversation ?')) return;
         fetch(URLS.base + '/conversations/' + conversationId, { method: 'DELETE', headers: { 'X-CSRF-TOKEN': CSRF, Accept: 'application/json' } })

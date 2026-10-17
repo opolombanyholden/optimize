@@ -1190,8 +1190,10 @@ Route::middleware(['auth'])->group(function () {
             $as = \App\Http\Controllers\Intranet\AssistantController::class;
             Route::get('/',                                   [$as, 'index'])->name('index');
             Route::post('messages',                           [$as, 'envoyer'])->middleware('throttle:60,1')->name('envoyer');
-            Route::post('messages/{message}/claude',          [$as, 'claude'])->whereNumber('message')->middleware('throttle:10,1')->name('claude');
+            Route::post('messages/{message}/claude',          [$as, 'claude'])->whereNumber('message')->name('claude');
             Route::post('messages/{message}/avis',            [$as, 'avis'])->whereNumber('message')->name('avis');
+            Route::post('messages/{message}/action',          [$as, 'action'])->whereNumber('message')->middleware('throttle:30,1')->name('action');
+            Route::post('preferences',                        [$as, 'preferences'])->name('preferences');
             Route::delete('conversations/{conversation}',     [$as, 'destroy'])->whereNumber('conversation')->name('conversations.destroy');
         });
 

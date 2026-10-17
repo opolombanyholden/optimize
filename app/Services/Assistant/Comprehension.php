@@ -188,6 +188,24 @@ class Comprehension
         ], fn($v) => $v !== null);
     }
 
+    /** Paramètres d'une question pour un outil donné (utilisé pour les relances : « et demain ? »). */
+    public function parametresPour(string $outil, string $question): array
+    {
+        $n = self::normaliser($question);
+        return $this->parametres($outil, $n, array_values(array_unique(explode(' ', $n))));
+    }
+
+    /** La question nomme-t-elle explicitement un module (tâches, réunions, factures…) ? */
+    public static function nommeUnOutil(string $question): bool
+    {
+        $avecEspaces = ' '.self::normaliser($question).' ';
+        foreach (self::INTENTIONS as $outil => $cles) {
+            if ($outil === 'recherche') continue;
+            foreach (array_keys($cles) as $cle) if (str_contains($avecEspaces, ' '.$cle.' ')) return true;
+        }
+        return false;
+    }
+
     private function parametres(string $outil, string $n, array $mots): array
     {
         $p = [];
