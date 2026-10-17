@@ -36,6 +36,11 @@ return [
     ],
 
     // Assistant OptimiZe : recours à Claude quand le moteur local ne comprend pas (à la demande de l'utilisateur)
+    // OKULA : chaque utilisateur peut connecter son propre compte Claude ou ChatGPT (clé API)
+    'okula' => [
+        'connexions_personnelles' => (bool) env('OKULA_CONNEXIONS_PERSONNELLES', true),
+    ],
+
     'anthropic' => [
         'cle'    => env('ANTHROPIC_API_KEY'),
         'modele' => env('ASSISTANT_MODELE', 'claude-sonnet-5-5'),

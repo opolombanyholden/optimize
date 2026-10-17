@@ -113,6 +113,17 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
 .ia-note { max-width:800px; margin:.45rem auto 0; text-align:center; font-size:.72rem; color:#6E7794; }
 .ia :focus-visible { outline:3px solid rgba(183,156,255,.55); outline-offset:2px; }
 .ia-zone textarea:focus-visible { outline:0; }
+.ok-choix { display:flex; gap:.7rem; align-items:flex-start; border:2px solid #E2E8F0; border-radius:14px; padding:.75rem .85rem; cursor:pointer; height:100%; }
+.ok-choix i { font-size:1.05rem; color:#94A3B8; margin-top:.15rem; width:20px; text-align:center; }
+.ok-choix strong { display:block; font-size:.9rem; color:#0F172A; }
+.ok-choix small { display:block; font-size:.74rem; color:#64748B; }
+.ok-choix em { display:block; font-style:normal; font-size:.72rem; color:#059669; font-weight:600; margin-top:.2rem; }
+.btn-check:checked + .ok-choix { border-color:#7C3AED; background:#FAF5FF; }
+.btn-check:checked + .ok-choix i { color:#7C3AED; }
+.btn-check:focus-visible + .ok-choix { outline:3px solid rgba(124,58,237,.35); outline-offset:2px; }
+.ok-carte { border:1px solid #E2E8F0; border-radius:12px; padding:.85rem .95rem; }
+.ok-confidentialite { display:flex; background:#F8FAFC; border-radius:12px; padding:.75rem .9rem; font-size:.8rem; color:#475569; }
+.ok-confidentialite i { color:#7C3AED; margin-top:.15rem; }
 @media (prefers-reduced-motion: reduce) { .ia-msg, .ia-mini.tourne, .ia-micro.actif { animation:none !important; } .ia-orbe { transition:none; } }
 @media (max-width: 575.98px) {
   .ia { height:calc(100vh - 96px); border-radius:14px; }
@@ -140,6 +151,7 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
             @if($active)
                 <button type="button" class="ia-outil" id="iaSupprimer" title="Supprimer cette conversation" aria-label="Supprimer cette conversation"><i class="fas fa-trash"></i></button>
             @endif
+            <button type="button" class="ia-outil" id="iaParametres" title="Paramètres d'OKULA" aria-label="Paramètres d'OKULA"><i class="fas fa-sliders"></i></button>
             <a href="{{ route('intranet.assistant.index') }}" class="ia-outil text-decoration-none" title="Nouvelle conversation"><i class="fas fa-pen-to-square"></i><span class="ia-voix-lib ms-1">Nouvelle</span></a>
         </div>
     </div>
@@ -167,7 +179,69 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
             <button type="button" class="ia-rond ia-micro" id="iaMicro" title="Dicter (cliquez pour commencer, puis pour terminer)" aria-label="Dicter la question"><i class="fas fa-microphone"></i></button>
             <button type="submit" class="ia-rond ia-envoi" id="iaEnvoi" disabled aria-label="Envoyer"><i class="fas fa-arrow-up"></i></button>
         </form>
-        <div class="ia-note">OKULA ne consulte que les données auxquelles vous avez accès. Le moteur local répond sans rien envoyer à l'extérieur{{ $claude ? ' ; « Demander à Claude » transmet la question et les résultats nécessaires à Anthropic' : '' }}.</div>
+        <div class="ia-note" id="iaNote">OKULA ne consulte que les données auxquelles vous avez accès. Le moteur local répond sans rien envoyer à l'extérieur{{ $iaNom ? ' ; quand '.$iaNom.' intervient, la question et les résultats nécessaires lui sont transmis' : '' }}.</div>
+    </div>
+</div>
+{{-- Paramètres d'OKULA : connexion personnelle à Claude ou ChatGPT --}}
+<div class="modal fade" id="modalOkula" tabindex="-1" aria-labelledby="modalOkulaTitre">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="okula-pastille me-2" data-okula="visage" style="width:34px;height:34px;" aria-hidden="true"></span>
+                <h5 class="modal-title" id="modalOkulaTitre">Paramètres d'OKULA</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                <h6 class="fw-bold mb-1">Intelligence connectée</h6>
+                <p class="text-muted" style="font-size:.84rem;">OKULA répond d'abord avec son moteur local (rien ne sort d'OptimiZe). Connectez votre propre compte <strong>Claude</strong> ou <strong>ChatGPT</strong> pour qu'il puisse aussi tenir une discussion libre, rédiger et analyser.</p>
+                <div id="okIndispo" class="alert alert-secondary py-2" hidden style="font-size:.85rem;">La connexion d'un compte personnel est désactivée par l'administrateur.</div>
+                <div class="row g-2 mb-3" role="radiogroup" aria-label="Intelligence utilisée par OKULA" id="okChoix">
+                    @foreach(['local' => ['fa-bolt', 'Moteur local seul', 'Gratuit, aucune donnée transmise à l\'extérieur'], 'anthropic' => ['fa-asterisk', 'Claude', 'Anthropic · votre clé API'], 'openai' => ['fa-comment-dots', 'ChatGPT', 'OpenAI · votre clé API']] as $val => [$ic, $lib, $aide])
+                        <div class="col-md-4">
+                            <input type="radio" class="btn-check" name="okFournisseur" id="okF_{{ $val }}" value="{{ $val }}">
+                            <label class="ok-choix" for="okF_{{ $val }}"><i class="fas {{ $ic }}"></i><span><strong>{{ $lib }}</strong><small>{{ $aide }}</small><em class="ok-etat" data-etat-de="{{ $val }}"></em></span></label>
+                        </div>
+                    @endforeach
+                </div>
+
+                <div id="okPanneau" hidden>
+                    <div id="okConnecte" class="ok-carte" hidden>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                            <span class="badge text-bg-success"><i class="fas fa-circle-check me-1"></i>Connecté</span>
+                            <span class="text-muted" style="font-size:.82rem;">Clé <code id="okCleMasque"></code> · vérifiée le <span id="okVerifie"></span></span>
+                            <button type="button" class="btn btn-sm btn-link text-danger ms-auto p-0" id="okDeconnecter"><i class="fas fa-link-slash me-1"></i>Déconnecter</button>
+                        </div>
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md-7">
+                                <label class="form-label mb-1" for="okModele" style="font-size:.82rem;">Modèle</label>
+                                <select class="form-select form-select-sm" id="okModele"></select>
+                            </div>
+                            <div class="col-md-5">
+                                <div class="form-check form-switch mb-1">
+                                    <input class="form-check-input" type="checkbox" id="okAuto">
+                                    <label class="form-check-label" for="okAuto" style="font-size:.82rem;">Répondre automatiquement quand le moteur local ne comprend pas</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="okFormulaire" class="ok-carte" hidden>
+                        <label class="form-label" for="okCle">Clé API <span id="okNomFournisseur"></span></label>
+                        <div class="input-group">
+                            <input type="password" class="form-control" id="okCle" autocomplete="off" spellcheck="false" placeholder="Collez votre clé (sk-…)">
+                            <button type="button" class="btn btn-outline-secondary" id="okVoirCle" aria-label="Afficher la clé"><i class="fas fa-eye"></i></button>
+                            <button type="button" class="btn btn-primary" id="okConnecter"><i class="fas fa-plug me-1"></i>Tester et connecter</button>
+                        </div>
+                        <div class="form-text">Créez une clé dans votre espace : <a href="#" target="_blank" rel="noopener" id="okConsole"></a>. Un abonnement grand public (Claude Pro, ChatGPT Plus) ne suffit pas : l'API est facturée à l'usage, sur votre compte.</div>
+                    </div>
+                    <div id="okMessage" class="mt-2" style="font-size:.85rem;" role="status" aria-live="polite"></div>
+                </div>
+
+                <div class="ok-confidentialite mt-3">
+                    <i class="fas fa-shield-halved me-2"></i><div><strong>Confidentialité.</strong> Votre clé est chiffrée sur le serveur et n'est jamais réaffichée ; elle ne sert qu'à vos propres questions. Quand l'IA connectée intervient, seuls votre question et les résultats auxquels vous avez droit lui sont transmis (sans liens). OKULA vous demande toujours confirmation avant de créer ou modifier quoi que ce soit.</div>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Fermer</button></div>
+        </div>
     </div>
 </div>
 @endsection
@@ -182,7 +256,8 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
         base: @json(url('intranet/assistant')),
         worker: @json(asset('js/transcription-worker.js')) + '?v=' + @json(@filemtime(public_path('js/transcription-worker.js'))),
     };
-    const CLAUDE = @json($claude);
+    let CLAUDE = @json($claude), IA_NOM = @json($iaNom ?? 'Claude');
+    const NOMS_MOTEUR = { claude: 'Claude', chatgpt: 'ChatGPT' };
     const SUGGESTIONS = @json($suggestions);
     const ETAT_REPOS = "Votre assistant IA d'OptimiZe. Posez-moi une question, ou touchez mon visage pour me parler.";
     let conversationId = @json($active?->id);
@@ -244,7 +319,7 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
         enConversation();
         const m = document.createElement('div'); m.className = 'ia-msg a'; m.dataset.id = d.id;
         const corps = document.createElement('div'); corps.className = 'corps';
-        const qui = document.createElement('div'); qui.className = 'qui'; qui.textContent = d.moteur === 'claude' ? 'OKULA · avec Claude' : 'OKULA'; corps.appendChild(qui);
+        const qui = document.createElement('div'); qui.className = 'qui'; qui.textContent = NOMS_MOTEUR[d.moteur] ? 'OKULA · avec ' + NOMS_MOTEUR[d.moteur] : 'OKULA'; corps.appendChild(qui);
         const t = document.createElement('div'); t.className = 'texte'; t.innerHTML = texteRiche(d.contenu); corps.appendChild(t);
         (d.donnees || []).forEach(r => { if ((r.elements || []).length) corps.appendChild(carte(r)); });
         if (d.action && !d.action.manque) corps.appendChild(carteAction(d));
@@ -258,7 +333,7 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
         } else if (d.moteur !== 'erreur') {
             const pied = document.createElement('div'); pied.className = 'ia-pied';
             const mo = document.createElement('span'); mo.className = 'moteur';
-            mo.innerHTML = d.moteur === 'claude' ? '<i class="fas fa-asterisk me-1"></i>Claude' : '<i class="fas fa-bolt me-1"></i>Moteur local';
+            mo.innerHTML = NOMS_MOTEUR[d.moteur] ? '<i class="fas fa-asterisk me-1"></i>' + NOMS_MOTEUR[d.moteur] : '<i class="fas fa-bolt me-1"></i>Moteur local';
             if (d.outil_libelle) mo.title = 'Source : ' + d.outil_libelle;
             pied.appendChild(mo);
             [['1', 'fa-thumbs-up', 'Réponse utile'], ['-1', 'fa-thumbs-down', 'Réponse incorrecte']].forEach(function ([v, ic, lib]) {
@@ -314,7 +389,7 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
             .catch(e => { finAttente(); carteEl.querySelectorAll('button').forEach(b => b.disabled = false); erreur((e && e.message) || "L'action n'a pas pu être traitée."); });
     }
     function boutonClaude(id, classe) {
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm ' + classe; b.innerHTML = '<i class="fas fa-asterisk me-1"></i>Demander à Claude';
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm ' + classe; b.innerHTML = '<i class="fas fa-asterisk me-1"></i>'; b.append('Demander à ' + IA_NOM);
         b.addEventListener('click', function () { b.disabled = true; demanderClaude(id); });
         return b;
     }
@@ -351,7 +426,7 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
         fetch(URLS.base + '/messages/' + id + '/claude', { method: 'POST', headers: { 'X-CSRF-TOKEN': CSRF, Accept: 'application/json' } })
             .then(r => r.json().then(j => r.ok ? j : Promise.reject(j)))
             .then(d => { finAttente(); msgAssistant(d.message); okula.joie(); if ($('iaVoix').checked) parler(d.message.contenu); })
-            .catch(e => { finAttente(); erreur((e && e.message) || 'Claude est indisponible pour le moment.'); });
+            .catch(e => { finAttente(); erreur((e && e.message) || IA_NOM + ' est indisponible pour le moment.'); });
     }
     // La nouvelle conversation apparaît dans la barre latérale du mode IA
     function ajouterHistorique(c) {
@@ -467,6 +542,82 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
             etat('repos', 'La dictée a échoué (' + (e.message || 'erreur inconnue') + '). Vous pouvez écrire votre question.');
         } finally { micro.disabled = false; }
     }
+
+    // ── Paramètres d'OKULA ──
+    const modaleOk = new bootstrap.Modal($('modalOkula'));
+    const NOMS_F = { anthropic: 'Claude', openai: 'ChatGPT' };
+    let params = null;
+    function appel(url, methode, corps) {
+        return fetch(url, { method: methode || 'GET', headers: { 'X-CSRF-TOKEN': CSRF, 'Content-Type': 'application/json', Accept: 'application/json' }, body: corps ? JSON.stringify(corps) : undefined })
+            .then(r => r.json().then(j => r.ok ? j : Promise.reject(j)));
+    }
+    function messageOk(t, erreur) { const m = $('okMessage'); m.textContent = t || ''; m.className = 'mt-2 ' + (erreur ? 'text-danger' : 'text-success'); }
+    function majEtats() {
+        document.querySelectorAll('[data-etat-de]').forEach(el => {
+            const c = params.connexions.find(x => x.fournisseur === el.dataset.etatDe);
+            el.textContent = c ? (c.actif ? '● Utilisé par OKULA' : 'Connecté (inactif)') : (el.dataset.etatDe === 'local' && !params.connexions.some(x => x.actif) ? '● Utilisé par OKULA' : '');
+        });
+        const actif = params.connexions.find(x => x.actif);
+        IA_NOM = actif ? actif.libelle : (params.serveur ? 'Claude' : null); CLAUDE = !!IA_NOM;
+    }
+    function afficher(f) {
+        $('okPanneau').hidden = f === 'local'; messageOk('');
+        if (f === 'local') return;
+        const c = params.connexions.find(x => x.fournisseur === f);
+        $('okConnecte').hidden = !c; $('okFormulaire').hidden = !!c;
+        $('okNomFournisseur').textContent = NOMS_F[f]; $('okConsole').textContent = params.consoles[f].replace('https://', ''); $('okConsole').href = params.consoles[f];
+        if (c) {
+            $('okCleMasque').textContent = c.cle; $('okVerifie').textContent = c.verifie_le || '—'; $('okAuto').checked = c.auto;
+            const sel = $('okModele'); sel.replaceChildren(new Option(c.modele, c.modele, true, true));
+            appel(URLS.base + '/connexions/' + f + '/modeles').then(r => { sel.replaceChildren(...r.modeles.map(m => new Option(m, m, m === c.modele, m === c.modele))); }).catch(e => messageOk(e.message, true));
+            if (!c.actif) appel(URLS.base + '/connexions/' + f, 'PATCH', { actif: true }).then(r => { Object.assign(c, r.connexion); params.connexions.forEach(x => { if (x !== c) x.actif = false; }); majEtats(); messageOk(NOMS_F[f] + ' est maintenant utilisé par OKULA.'); });
+        } else { $('okCle').value = ''; setTimeout(() => $('okCle').focus(), 150); }
+    }
+    $('iaParametres').addEventListener('click', function () {
+        appel(URLS.base + '/parametres').then(function (r) {
+            params = r; $('okIndispo').hidden = r.autorisees;
+            document.querySelectorAll('[name=okFournisseur]').forEach(x => x.disabled = !r.autorisees && x.value !== 'local');
+            const actif = r.connexions.find(x => x.actif);
+            const choix = actif ? actif.fournisseur : 'local';
+            document.getElementById('okF_' + choix).checked = true; majEtats(); afficher(choix); modaleOk.show();
+        });
+    });
+    document.querySelectorAll('[name=okFournisseur]').forEach(r => r.addEventListener('change', function () {
+        if (this.value === 'local') {
+            Promise.all(params.connexions.filter(c => c.actif).map(c => appel(URLS.base + '/connexions/' + c.fournisseur, 'PATCH', { actif: false }).then(() => { c.actif = false; })))
+                .then(() => { majEtats(); messageOk(''); etat('repos', 'OKULA utilise désormais son seul moteur local.'); });
+        }
+        afficher(this.value);
+    }));
+    $('okVoirCle').addEventListener('click', () => { const c = $('okCle'); c.type = c.type === 'password' ? 'text' : 'password'; });
+    $('okConnecter').addEventListener('click', function () {
+        const f = document.querySelector('[name=okFournisseur]:checked').value, b = this;
+        if ($('okCle').value.trim().length < 20) return messageOk('Collez la clé complète.', true);
+        b.disabled = true; messageOk('Vérification de la clé auprès de ' + NOMS_F[f] + '…');
+        appel(URLS.base + '/connexions', 'POST', { fournisseur: f, cle: $('okCle').value })
+            .then(function (r) {
+                $('okCle').value = '';
+                params.connexions = params.connexions.filter(c => c.fournisseur !== f).map(c => Object.assign(c, { actif: false })).concat([r.connexion]);
+                majEtats(); afficher(f); messageOk(r.message); etat('repos', r.message);
+            })
+            .catch(e => messageOk(e.message || 'La connexion a échoué.', true))
+            .finally(() => { b.disabled = false; });
+    });
+    $('okModele').addEventListener('change', function () {
+        const f = document.querySelector('[name=okFournisseur]:checked').value;
+        appel(URLS.base + '/connexions/' + f, 'PATCH', { modele: this.value }).then(() => messageOk('Modèle enregistré : ' + this.value + '.')).catch(e => messageOk(e.message, true));
+    });
+    $('okAuto').addEventListener('change', function () {
+        const f = document.querySelector('[name=okFournisseur]:checked').value;
+        appel(URLS.base + '/connexions/' + f, 'PATCH', { auto: this.checked }).then(r => { params.connexions.find(c => c.fournisseur === f).auto = r.connexion.auto; messageOk(this.checked ? 'OKULA fera appel à ' + NOMS_F[f] + ' automatiquement.' : 'OKULA vous proposera ' + NOMS_F[f] + ' avant de lui transmettre une question.'); });
+    });
+    $('okDeconnecter').addEventListener('click', function () {
+        const f = document.querySelector('[name=okFournisseur]:checked').value;
+        if (!confirm('Déconnecter ' + NOMS_F[f] + ' ? Votre clé sera supprimée d\'OptimiZe.')) return;
+        appel(URLS.base + '/connexions/' + f, 'DELETE').then(function (r) {
+            params.connexions = params.connexions.filter(c => c.fournisseur !== f); majEtats(); afficher(f); messageOk(r.message);
+        });
+    });
 
     if (ia.classList.contains('en-conversation')) defiler();
     champ.focus({ preventScroll: true });

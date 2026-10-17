@@ -1194,6 +1194,12 @@ Route::middleware(['auth'])->group(function () {
             Route::post('messages/{message}/avis',            [$as, 'avis'])->whereNumber('message')->name('avis');
             Route::post('messages/{message}/action',          [$as, 'action'])->whereNumber('message')->middleware('throttle:30,1')->name('action');
             Route::post('preferences',                        [$as, 'preferences'])->name('preferences');
+            // Paramètres d'OKULA : connexion personnelle à Claude ou ChatGPT (clé API chiffrée)
+            Route::get('parametres',                          [$as, 'parametres'])->name('parametres');
+            Route::post('connexions',                         [$as, 'connecter'])->middleware('throttle:10,1')->name('connexions.store');
+            Route::get('connexions/{fournisseur}/modeles',    [$as, 'modeles'])->whereIn('fournisseur', ['anthropic', 'openai'])->name('connexions.modeles');
+            Route::patch('connexions/{fournisseur}',          [$as, 'reglerConnexion'])->whereIn('fournisseur', ['anthropic', 'openai'])->name('connexions.update');
+            Route::delete('connexions/{fournisseur}',         [$as, 'deconnecter'])->whereIn('fournisseur', ['anthropic', 'openai'])->name('connexions.destroy');
             Route::delete('conversations/{conversation}',     [$as, 'destroy'])->whereNumber('conversation')->name('conversations.destroy');
         });
 

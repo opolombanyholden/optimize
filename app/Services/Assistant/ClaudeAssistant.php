@@ -20,6 +20,13 @@ class ClaudeAssistant
         return (bool) config('services.anthropic.cle');
     }
 
+    /** Clé et modèle : ceux de l'utilisateur (connexion personnelle) ou ceux du serveur. */
+    public function __construct(private ?string $cle = null, private ?string $modele = null)
+    {
+        $this->cle ??= config('services.anthropic.cle');
+        $this->modele ??= config('services.anthropic.modele');
+    }
+
     /**
      * @param array $historique  derniers échanges [['role' => 'user'|'assistant', 'content' => '…'], …]
      * @return array{texte: string, appels: array<int, array{outil: string, parametres: array, resultat: array}>}
@@ -32,17 +39,17 @@ class ClaudeAssistant
 
         for ($tour = 0; $tour < self::TOURS_MAX; $tour++) {
             $r = Http::timeout(60)->withHeaders([
-                'x-api-key' => config('services.anthropic.cle'),
+                'x-api-key' => $this->cle,
                 'anthropic-version' => '2023-06-01',
             ])->post(self::URL, [
-                'model' => config('services.anthropic.modele'),
+                'model' => $this->modele,
                 'max_tokens' => 1200,
-                'system' => $this->consignes($u),
+                'system' => self::consignes($u),
                 'tools' => Outils::definitions(),
                 'messages' => $messages,
             ]);
             if ($r->failed()) {
-                throw new \RuntimeException('Claude indisponible ('.$r->status().') : '.($r->json('error.message') ?? 'erreur inconnue'));
+                throw new \RuntimeException(Fournisseurs::erreur('Claude', $r->status(), $r->json('error.message')));
             }
             $contenu = $r->json('content') ?? [];
             $texte = trim(implode("\n", array_map(fn($b) => $b['text'] ?? '', array_filter($contenu, fn($b) => ($b['type'] ?? '') === 'text'))));
@@ -54,7 +61,7 @@ class ClaudeAssistant
                 $params = is_array($b['input'] ?? null) ? $b['input'] : [];
                 $resultat = Outils::executer((string) $b['name'], $params, $u);
                 $appels[] = ['outil' => (string) $b['name'], 'parametres' => $params, 'resultat' => $resultat];
-                $retours[] = ['type' => 'tool_result', 'tool_use_id' => $b['id'], 'content' => json_encode($this->pourClaude($resultat), JSON_UNESCAPED_UNICODE)];
+                $retours[] = ['type' => 'tool_result', 'tool_use_id' => $b['id'], 'content' => json_encode(self::compact($resultat), JSON_UNESCAPED_UNICODE)];
             }
             $messages[] = ['role' => 'assistant', 'content' => $contenu];
             $messages[] = ['role' => 'user', 'content' => $retours];
@@ -63,7 +70,8 @@ class ClaudeAssistant
         return ['texte' => $texte ?: "Je n'ai pas trouvé de réponse à cette demande.", 'appels' => $appels];
     }
 
-    private function consignes(User $u): string
+    /** Consignes communes à Claude et ChatGPT (identité, ton, règles). */
+    public static function consignes(User $u): string
     {
         return "Tu es OKULA, l'agent d'intelligence artificielle d'OptimiZe, le logiciel de gestion de ".config('branding.name').'. '
             ."Si l'on te demande ton nom, réponds que tu es OKULA, l'assistant IA d'OptimiZe. "
@@ -80,7 +88,7 @@ class ClaudeAssistant
     }
 
     /** Version compacte d'un résultat pour Claude : sans liens, 20 éléments au plus. */
-    private function pourClaude(array $r): array
+    public static function compact(array $r): array
     {
         return [
             'titre' => $r['titre'] ?? '', 'resume' => $r['resume'] ?? '', 'total' => $r['total'] ?? 0, 'refus' => $r['refus'] ?? false,

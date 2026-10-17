@@ -8,6 +8,8 @@ use App\Models\Assistant\Message;
 use App\Services\Assistant\Actions;
 use App\Services\Assistant\Apprentissage;
 use App\Services\Assistant\Dialogue;
+use App\Services\Assistant\Fournisseurs;
+use App\Models\Assistant\Connexion;
 use App\Services\Assistant\Redaction;
 use App\Services\Assistant\Voix;
 use App\Services\Assistant\ClaudeAssistant;
@@ -37,7 +39,10 @@ class AssistantController extends Controller
         return view('intranet.assistant.index', [
             'active'        => $active,
             'messages'      => $active ? $active->messages->map(fn($m) => $this->vue($m))->values() : collect(),
-            'claude'        => ClaudeAssistant::disponible(),
+            'claude'        => (bool) ($ia = Fournisseurs::pour($user)),
+            'iaNom'         => $ia['libelle'] ?? null,
+            'iaAuto'        => (bool) ($ia['auto'] ?? false),
+            'connexionsAutorisees' => Fournisseurs::personnellesAutorisees(),
             'suggestions'   => self::SUGGESTIONS,
             'tutoie'        => $voix->tutoie,
             'accueil'       => $active ? null : (new Dialogue($user, $voix))->accueil(),
@@ -55,7 +60,7 @@ class AssistantController extends Controller
         $data = $request->validate(['question' => 'required|string|max:1000', 'conversation_id' => 'nullable|integer']);
         $question = trim($data['question']);
         $conv = $this->conversation($request, $data['conversation_id'] ?? null, $question);
-        $conv->messages()->create(['role' => 'utilisateur', 'contenu' => $question]);
+        $questionMsg = $conv->messages()->create(['role' => 'utilisateur', 'contenu' => $question]);
 
         $voix = new Voix($user);
         $actions = new Actions($user, $voix);
@@ -105,13 +110,23 @@ class AssistantController extends Controller
             }
         }
 
-        // 6. Pas compris
+        // 6. Pas compris : l'IA connectée répond directement (réglage « automatique »), sinon on la propose
+        $ia = $reponse ? null : Fournisseurs::pour($user);
+        if (!$reponse && $ia && $ia['auto'] && $this->quotaExterne($user)) {
+            try {
+                $reponse = $this->repondreExterne($conv, $questionMsg, $ia);
+            } catch (\Throwable $e) {
+                report($e);
+                $reponse = $conv->messages()->create(['role' => 'assistant', 'moteur' => 'aucun', 'parametres' => ['_question' => $n],
+                    'contenu' => $ia['libelle'].' n\'a pas pu répondre : '.Str::limit($e->getMessage(), 180)]);
+            }
+        }
         if (!$reponse) {
             $reponse = $conv->messages()->create([
                 'role' => 'assistant', 'moteur' => 'aucun', 'parametres' => ['_question' => $n],
                 'contenu' => $voix->une(["Je n'ai pas bien saisi, ", 'Je ne suis pas sûr de comprendre, '])
-                    .(ClaudeAssistant::disponible()
-                        ? $voix->t('voulez-vous que je pose la question à Claude, ou pouvez-vous reformuler ?', 'tu veux que je pose la question à Claude, ou tu peux reformuler ?')
+                    .($ia
+                        ? $voix->t('voulez-vous que je pose la question à '.$ia['libelle'].', ou pouvez-vous reformuler ?', 'tu veux que je pose la question à '.$ia['libelle'].', ou tu peux reformuler ?')
                         : $voix->t('pouvez-vous reformuler ? Par exemple :', 'tu peux reformuler ? Par exemple :')),
             ]);
         }
@@ -142,49 +157,91 @@ class AssistantController extends Controller
             'message' => $v->t('Entendu, '.$v->prenom.', je vous vouvoie.', 'Super, '.$v->prenom.' ! On se tutoie.')]);
     }
 
-    /** Pose à Claude la question qui précède ce message (non comprise, ou réponse jugée insuffisante). */
+    /** Pose à l'IA connectée (Claude ou ChatGPT) la question qui précède ce message. */
     public function claude(Request $request, Message $message)
     {
         $user = $request->user();
         $conv = $message->conversation;
         abort_unless($conv && $conv->user_id === $user->id, 404);
-        abort_unless(ClaudeAssistant::disponible(), 422, "Le recours à Claude n'est pas configuré sur ce serveur.");
-        $cle = 'assistant-claude:'.$user->id;
-        // Compteurs propres à Claude (le throttle générique est partagé avec les autres routes de l'utilisateur)
-        abort_if(RateLimiter::tooManyAttempts($cle.':minute', 10), 429, 'Trop de questions à Claude en une minute : patientez un instant.');
-        abort_if(RateLimiter::tooManyAttempts($cle, config('services.anthropic.max_par_heure', 30)), 429, 'Limite horaire de questions à Claude atteinte : réessayez plus tard.');
-        RateLimiter::hit($cle.':minute', 60);
-        RateLimiter::hit($cle, 3600);
-
+        $ia = Fournisseurs::pour($user);
+        abort_unless($ia, 422, "Aucune IA n'est connectée : ajoutez la vôtre dans les paramètres d'OKULA.");
+        abort_unless($this->quotaExterne($user), 429, 'Trop de questions envoyées à '.$ia['libelle'].' : patientez un instant.');
         $questionMsg = $conv->messages()->where('role', 'utilisateur')->where('id', '<', $message->id)->orderByDesc('id')->first();
         abort_unless($questionMsg, 404);
-        // Contexte : les 3 échanges précédents (texte seulement)
-        $historique = $conv->messages()->where('id', '<', $questionMsg->id)->where(fn($w) => $w->whereNull('moteur')->orWhereIn('moteur', ['local', 'claude']))
-            ->orderByDesc('id')->limit(6)->get()->reverse()
-            ->map(fn($m) => ['role' => $m->role === 'utilisateur' ? 'user' : 'assistant', 'content' => Str::limit($m->contenu, 600)])->values()->all();
-        while ($historique && $historique[0]['role'] !== 'user') array_shift($historique);
-
         try {
-            $r = (new ClaudeAssistant)->repondre($user, $questionMsg->contenu, $historique);
+            $reponse = $this->repondreExterne($conv, $questionMsg, $ia);
         } catch (\Throwable $e) {
             report($e);
-            return response()->json(['message' => "Claude n'a pas pu répondre : ".Str::limit($e->getMessage(), 160)], 502);
-        }
-
-        $outils = collect($r['appels'])->unique(fn($a) => $a['outil'].json_encode($a['parametres']))->values();
-        $reponse = $conv->messages()->create([
-            'role' => 'assistant', 'contenu' => $r['texte'], 'moteur' => 'claude',
-            'outil' => $outils->count() === 1 ? $outils[0]['outil'] : null,
-            'parametres' => $outils->count() === 1 ? $outils[0]['parametres'] : null,
-            'donnees' => $outils->map(fn($a) => $a['resultat'])->filter(fn($x) => empty($x['refus']))->values()->all(),
-        ]);
-        // Apprentissage : une question résolue par un seul outil devient une expression candidate
-        if ($outils->count() === 1 && empty($outils[0]['resultat']['refus'])) {
-            $e = Apprentissage::noter($questionMsg->contenu, $outils[0]['outil'], $outils[0]['parametres']);
-            if ($e) $reponse->update(['parametres' => ($reponse->parametres ?? []) + ['_expression' => $e->id]]);
+            return response()->json(['message' => $ia['libelle'].' n\'a pas pu répondre : '.Str::limit($e->getMessage(), 200)], 502);
         }
         $conv->touch();
         return response()->json(['message' => $this->vue($reponse)]);
+    }
+
+    // ── Paramètres d'OKULA : connexion personnelle à Claude ou ChatGPT ──
+
+    public function parametres(Request $request)
+    {
+        $u = $request->user();
+        return response()->json([
+            'tutoie' => (new Voix($u))->tutoie,
+            'autorisees' => Fournisseurs::personnellesAutorisees(),
+            'serveur' => ClaudeAssistant::disponible(),
+            'consoles' => Fournisseurs::CONSOLES,
+            'connexions' => Connexion::where('user_id', $u->id)->get()->map(fn($c) => $this->vueConnexion($c))->values(),
+        ]);
+    }
+
+    /** Teste une clé, puis l'enregistre (chiffrée) et l'active. */
+    public function connecter(Request $request)
+    {
+        abort_unless(Fournisseurs::personnellesAutorisees(), 403);
+        $d = $request->validate(['fournisseur' => 'required|in:anthropic,openai', 'cle' => 'required|string|min:20|max:400']);
+        $cle = trim($d['cle']);
+        try { $modeles = Fournisseurs::modeles($d['fournisseur'], $cle); }
+        catch (\Throwable $e) { return response()->json(['message' => $e->getMessage()], 422); }
+        if (!$modeles) return response()->json(['message' => 'La clé est valide, mais aucun modèle de conversation n\'est accessible avec ce compte.'], 422);
+
+        Connexion::where('user_id', $request->user()->id)->where('fournisseur', '!=', $d['fournisseur'])->update(['actif' => false]);
+        $c = Connexion::updateOrCreate(['user_id' => $request->user()->id, 'fournisseur' => $d['fournisseur']], [
+            'cle' => $cle, 'cle_fin' => substr($cle, -4), 'modele' => Fournisseurs::modeleParDefaut($d['fournisseur'], $modeles),
+            'actif' => true, 'verifie_le' => now(),
+        ]);
+        return response()->json(['connexion' => $this->vueConnexion($c->fresh()), 'modeles' => $modeles,
+            'message' => Fournisseurs::LIBELLES[$d['fournisseur']].' est connecté. OKULA l\'utilisera pour vos questions.']);
+    }
+
+    /** Modèles accessibles avec la clé enregistrée (pour changer de modèle). */
+    public function modeles(Request $request, string $fournisseur)
+    {
+        $c = Connexion::where('user_id', $request->user()->id)->where('fournisseur', $fournisseur)->firstOrFail();
+        try { return response()->json(['modeles' => Fournisseurs::modeles($fournisseur, $c->cle)]); }
+        catch (\Throwable $e) { return response()->json(['message' => $e->getMessage()], 422); }
+    }
+
+    public function reglerConnexion(Request $request, string $fournisseur)
+    {
+        $c = Connexion::where('user_id', $request->user()->id)->where('fournisseur', $fournisseur)->firstOrFail();
+        $d = $request->validate(['modele' => 'nullable|string|max:100', 'auto' => 'nullable|boolean', 'actif' => 'nullable|boolean']);
+        if (!empty($d['modele']) && $d['modele'] !== $c->modele) {
+            try { $permis = Fournisseurs::modeles($fournisseur, $c->cle); }
+            catch (\Throwable $e) { return response()->json(['message' => $e->getMessage()], 422); }
+            abort_unless(in_array($d['modele'], $permis, true), 422, 'Ce modèle n\'est pas accessible avec votre compte.');
+            $c->modele = $d['modele'];
+        }
+        if (array_key_exists('auto', $d) && $d['auto'] !== null) $c->auto = (bool) $d['auto'];
+        if (array_key_exists('actif', $d) && $d['actif'] !== null) {
+            $c->actif = (bool) $d['actif'];
+            if ($c->actif) Connexion::where('user_id', $c->user_id)->whereKeyNot($c->id)->update(['actif' => false]);
+        }
+        $c->save();
+        return response()->json(['connexion' => $this->vueConnexion($c)]);
+    }
+
+    public function deconnecter(Request $request, string $fournisseur)
+    {
+        Connexion::where('user_id', $request->user()->id)->where('fournisseur', $fournisseur)->delete();
+        return response()->json(['ok' => true, 'message' => (Fournisseurs::LIBELLES[$fournisseur] ?? 'L\'IA').' est déconnecté ; votre clé a été supprimée.']);
     }
 
     public function avis(Request $request, Message $message)
@@ -205,6 +262,47 @@ class AssistantController extends Controller
     }
 
     // ── Outils ─────────────────────────────────────────────
+
+    private function vueConnexion(Connexion $c): array
+    {
+        return ['fournisseur' => $c->fournisseur, 'libelle' => Fournisseurs::LIBELLES[$c->fournisseur], 'cle' => '••••'.$c->cle_fin,
+                'modele' => $c->modele, 'actif' => $c->actif, 'auto' => $c->auto, 'verifie_le' => $c->verifie_le?->format('d/m/Y H:i')];
+    }
+
+    /** Limites d'usage de l'IA externe : 10 questions par minute, N par heure (compteurs propres). */
+    private function quotaExterne($user): bool
+    {
+        $cle = 'assistant-claude:'.$user->id;
+        if (RateLimiter::tooManyAttempts($cle.':minute', 10) || RateLimiter::tooManyAttempts($cle, config('services.anthropic.max_par_heure', 30))) return false;
+        RateLimiter::hit($cle.':minute', 60);
+        RateLimiter::hit($cle, 3600);
+        return true;
+    }
+
+    /** Fait répondre l'IA connectée (avec les outils et les droits de l'utilisateur) et enregistre la réponse. */
+    private function repondreExterne(Conversation $conv, Message $questionMsg, array $ia): Message
+    {
+        // Contexte : les 3 échanges précédents (texte seulement)
+        $historique = $conv->messages()->where('id', '<', $questionMsg->id)->where(fn($w) => $w->whereNull('moteur')->orWhereIn('moteur', ['local', 'claude', 'chatgpt']))
+            ->orderByDesc('id')->limit(6)->get()->reverse()
+            ->map(fn($m) => ['role' => $m->role === 'utilisateur' ? 'user' : 'assistant', 'content' => Str::limit($m->contenu, 600)])->values()->all();
+        while ($historique && $historique[0]['role'] !== 'user') array_shift($historique);
+
+        $r = Fournisseurs::repondre($ia, $conv->user ?? request()->user(), $questionMsg->contenu, $historique);
+        $outils = collect($r['appels'])->unique(fn($a) => $a['outil'].json_encode($a['parametres']))->values();
+        $reponse = $conv->messages()->create([
+            'role' => 'assistant', 'contenu' => $r['texte'], 'moteur' => $ia['moteur'],
+            'outil' => $outils->count() === 1 ? $outils[0]['outil'] : null,
+            'parametres' => $outils->count() === 1 ? $outils[0]['parametres'] : null,
+            'donnees' => $outils->map(fn($a) => $a['resultat'])->filter(fn($x) => empty($x['refus']))->values()->all(),
+        ]);
+        // Apprentissage collaboratif : une question résolue par un seul outil devient une expression candidate
+        if ($outils->count() === 1 && empty($outils[0]['resultat']['refus'])) {
+            $e = Apprentissage::noter($questionMsg->contenu, $outils[0]['outil'], $outils[0]['parametres']);
+            if ($e) $reponse->update(['parametres' => ($reponse->parametres ?? []) + ['_expression' => $e->id]]);
+        }
+        return $reponse;
+    }
 
     /** « ok vas-y », « oui c'est parfait », « non merci, laisse tomber » : réponse brève d'acceptation ou de refus. */
     private function reponseCourte(string $n, string $sens): bool
