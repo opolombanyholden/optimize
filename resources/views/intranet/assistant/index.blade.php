@@ -23,18 +23,16 @@
 .ia a { color:var(--accent); }
 
 /* En-tête */
-.ia-config { position:absolute; top:1rem; right:1rem; z-index:20; }
-.ia-config-btn { width:44px; height:44px; border-radius:50%; border:1px solid var(--trait); background:rgba(15,18,40,.75); backdrop-filter:blur(8px); color:#E9E5FF; font-size:1.05rem; display:grid; place-items:center; box-shadow:0 6px 20px rgba(0,0,0,.35); transition:transform .3s ease, background .2s; }
+.ia-flottants { position:absolute; top:1rem; right:1rem; z-index:20; display:flex; gap:.5rem; }
+.ia-config-btn { text-decoration:none; width:44px; height:44px; border-radius:50%; border:1px solid var(--trait); background:rgba(15,18,40,.75); backdrop-filter:blur(8px); color:#E9E5FF; font-size:1.05rem; display:grid; place-items:center; box-shadow:0 6px 20px rgba(0,0,0,.35); transition:transform .3s ease, background .2s; }
 .ia-config-btn:hover, .ia-config-btn[aria-expanded="true"] { background:#7C3AED; color:#fff; }
-.ia-config-btn[aria-expanded="true"] i { transform:rotate(60deg); }
+.ia-config-btn[aria-expanded="true"] .fa-gear { transform:rotate(60deg); }
 .ia-config-btn i { transition:transform .3s ease; }
 .ia-config-menu { min-width:270px; padding:.4rem; border-radius:14px; background:#141833; border:1px solid rgba(255,255,255,.12); box-shadow:0 18px 40px rgba(0,0,0,.45); }
 .ia-config-ligne { display:flex; align-items:center; gap:.65rem; width:100%; padding:.55rem .7rem; border:0; background:none; border-radius:10px; color:#E2E8F0; font-size:.85rem; text-align:left; text-decoration:none; cursor:pointer; margin:0; }
 .ia-config-ligne > i { width:18px; text-align:center; color:#A5B4FC; }
 .ia-config-ligne:hover, .ia-config-ligne:focus-visible { background:rgba(255,255,255,.07); color:#fff; }
 .ia-config-ligne.danger, .ia-config-ligne.danger > i { color:#FCA5A5; }
-.ia-config-menu a.ia-config-ligne { color:#E2E8F0; }
-.ia-config-menu a.ia-config-ligne:hover { color:#fff; }
 .ia-config-ligne .form-check-input { cursor:pointer; margin:0; }
 .ia-config-sep { height:1px; background:rgba(255,255,255,.1); margin:.3rem .2rem; }
 .ia-mini { width:32px; height:32px; }
@@ -146,11 +144,12 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
 
 @section('content')
 <div class="ia {{ $messages->isNotEmpty() ? 'en-conversation' : '' }}" id="ia">
-    {{-- Options regroupées dans un bouton flottant « Configuration » --}}
-    <div class="ia-config dropdown">
+    {{-- Boutons flottants : nouvelle conversation, et options regroupées dans « Configuration » --}}
+    <div class="ia-flottants">
+    <a href="{{ route('intranet.assistant.index') }}" class="ia-config-btn" title="Nouvelle conversation" aria-label="Nouvelle conversation"><i class="fas fa-pen-to-square"></i></a>
+    <div class="dropdown">
         <button type="button" class="ia-config-btn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Configuration" aria-label="Configuration d'OKULA"><i class="fas fa-gear"></i></button>
         <div class="dropdown-menu dropdown-menu-end ia-config-menu">
-            <a href="{{ route('intranet.assistant.index') }}" class="ia-config-ligne"><i class="fas fa-pen-to-square"></i>Nouvelle conversation</a>
             <div class="ia-config-ligne">
                 <i class="fas fa-comments"></i><span class="flex-grow-1">OKULA vous dit</span>
                 <div class="ia-registre" role="group" aria-label="Comment OKULA s'adresse à vous">
@@ -168,6 +167,7 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
                 <button type="button" class="ia-config-ligne danger" id="iaSupprimer"><i class="fas fa-trash"></i>Supprimer cette conversation</button>
             @endif
         </div>
+    </div>
     </div>
 
     <div class="ia-fil" id="iaFil">
