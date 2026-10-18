@@ -63,6 +63,8 @@ class ClaudeAssistant
                 $appels[] = ['outil' => (string) $b['name'], 'parametres' => $params, 'resultat' => $resultat];
                 $retours[] = ['type' => 'tool_result', 'tool_use_id' => $b['id'], 'content' => json_encode(self::compact($resultat), JSON_UNESCAPED_UNICODE)];
             }
+            // Un appel d'outil sans paramètre arrive en « input: {} » ; relu par PHP, il deviendrait « [] », que Claude refuse
+            $contenu = array_map(fn($b) => ($b['type'] ?? '') === 'tool_use' && empty($b['input']) ? ['input' => new \stdClass] + $b : $b, $contenu);
             $messages[] = ['role' => 'assistant', 'content' => $contenu];
             $messages[] = ['role' => 'user', 'content' => $retours];
         }
