@@ -23,14 +23,23 @@
 .ia a { color:var(--accent); }
 
 /* En-tête */
-.ia-tete { display:flex; align-items:center; gap:.75rem; padding:.75rem 1.1rem; border-bottom:1px solid var(--trait); }
-.ia-tete .nom { font-weight:700; letter-spacing:.01em; }
-.ia-tete .nom small { display:block; font-weight:500; font-size:.72rem; color:var(--doux); letter-spacing:.02em; }
+.ia-config { position:absolute; top:1rem; right:1rem; z-index:20; }
+.ia-config-btn { width:44px; height:44px; border-radius:50%; border:1px solid var(--trait); background:rgba(15,18,40,.75); backdrop-filter:blur(8px); color:#E9E5FF; font-size:1.05rem; display:grid; place-items:center; box-shadow:0 6px 20px rgba(0,0,0,.35); transition:transform .3s ease, background .2s; }
+.ia-config-btn:hover, .ia-config-btn[aria-expanded="true"] { background:#7C3AED; color:#fff; }
+.ia-config-btn[aria-expanded="true"] i { transform:rotate(60deg); }
+.ia-config-btn i { transition:transform .3s ease; }
+.ia-config-menu { min-width:270px; padding:.4rem; border-radius:14px; background:#141833; border:1px solid rgba(255,255,255,.12); box-shadow:0 18px 40px rgba(0,0,0,.45); }
+.ia-config-ligne { display:flex; align-items:center; gap:.65rem; width:100%; padding:.55rem .7rem; border:0; background:none; border-radius:10px; color:#E2E8F0; font-size:.85rem; text-align:left; text-decoration:none; cursor:pointer; margin:0; }
+.ia-config-ligne > i { width:18px; text-align:center; color:#A5B4FC; }
+.ia-config-ligne:hover, .ia-config-ligne:focus-visible { background:rgba(255,255,255,.07); color:#fff; }
+.ia-config-ligne.danger, .ia-config-ligne.danger > i { color:#FCA5A5; }
+.ia-config-menu a.ia-config-ligne { color:#E2E8F0; }
+.ia-config-menu a.ia-config-ligne:hover { color:#fff; }
+.ia-config-ligne .form-check-input { cursor:pointer; margin:0; }
+.ia-config-sep { height:1px; background:rgba(255,255,255,.1); margin:.3rem .2rem; }
 .ia-mini { width:32px; height:32px; }
 .ia-mini.tourne { animation:ia-lueur 1.2s ease-in-out infinite; }
 @keyframes ia-lueur { 50% { box-shadow:0 0 0 2px #C4B5FD, 0 0 20px rgba(167,139,250,.9); } }
-.ia-outil { background:var(--surface); border:1px solid var(--trait); color:var(--texte) !important; border-radius:10px; font-size:.8rem; padding:.35rem .7rem; }
-.ia-outil:hover { background:var(--surface-2); color:#fff !important; }
 .ia .form-check-input { background-color:rgba(255,255,255,.15); border-color:var(--trait); }
 .ia .form-check-input:checked { background-color:#7C3AED; border-color:#7C3AED; }
 
@@ -130,7 +139,6 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
 .ok-confidentialite i { color:#7C3AED; margin-top:.15rem; }
 @media (prefers-reduced-motion: reduce) { .ia-msg, .ia-mini.tourne, .ia-micro.actif { animation:none !important; } .ia-orbe { transition:none; } }
 @media (max-width: 575.98px) {
-  .ia-voix-lib { display:none; }
   .ia-sugg:nth-child(n+5) { display:none; }
 }
 </style>
@@ -138,23 +146,27 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
 
 @section('content')
 <div class="ia {{ $messages->isNotEmpty() ? 'en-conversation' : '' }}" id="ia">
-    <div class="ia-tete">
-        <span class="ia-mini okula-pastille" data-okula="visage" aria-hidden="true"></span>
-        <div class="nom">OKULA<small>Assistant IA d'OptimiZe</small></div>
-        <div class="ms-auto d-flex align-items-center gap-2">
-            <div class="ia-registre" role="group" aria-label="Comment OKULA s'adresse à vous" title="Vouvoiement ou tutoiement">
-                <button type="button" data-registre="0" aria-pressed="{{ $tutoie ? 'false' : 'true' }}">Vous</button>
-                <button type="button" data-registre="1" aria-pressed="{{ $tutoie ? 'true' : 'false' }}">Tu</button>
+    {{-- Options regroupées dans un bouton flottant « Configuration » --}}
+    <div class="ia-config dropdown">
+        <button type="button" class="ia-config-btn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Configuration" aria-label="Configuration d'OKULA"><i class="fas fa-gear"></i></button>
+        <div class="dropdown-menu dropdown-menu-end ia-config-menu">
+            <a href="{{ route('intranet.assistant.index') }}" class="ia-config-ligne"><i class="fas fa-pen-to-square"></i>Nouvelle conversation</a>
+            <div class="ia-config-ligne">
+                <i class="fas fa-comments"></i><span class="flex-grow-1">OKULA vous dit</span>
+                <div class="ia-registre" role="group" aria-label="Comment OKULA s'adresse à vous">
+                    <button type="button" data-registre="0" aria-pressed="{{ $tutoie ? 'false' : 'true' }}">Vous</button>
+                    <button type="button" data-registre="1" aria-pressed="{{ $tutoie ? 'true' : 'false' }}">Tu</button>
+                </div>
             </div>
-            <div class="form-check form-switch mb-0" style="font-size:.8rem;" title="OKULA lit ses réponses à voix haute">
-                <input class="form-check-input" type="checkbox" id="iaVoix">
-                <label class="form-check-label" for="iaVoix"><i class="fas fa-volume-high me-1"></i><span class="ia-voix-lib">Réponse vocale</span></label>
-            </div>
+            <label class="ia-config-ligne" for="iaVoix">
+                <i class="fas fa-volume-high"></i><span class="flex-grow-1">Réponse vocale</span>
+                <span class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" id="iaVoix"></span>
+            </label>
+            <button type="button" class="ia-config-ligne" id="iaParametres"><i class="fas fa-sliders"></i>Paramètres d'OKULA</button>
             @if($active)
-                <button type="button" class="ia-outil" id="iaSupprimer" title="Supprimer cette conversation" aria-label="Supprimer cette conversation"><i class="fas fa-trash"></i></button>
+                <div class="ia-config-sep"></div>
+                <button type="button" class="ia-config-ligne danger" id="iaSupprimer"><i class="fas fa-trash"></i>Supprimer cette conversation</button>
             @endif
-            <button type="button" class="ia-outil" id="iaParametres" title="Paramètres d'OKULA" aria-label="Paramètres d'OKULA"><i class="fas fa-sliders"></i></button>
-            <a href="{{ route('intranet.assistant.index') }}" class="ia-outil text-decoration-none" title="Nouvelle conversation"><i class="fas fa-pen-to-square"></i><span class="ia-voix-lib ms-1">Nouvelle</span></a>
         </div>
     </div>
 
