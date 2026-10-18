@@ -168,4 +168,4 @@ php artisan serve  # port 8000 par défaut
 3. 🟡 Tests Pest — à mettre en place
 4. 🟡 Compléter `TacheProjetController` (CRUD complet)
 5. 🟢 Messagerie pro — différé
-6. 🟢 Scan carte de visite OCR — différé
+6. ✅ Scan carte de visite (Contacts › Nouveau : IA d'OKULA si connectée, sinon OCR Tesseract dans le navigateur — `public/js/carte-visite.js`)

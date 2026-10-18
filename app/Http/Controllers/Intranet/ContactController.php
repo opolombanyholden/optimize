@@ -49,7 +49,28 @@ class ContactController extends Controller
             'groupes'       => Groupe::orderBy('nom')->get(['id', 'nom', 'couleur']),
             'ciblesUsers'   => [],
             'ciblesGroupes' => [],
+            'iaCarte'       => \App\Services\CarteVisite::libelleIa($request->user()),
         ]);
+    }
+
+    /** Carte de visite lue par l'IA de l'utilisateur ; sans IA, le navigateur fait la lecture (OCR). */
+    public function scanner(Request $request)
+    {
+        $request->validate([
+            'recto' => 'required|image|mimes:jpg,jpeg,png,webp|max:10240',
+            'verso' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:10240',
+        ], ['recto.required' => 'Ajoutez la photo de la carte.', 'recto.image' => 'La carte doit être une image (JPG, PNG, WebP).']);
+        if (!\App\Services\CarteVisite::libelleIa($request->user())) {
+            return response()->json(['source' => 'navigateur']);
+        }
+        try {
+            $lu = \App\Services\CarteVisite::lire($request->user(), array_filter([$request->file('recto'), $request->file('verso')]));
+        } catch (\Throwable $e) {
+            report($e);
+            // L'IA a échoué (clé, crédit, réseau) : le navigateur prend le relais
+            return response()->json(['source' => 'navigateur', 'avertissement' => $e instanceof \RuntimeException ? $e->getMessage() : null]);
+        }
+        return response()->json(['source' => 'ia'] + $lu);
     }
 
     public function store(ContactRequest $request)
@@ -60,6 +81,7 @@ class ContactController extends Controller
                 'visibilite', 'likes_actifs', 'commentaires_actifs',
                 'cibles_users', 'cibles_groupes',
             ]);
+            $data['organisation_id'] = $data['organisation_id'] ?? null;
             $data['tags']       = $request->tagsArray();
             $data['created_by'] = auth()->id();
 
@@ -72,8 +94,20 @@ class ContactController extends Controller
                 $data['media_principal_type'] = $this->categorieMedia($file->getMimeType());
             }
 
+            // Organisation lue sur une carte de visite et absente du CRM : créée si la personne en a le droit
+            if (!$data['organisation_id'] && $request->filled('organisation_nouvelle') && $request->user()->can('create:organisation_crm')) {
+                $nom = trim($request->input('organisation_nouvelle'));
+                $data['organisation_id'] = ContactOrganisation::whereRaw('lower(nom) = ?', [mb_strtolower($nom)])->value('id')
+                    ?? ContactOrganisation::create(['nom' => $nom, 'site_web' => $data['site_web'] ?? null, 'created_by' => auth()->id()])->id;
+            }
+            unset($data['organisation_nouvelle'], $data['carte_visite']);
+
             $contact = Contact::create($data);
 
+            // Photo(s) de la carte de visite scannée, gardée(s) en pièce jointe
+            if ($request->hasFile('carte_visite')) {
+                $contact->attacherFichiers($request->file('carte_visite'), self::FOLDER . '/' . $contact->id);
+            }
             if ($request->hasFile('pieces_jointes')) {
                 $contact->attacherFichiers($request->file('pieces_jointes'), self::FOLDER . '/' . $contact->id);
             }

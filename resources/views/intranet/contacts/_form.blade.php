@@ -4,6 +4,10 @@
     $publication = $isEdit ? $contact->publication : null;
 @endphp
 
+@unless($isEdit)
+    @include('intranet.contacts._scanner')
+@endunless
+
 <div class="form-grid">
     <div class="form-main">
 
@@ -98,6 +102,7 @@
                             @foreach($pays as $p)
                                 <option value="{{ $p->id }}"
                                     data-emoji="{{ $p->drapeau_emoji }}"
+                                    data-indicatif="{{ $p->indicatif_telephone }}"
                                     @selected(old('pays_id', $contact->pays_id) == $p->id)>
                                     {{ $p->drapeau_emoji }} {{ $p->nom }}
                                 </option>

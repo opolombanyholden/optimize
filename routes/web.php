@@ -964,6 +964,8 @@ Route::middleware(['auth'])->group(function () {
             ->name('evenements.pieces-jointes.destroy');
 
         // ─── CRM ───────────────────────────────────────────
+        Route::post('contacts/scanner', [ContactController::class, 'scanner'])
+            ->middleware(['permission:create:contact', 'throttle:20,1'])->name('contacts.scanner');
         Route::resource('contacts', ContactController::class)
             ->middlewareFor(['index', 'show'],   'permission:read:contact')
             ->middlewareFor(['create', 'store'], 'permission:create:contact')

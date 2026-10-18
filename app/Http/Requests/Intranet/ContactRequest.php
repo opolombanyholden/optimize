@@ -34,6 +34,10 @@ class ContactRequest extends FormRequest
             'est_favori'      => ['nullable', 'boolean'],
             'notes'           => ['nullable', 'string'],
             'photo'           => ['nullable', 'image', 'max:5120'],
+            // Carte de visite scannée (recto / verso), gardée en pièce jointe ; organisation lue absente du CRM
+            'carte_visite'    => ['nullable', 'array', 'max:2'],
+            'carte_visite.*'  => ['image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'organisation_nouvelle' => ['nullable', 'string', 'max:255'],
 
             // Média principal + pièces jointes
             'media_principal' => [
@@ -56,6 +60,10 @@ class ContactRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        // « nouvelle:Nom » : organisation lue sur une carte de visite, pas encore dans le CRM
+        if (str_starts_with((string) $this->input('organisation_id'), 'nouvelle:')) {
+            $this->merge(['organisation_nouvelle' => substr($this->input('organisation_id'), 9), 'organisation_id' => null]);
+        }
         $this->merge([
             'est_favori'          => $this->boolean('est_favori'),
             'likes_actifs'        => $this->boolean('likes_actifs'),
