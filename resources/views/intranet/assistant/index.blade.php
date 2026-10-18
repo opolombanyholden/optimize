@@ -11,6 +11,8 @@
 
 @push('styles')
 <style>
+/* Mode IA : pas de boutons flottants (tâches, réseau social, messagerie instantanée) */
+#chatWidget, .rs-fab { display:none !important; }
 .ia { --fond:#0A0E1F; --surface:rgba(255,255,255,.05); --surface-2:rgba(255,255,255,.08); --trait:rgba(255,255,255,.1);
       --texte:#E6E8F2; --doux:#9AA3BD; --accent:#B79CFF; --rose:#FF5DAE;
       position:relative; display:flex; flex-direction:column; height:calc(100vh - 110px); min-height:540px; overflow:hidden;
