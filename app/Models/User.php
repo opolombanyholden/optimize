@@ -107,10 +107,6 @@ class User extends Authenticatable
 
     /** Entités de l'organisation (Système → Organisations) auxquelles l'utilisateur est rattaché. */
     /** Expériences professionnelles et expertises déclarées dans « Mon profil ». */
-    public function experiencesProfil()
-    {
-        return $this->hasMany(\App\Models\ProfilExperience::class)->orderBy('ordre')->orderByDesc('debut');
-    }
 
     /**
      * URL de la photo de profil, sauf si elle a été refusée par les RH.

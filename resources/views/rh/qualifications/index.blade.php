@@ -89,7 +89,7 @@
                         @foreach($qualifications as $qualification)
                         <tr>
                             <td>{{ $qualification->employee?->noms }} {{ $qualification->employee?->prenoms }}</td>
-                            <td>{{ $qualification->label ?? '-' }}</td>
+                            <td>{{ $qualification->label ?? '-' }} @include('rh._partials.source-parcours', ['x' => $qualification])</td>
                             <td>@if($qualification->niveau)<span class="badge bg-primary">{{ $qualification->niveau }}</span>@else —@endif</td>
                             <td>{{ $qualification->organisme ?? '-' }}</td>
                             <td>{{ $qualification->debut?->format('d/m/Y') ?? '-' }}</td>

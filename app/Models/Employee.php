@@ -151,6 +151,11 @@ class Employee extends Model
         return $this->hasMany(Competence::class, 'employee_id');
     }
 
+    public function experiencesProfessionnelles()
+    {
+        return $this->hasMany(ExperienceProfessionnelle::class, 'employee_id')->orderByDesc('en_cours')->orderByDesc('debut');
+    }
+
     public function qualifications()
     {
         return $this->hasMany(Qualification::class, 'employee_id');

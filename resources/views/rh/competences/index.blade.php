@@ -90,7 +90,7 @@
                         @foreach($competences as $competence)
                         <tr>
                             <td>{{ $competence->employee?->noms }} {{ $competence->employee?->prenoms }}</td>
-                            <td>{{ $competence->label ?? '-' }}</td>
+                            <td>{{ $competence->label ?? '-' }} @include('rh._partials.source-parcours', ['x' => $competence])</td>
                             <td>
                                 @if($competence->niveau)
                                     <span class="badge bg-info-subtle text-info-emphasis">{{ ucfirst($competence->niveau) }}</span>

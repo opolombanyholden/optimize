@@ -60,20 +60,29 @@
                 </div>
                 @endif
 
-                {{-- Expériences et expertises (déclarées par le collaborateur) --}}
-                @foreach(['experience' => ['fa-briefcase', 'Expérience professionnelle'], 'expertise' => ['fa-award', 'Expertises']] as $type => [$ic, $titre])
-                    @php $liste = $user->experiencesProfil->where('type', $type); @endphp
-                    @if($liste->isNotEmpty())
+                {{-- Parcours (GRH) : expériences, qualifications, compétences --}}
+                @php
+                    $emp = $user->employee;
+                    $niveauxComp = \App\Models\Competence::NIVEAUX_COMPETENCE;
+                    $parcours = [
+                        ['fa-briefcase', 'Expérience professionnelle', $emp?->experiencesProfessionnelles ?? collect(), fn($x) => [$x->poste, null, collect([$x->employeur, $x->lieu, $x->periode])->filter()->implode(' · ')]],
+                        ['fa-graduation-cap', 'Qualifications', $emp?->qualifications ?? collect(), fn($x) => [$x->label, $x->niveau, collect([$x->organisme, $x->fin ? 'obtenu en '.$x->fin->locale('fr')->translatedFormat('F Y') : null])->filter()->implode(' · ')]],
+                        ['fa-award', 'Compétences et expertises', $emp?->competences ?? collect(), fn($x) => [$x->label, $niveauxComp[$x->niveau] ?? $x->niveau, $x->debut ? 'depuis '.$x->debut->locale('fr')->translatedFormat('F Y') : null]],
+                    ];
+                @endphp
+                @foreach($parcours as [$ic, $titre, $liste, $champs])
+                    @if($liste->where('statut', 1)->isNotEmpty())
                     <div class="contact-detail-card mb-4">
                         <h4 class="contact-detail-card-title"><i class="fas {{ $ic }}"></i> {{ $titre }}</h4>
                         <div class="d-flex flex-column gap-2">
-                            @foreach($liste as $x)
+                            @foreach($liste->where('statut', 1) as $x)
+                            @php [$intitule, $niveau, $sous] = $champs($x); @endphp
                             <div class="p-2" style="background:#F8FAFC;border-radius:8px;">
-                                <div style="font-size:.88rem;font-weight:600;">{{ $x->intitule }}
-                                    @if($x->niveau)<span class="badge text-bg-light">{{ \App\Models\ProfilExperience::NIVEAUX[$x->niveau] }}</span>@endif
+                                <div style="font-size:.88rem;font-weight:600;">{{ $intitule }}
+                                    @if($niveau)<span class="badge text-bg-light">{{ $niveau }}</span>@endif
                                     @if($x->aDesPreuves())<span class="badge text-bg-success-subtle text-success-emphasis" title="Justifié par une pièce ou un référent"><i class="fas fa-shield-halved me-1"></i>Justifié</span>@endif
                                 </div>
-                                <div style="font-size:.75rem;color:#64748B;">{{ collect([$x->organisme, $x->periode])->filter()->implode(' · ') }}</div>
+                                @if($sous)<div style="font-size:.75rem;color:#64748B;">{{ $sous }}</div>@endif
                                 @if($x->description)<div style="font-size:.8rem;color:#475569;white-space:pre-line;" class="mt-1">{{ $x->description }}</div>@endif
                                 @if($prive && $x->aDesPreuves())
                                     <div class="mt-1" style="font-size:.72rem;">

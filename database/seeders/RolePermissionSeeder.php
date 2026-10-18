@@ -19,7 +19,7 @@ class RolePermissionSeeder extends Seeder
                 'client', 'facture', 'operation', 'rubrique_operation',
             ],
             'rh' => [
-                'employee', 'absence', 'paie', 'competence',
+                'employee', 'absence', 'paie', 'competence', 'experience',
                 'qualification', 'formation', 'recrutement',
                 'postulant', 'mission', 'affilie', 'embauche',
                 'rubrique', 'evenement_carriere', 'sanction',

@@ -588,7 +588,7 @@
         @php
         $accOpen = [
             'personnel'      => request()->routeIs('rh.employees.*','rh.affilies.*','rh.evenements-carriere.*','rh.photos-profil.*'),
-            'carriere'       => request()->routeIs('rh.competences.*','rh.qualifications.*','rh.formations.*'),
+            'carriere'       => request()->routeIs('rh.competences.*','rh.experiences.*','rh.qualifications.*','rh.formations.*'),
             'temps'          => request()->routeIs('rh.absences.*','rh.conges-soldes.*','rh.plannings.*','rh.missions.*','rh.pointages.*'),
             'performance'    => request()->routeIs('rh.evaluations-performance.*','rh.sanctions.*','rh.departs.*'),
             'paie'           => request()->routeIs('rh.paie.*','rh.rubriques.*','rh.payements.*','rh.payements-globals.*','rh.campagnes-paie.*','rh.declarations-sociales.*','rh.echantillons-paie.*'),
@@ -660,6 +660,11 @@
                         @can('read:competence')
                         <li><a href="{{ route('rh.competences.index') }}" class="sb-link {{ request()->routeIs('rh.competences.*') ? 'active' : '' }}">
                             <span class="sb-icon"><i class="fas fa-brain"></i></span><span class="sb-label">Compétences</span>
+                        </a></li>
+                        @endcan
+                        @can('read:experience')
+                        <li><a href="{{ route('rh.experiences.index') }}" class="sb-link {{ request()->routeIs('rh.experiences.*') ? 'active' : '' }}">
+                            <span class="sb-icon"><i class="fas fa-briefcase"></i></span><span class="sb-label">Expériences</span>
                         </a></li>
                         @endcan
                         @can('read:qualification')

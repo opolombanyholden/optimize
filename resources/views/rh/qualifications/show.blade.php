@@ -124,4 +124,9 @@
         </div>
     </div>
 </div>
+
+<div class="card data-card mt-4">
+    <div class="card-header"><h5><i class="fas fa-shield-halved me-2 text-muted"></i>Preuves @php $x = $qualification->loadMissing('piecesJointes'); @endphp @include('rh._partials.source-parcours')</h5></div>
+    <div class="card-body">@include('rh._partials.preuves')</div>
+</div>
 @endsection

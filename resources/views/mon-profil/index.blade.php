@@ -197,36 +197,54 @@
         </div>
     </div>
 
-    {{-- Expériences et expertises --}}
-    @foreach(['experiences' => [$experiences, 'experience', 'fa-briefcase', 'Expérience professionnelle', 'Vos postes précédents ou actuels. Ajoutez une preuve si possible : attestation, contrat, ou un référent à contacter.', 'Ajouter une expérience'],
-              'expertises' => [$expertises, 'expertise', 'fa-award', 'Expertises', 'Vos domaines de compétence. Une preuve (certificat, diplôme, référent) renforce leur crédibilité.', 'Ajouter une expertise']] as $ancre => [$liste, $type, $ic, $titre, $aide, $bouton])
+    {{-- Parcours : enregistré dans la GRH (expériences professionnelles, qualifications, compétences) --}}
+    @php
+        $niveauxComp = \App\Models\Competence::NIVEAUX_COMPETENCE;
+        $blocs = [
+            'experiences' => ['experience', $experiences, 'fa-briefcase', 'Expérience professionnelle', 'Vos postes actuels et précédents. Ajoutez une preuve si possible : attestation, contrat, ou un référent à contacter.', 'Ajouter une expérience'],
+            'qualifications' => ['qualification', $qualifications, 'fa-graduation-cap', 'Qualifications', 'Vos diplômes, certifications et habilitations. Joignez une copie du diplôme ou du certificat.', 'Ajouter une qualification'],
+            'competences' => ['competence', $competences, 'fa-award', 'Compétences et expertises', 'Vos domaines de compétence et votre niveau. Une preuve (certificat, réalisation, référent) renforce leur crédibilité.', 'Ajouter une compétence'],
+        ];
+    @endphp
+    @foreach($blocs as $ancre => [$type, $liste, $ic, $titre, $aide, $bouton])
         <section class="mp-carte" id="{{ $ancre }}">
             <h2><i class="fas {{ $ic }} text-primary"></i> {{ $titre }}</h2>
-            <p class="aide">{{ $aide }}</p>
+            <p class="aide">{{ $aide }} Ces informations alimentent votre dossier RH.</p>
             @forelse($liste as $x)
+                @php
+                    [$intitule, $sous] = match ($type) {
+                        'experience' => [$x->poste, collect([$x->employeur, $x->lieu, $x->periode])->filter()->implode(' · ')],
+                        'qualification' => [$x->label, collect([$x->organisme, $x->fin ? 'obtenu en '.$x->fin->locale('fr')->translatedFormat('F Y') : $x->periode])->filter()->implode(' · ')],
+                        'competence' => [$x->label, $x->debut ? 'pratiquée depuis '.$x->debut->locale('fr')->translatedFormat('F Y') : ''],
+                    };
+                    $niveau = $type === 'competence' ? ($niveauxComp[$x->niveau] ?? $x->niveau) : ($type === 'qualification' ? $x->niveau : null);
+                @endphp
                 <div class="mp-item">
                     <span class="ic"><i class="fas {{ $ic }}"></i></span>
                     <div class="flex-grow-1" style="min-width:0;">
-                        <div class="t">{{ $x->intitule }}@if($x->niveau) <span class="badge text-bg-light">{{ \App\Models\ProfilExperience::NIVEAUX[$x->niveau] }}</span>@endif</div>
-                        <div class="s">{{ collect([$x->organisme, $x->periode])->filter()->implode(' · ') }}</div>
+                        <div class="t">{{ $intitule }}@if($niveau) <span class="badge text-bg-light">{{ $niveau }}</span>@endif
+                            @unless($x->declare_par_employe)<span class="badge text-bg-success-subtle text-success-emphasis" title="Enregistré par les RH : contactez-les pour le modifier"><i class="fas fa-building-user me-1"></i>Saisi par les RH</span>@endunless</div>
+                        @if($sous)<div class="s">{{ $sous }}</div>@endif
                         @if($x->description)<div class="s mt-1" style="white-space:pre-line;">{{ \Illuminate\Support\Str::limit($x->description, 300) }}</div>@endif
                         <div class="mt-1">
                             @if($x->preuve_contact)<span class="mp-preuve"><i class="fas fa-user-check"></i>Référent : {{ $x->preuve_nom }}@if($x->preuve_fonction), {{ $x->preuve_fonction }}@endif · {{ $x->preuve_contact }}</span>@endif
                             @foreach($x->piecesJointes as $pj)
                                 <span class="mp-preuve"><a href="{{ $pj->url }}" target="_blank" rel="noopener" class="text-reset text-decoration-none"><i class="fas fa-paperclip me-1"></i>{{ \Illuminate\Support\Str::limit($pj->nom_original, 40) }}</a>
-                                    <form method="POST" action="{{ route('mon-profil.experiences.preuve.destroy', [$x, $pj->id]) }}" class="d-inline" onsubmit="return confirm('Retirer cette pièce ?');">@csrf @method('DELETE')<button class="btn btn-link p-0 text-danger" style="font-size:.7rem;" aria-label="Retirer la pièce"><i class="fas fa-xmark"></i></button></form>
+                                    @if($x->declare_par_employe)<form method="POST" action="{{ route('mon-profil.parcours.preuve.destroy', [$type, $x->id, $pj->id]) }}" class="d-inline" onsubmit="return confirm('Retirer cette pièce ?');">@csrf @method('DELETE')<button class="btn btn-link p-0 text-danger" style="font-size:.7rem;" aria-label="Retirer la pièce"><i class="fas fa-xmark"></i></button></form>@endif
                                 </span>
                             @endforeach
                             @if(!$x->aDesPreuves())<span class="text-muted" style="font-size:.72rem;">Sans preuve</span>@endif
                         </div>
                     </div>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-experience="{{ json_encode($x->only(['id', 'type', 'intitule', 'organisme', 'niveau', 'description', 'preuve_nom', 'preuve_fonction', 'preuve_contact', 'en_cours']) + ['debut' => $x->debut?->format('Y-m-d'), 'fin' => $x->fin?->format('Y-m-d')]) }}" aria-label="Modifier"><i class="fas fa-pen"></i></button>
-                    <form method="POST" action="{{ route('mon-profil.experiences.destroy', $x) }}" onsubmit="return confirm('Supprimer ?');">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger" aria-label="Supprimer"><i class="fas fa-trash"></i></button></form>
+                    @if($x->declare_par_employe)
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-parcours="{{ json_encode(['type' => $type, 'id' => $x->id] + $x->only(['poste', 'employeur', 'lieu', 'label', 'organisme', 'niveau', 'description', 'preuve_nom', 'preuve_fonction', 'preuve_contact', 'en_cours']) + ['debut' => $x->debut?->format('Y-m-d'), 'fin' => $x->fin?->format('Y-m-d')]) }}" aria-label="Modifier"><i class="fas fa-pen"></i></button>
+                        <form method="POST" action="{{ route('mon-profil.parcours.destroy', [$type, $x->id]) }}" onsubmit="return confirm('Supprimer ?');">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger" aria-label="Supprimer"><i class="fas fa-trash"></i></button></form>
+                    @endif
                 </div>
             @empty
                 <div class="mp-vide mb-2">Rien pour l'instant.</div>
             @endforelse
-            <button type="button" class="btn btn-sm btn-primary" data-nouvelle="{{ $type }}"><i class="fas fa-plus me-1"></i>{{ $bouton }}</button>
+            <button type="button" class="btn btn-sm btn-primary" data-nouveau="{{ $type }}"><i class="fas fa-plus me-1"></i>{{ $bouton }}</button>
         </section>
     @endforeach
 </div>
@@ -290,36 +308,41 @@
     </div>
 </div>
 
-{{-- Modale : expérience / expertise --}}
-<div class="modal fade" id="modalExperience" tabindex="-1" aria-labelledby="modalExperienceTitre">
+{{-- Modale : expérience / qualification / compétence --}}
+<div class="modal fade" id="modalParcours" tabindex="-1" aria-labelledby="modalParcoursTitre">
     <div class="modal-dialog modal-lg">
-        <form class="modal-content" method="POST" id="formExperience" action="{{ route('mon-profil.experiences.store') }}" enctype="multipart/form-data">
-            @csrf <input type="hidden" name="_method" id="meMethode" value="POST"> <input type="hidden" name="type" id="meType" value="experience">
-            <div class="modal-header"><h5 class="modal-title" id="modalExperienceTitre">Expérience professionnelle</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
+        <form class="modal-content" method="POST" id="formParcours" action="#" enctype="multipart/form-data">
+            @csrf <input type="hidden" name="_method" id="mpaMethode" value="POST">
+            <div class="modal-header"><h5 class="modal-title" id="modalParcoursTitre">Expérience professionnelle</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
             <div class="modal-body">
                 <div class="row g-2">
-                    <div class="col-md-7"><label class="form-label" for="meIntitule" id="meIntituleLib">Poste occupé <span class="text-danger">*</span></label><input class="form-control" id="meIntitule" name="intitule" required maxlength="200"></div>
-                    <div class="col-md-5"><label class="form-label" for="meOrganisme" id="meOrganismeLib">Employeur <span class="text-danger">*</span></label><input class="form-control" id="meOrganisme" name="organisme" maxlength="200"></div>
-                    <div class="col-md-4 me-niveau"><label class="form-label" for="meNiveau">Niveau</label>
-                        <select class="form-select" id="meNiveau" name="niveau"><option value="">—</option>@foreach(\App\Models\ProfilExperience::NIVEAUX as $k => $lib)<option value="{{ $k }}">{{ $lib }}</option>@endforeach</select></div>
-                    <div class="col-md-4"><label class="form-label" for="meDebut">Début</label><input type="date" class="form-control" id="meDebut" name="debut"></div>
-                    <div class="col-md-4"><label class="form-label" for="meFin">Fin</label><input type="date" class="form-control" id="meFin" name="fin"></div>
-                    <div class="col-md-4 d-flex align-items-end"><div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="meEnCours" name="en_cours" value="1"><label class="form-check-label" for="meEnCours">En cours</label></div></div>
-                    <div class="col-12"><label class="form-label" for="meDesc">Description</label><textarea class="form-control" id="meDesc" name="description" rows="3" maxlength="3000" placeholder="Missions, réalisations, résultats…"></textarea></div>
+                    <div class="col-md-7"><label class="form-label" for="mpaIntitule" id="mpaIntituleLib">Poste occupé</label> <span class="text-danger">*</span><input class="form-control" id="mpaIntitule" name="poste" required maxlength="255"></div>
+                    <div class="col-md-5" data-pour="experience qualification"><label class="form-label" for="mpaOrganisme" id="mpaOrganismeLib">Employeur</label><input class="form-control" id="mpaOrganisme" name="employeur" maxlength="200"></div>
+                    <div class="col-md-5" data-pour="experience"><label class="form-label" for="mpaLieu">Lieu</label><input class="form-control" id="mpaLieu" name="lieu" maxlength="150" placeholder="Ville, pays"></div>
+                    <div class="col-md-5" data-pour="qualification"><label class="form-label" for="mpaNiveauQ">Niveau</label>
+                        <input class="form-control" id="mpaNiveauQ" name="niveau" list="mpaNiveaux" maxlength="50" placeholder="ex. Master (Bac+5)">
+                        <datalist id="mpaNiveaux">@foreach($niveauxQualification as $n)<option value="{{ $n }}">@endforeach</datalist></div>
+                    <div class="col-md-5" data-pour="competence"><label class="form-label" for="mpaNiveauC">Niveau</label>
+                        <select class="form-select" id="mpaNiveauC" name="niveau"><option value="">—</option>@foreach(\App\Models\Competence::NIVEAUX_COMPETENCE as $k => $lib)<option value="{{ $k }}">{{ $lib }}</option>@endforeach</select></div>
+                    <div class="col-md-4"><label class="form-label" for="mpaDebut" id="mpaDebutLib">Début</label><input type="date" class="form-control" id="mpaDebut" name="debut"></div>
+                    <div class="col-md-4" data-pour="experience qualification"><label class="form-label" for="mpaFin" id="mpaFinLib">Fin</label><input type="date" class="form-control" id="mpaFin" name="fin"></div>
+                    <div class="col-md-4 d-flex align-items-end" data-pour="experience"><div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="mpaEnCours" name="en_cours" value="1"><label class="form-check-label" for="mpaEnCours">Poste actuel</label></div></div>
+                    <div class="col-12"><label class="form-label" for="mpaDesc">Description</label><textarea class="form-control" id="mpaDesc" name="description" rows="3" maxlength="3000"></textarea></div>
                 </div>
                 <hr>
                 <div class="fw-semibold mb-1" style="font-size:.88rem;"><i class="fas fa-shield-halved text-primary me-1"></i>Preuves <span class="text-muted fw-normal">(facultatif, consultables par les RH)</span></div>
                 <div class="row g-2">
-                    <div class="col-12"><label class="form-label" for="mePreuves">Pièces justificatives</label><input type="file" class="form-control" id="mePreuves" name="preuves[]" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx">
+                    <div class="col-12"><label class="form-label" for="mpaPreuves">Pièces justificatives</label><input type="file" class="form-control" id="mpaPreuves" name="preuves[]" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx">
                         <div class="form-text">Attestation, contrat, diplôme, certificat… PDF, image ou Word, 10 Mo maximum par fichier, 5 fichiers.</div></div>
-                    <div class="col-md-4"><label class="form-label" for="mePrNom">Référent à contacter</label><input class="form-control" id="mePrNom" name="preuve_nom" maxlength="150" placeholder="Nom"></div>
-                    <div class="col-md-4"><label class="form-label" for="mePrFonction">Fonction</label><input class="form-control" id="mePrFonction" name="preuve_fonction" maxlength="150" placeholder="ex. ancien responsable"></div>
-                    <div class="col-md-4"><label class="form-label" for="mePrContact">Téléphone ou email</label><input class="form-control" id="mePrContact" name="preuve_contact" maxlength="150"></div>
+                    <div class="col-md-4"><label class="form-label" for="mpaPrNom">Référent à contacter</label><input class="form-control" id="mpaPrNom" name="preuve_nom" maxlength="150" placeholder="Nom"></div>
+                    <div class="col-md-4"><label class="form-label" for="mpaPrFonction">Fonction</label><input class="form-control" id="mpaPrFonction" name="preuve_fonction" maxlength="150" placeholder="ex. ancien responsable"></div>
+                    <div class="col-md-4"><label class="form-label" for="mpaPrContact">Téléphone ou email</label><input class="form-control" id="mpaPrContact" name="preuve_contact" maxlength="150"></div>
                 </div>
             </div>
             <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button><button class="btn btn-primary">Enregistrer</button></div>
         </form>
     </div>
+</div>
 </div>
 @endsection
 
@@ -339,25 +362,35 @@
         modU.show();
     }));
 
-    // ── Expérience / expertise ──
-    const modE = new bootstrap.Modal($('modalExperience'));
-    function ouvrirExperience(x) {
-        const exp = x.type === 'experience';
-        $('modalExperienceTitre').textContent = (x.id ? 'Modifier — ' : '') + (exp ? 'Expérience professionnelle' : 'Expertise');
-        $('formExperience').action = x.id ? @json(url('mon-profil/experiences')) + '/' + x.id : @json(route('mon-profil.experiences.store'));
-        $('meMethode').value = x.id ? 'PUT' : 'POST'; $('meType').value = x.type;
-        $('meIntituleLib').innerHTML = (exp ? 'Poste occupé' : "Domaine d'expertise") + ' <span class="text-danger">*</span>';
-        $('meOrganismeLib').innerHTML = exp ? 'Employeur <span class="text-danger">*</span>' : 'Organisme / contexte';
-        $('meOrganisme').required = exp;
-        document.querySelector('.me-niveau').hidden = exp;
-        const champs = { meIntitule: 'intitule', meOrganisme: 'organisme', meNiveau: 'niveau', meDebut: 'debut', meFin: 'fin', meDesc: 'description', mePrNom: 'preuve_nom', mePrFonction: 'preuve_fonction', mePrContact: 'preuve_contact' };
+    // ── Parcours : expérience, qualification, compétence ──
+    const modP = new bootstrap.Modal($('modalParcours'));
+    const TYPES = {
+        experience:    { titre: 'Expérience professionnelle', intitule: ['poste', 'Poste occupé'], organisme: ['employeur', 'Employeur', true], debut: 'Début', fin: 'Fin', desc: 'Missions, réalisations, résultats…' },
+        qualification: { titre: 'Qualification', intitule: ['label', 'Diplôme ou certification'], organisme: ['organisme', 'Établissement ou organisme', false], debut: 'Début de la formation', fin: "Date d'obtention", desc: 'Spécialité, mention…' },
+        competence:    { titre: 'Compétence', intitule: ['label', 'Compétence ou domaine d\u2019expertise'], debut: 'Pratiquée depuis', desc: 'Contextes, outils, réalisations…' },
+    };
+    function ouvrirParcours(x) {
+        const c = TYPES[x.type];
+        $('modalParcoursTitre').textContent = (x.id ? 'Modifier — ' : '') + c.titre;
+        $('formParcours').action = @json(url('mon-profil/parcours')) + '/' + x.type + (x.id ? '/' + x.id : '');
+        $('mpaMethode').value = x.id ? 'PUT' : 'POST';
+        document.querySelectorAll('#formParcours [data-pour]').forEach(el => {
+            const actif = el.dataset.pour.split(' ').includes(x.type);
+            el.classList.toggle('d-none', !actif); el.querySelectorAll('input, select, textarea').forEach(i => { i.disabled = !actif; });
+        });
+        $('mpaIntitule').name = c.intitule[0]; $('mpaIntituleLib').textContent = c.intitule[1];
+        if (c.organisme) { $('mpaOrganisme').name = c.organisme[0]; $('mpaOrganismeLib').textContent = c.organisme[1]; $('mpaOrganisme').required = c.organisme[2]; }
+        $('mpaDebutLib').textContent = c.debut; if (c.fin) $('mpaFinLib').textContent = c.fin; $('mpaDesc').placeholder = c.desc;
+        $('mpaIntitule').value = x.poste || x.label || ''; $('mpaOrganisme').value = x.employeur || x.organisme || '';
+        $('mpaNiveauQ').value = x.type === 'qualification' ? (x.niveau || '') : ''; $('mpaNiveauC').value = x.type === 'competence' ? (x.niveau || '') : '';
+        const champs = { mpaLieu: 'lieu', mpaDebut: 'debut', mpaFin: 'fin', mpaDesc: 'description', mpaPrNom: 'preuve_nom', mpaPrFonction: 'preuve_fonction', mpaPrContact: 'preuve_contact' };
         Object.entries(champs).forEach(([id, k]) => { $(id).value = x[k] || ''; });
-        $('meEnCours').checked = !!x.en_cours; $('meFin').disabled = !!x.en_cours; $('mePreuves').value = '';
-        modE.show();
+        $('mpaEnCours').checked = !!x.en_cours; if (x.type === 'experience') $('mpaFin').disabled = !!x.en_cours; $('mpaPreuves').value = '';
+        modP.show();
     }
-    document.querySelectorAll('[data-nouvelle]').forEach(b => b.addEventListener('click', () => ouvrirExperience({ type: b.dataset.nouvelle })));
-    document.querySelectorAll('[data-experience]').forEach(b => b.addEventListener('click', () => ouvrirExperience(JSON.parse(b.dataset.experience))));
-    $('meEnCours').addEventListener('change', function () { $('meFin').disabled = this.checked; if (this.checked) $('meFin').value = ''; });
+    document.querySelectorAll('[data-nouveau]').forEach(b => b.addEventListener('click', () => ouvrirParcours({ type: b.dataset.nouveau })));
+    document.querySelectorAll('[data-parcours]').forEach(b => b.addEventListener('click', () => ouvrirParcours(JSON.parse(b.dataset.parcours))));
+    $('mpaEnCours').addEventListener('change', function () { $('mpaFin').disabled = this.checked; if (this.checked) $('mpaFin').value = ''; });
 
     // ── Photo : recadrage carré, détection du visage si le navigateur le permet ──
     const canvas = $('mpCanvas'), ctx = canvas.getContext('2d'), cadre = $('mpCadre'), info = $('mpVisage');

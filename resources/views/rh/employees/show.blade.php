@@ -302,7 +302,7 @@
     </div>
 </div>
 
-{{-- Onglets : Absences, Competences, Qualifications --}}
+{{-- Onglets : Absences, Expériences, Compétences, Qualifications --}}
 <div class="card data-card mt-4">
     <div class="card-header p-0">
         <ul class="nav nav-tabs card-header-tabs" id="employeeTab" role="tablist">
@@ -313,8 +313,14 @@
                 </button>
             </li>
             <li class="nav-item" role="presentation">
+                <button class="nav-link" id="experiences-tab" data-bs-toggle="tab" data-bs-target="#experiences" type="button" role="tab">
+                    <i class="fas fa-briefcase me-1"></i>Expériences
+                    <span class="badge bg-secondary ms-1">{{ $employee->experiencesProfessionnelles->count() }}</span>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
                 <button class="nav-link" id="competences-tab" data-bs-toggle="tab" data-bs-target="#competences" type="button" role="tab">
-                    <i class="fas fa-star me-1"></i>Competences
+                    <i class="fas fa-star me-1"></i>Compétences
                     <span class="badge bg-secondary ms-1">{{ $employee->competences->count() }}</span>
                 </button>
             </li>
@@ -371,29 +377,45 @@
                 @endif
             </div>
 
-            {{-- Competences --}}
-            <div class="tab-pane fade" id="competences" role="tabpanel">
-                @if($employee->competences->isEmpty())
-                    <div class="empty-state">
-                        <i class="fas fa-inbox"></i>
-                        <p>Aucune competence enregistree</p>
-                    </div>
+            {{-- Expériences professionnelles --}}
+            <div class="tab-pane fade" id="experiences" role="tabpanel">
+                @if($employee->experiencesProfessionnelles->isEmpty())
+                    <div class="empty-state"><i class="fas fa-inbox"></i><p>Aucune expérience enregistrée</p></div>
                 @else
                     <div class="table-responsive">
                         <table class="table table-hover mb-0">
-                            <thead>
-                                <tr>
-                                    <th>Competence</th>
-                                    <th>Niveau</th>
-                                    <th>Description</th>
-                                </tr>
-                            </thead>
+                            <thead><tr><th>Poste</th><th>Employeur</th><th>Période</th><th>Preuves</th></tr></thead>
                             <tbody>
-                                @foreach($employee->competences as $competence)
+                                @foreach($employee->experiencesProfessionnelles as $x)
                                 <tr>
-                                    <td>{{ $competence->label ?? $competence->nom ?? '-' }}</td>
-                                    <td>{{ $competence->niveau ?? '-' }}</td>
-                                    <td>{{ $competence->description ?? '-' }}</td>
+                                    <td><a href="{{ route('rh.experiences.edit', $x) }}">{{ $x->poste }}</a> @include('rh._partials.source-parcours')
+                                        @if($x->description)<div class="text-muted" style="font-size:.78rem;white-space:pre-line;">{{ \Illuminate\Support\Str::limit($x->description, 200) }}</div>@endif</td>
+                                    <td>{{ $x->employeur }}@if($x->lieu)<div class="text-muted" style="font-size:.78rem;">{{ $x->lieu }}</div>@endif</td>
+                                    <td style="font-size:.82rem;">{{ $x->periode ?? '-' }}</td>
+                                    <td>@include('rh._partials.preuves')</td>
+                                </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+
+            {{-- Compétences --}}
+            <div class="tab-pane fade" id="competences" role="tabpanel">
+                @if($employee->competences->isEmpty())
+                    <div class="empty-state"><i class="fas fa-inbox"></i><p>Aucune compétence enregistrée</p></div>
+                @else
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead><tr><th>Compétence</th><th>Niveau</th><th>Description</th><th>Preuves</th></tr></thead>
+                            <tbody>
+                                @foreach($employee->competences as $x)
+                                <tr>
+                                    <td><a href="{{ route('rh.competences.show', $x) }}">{{ $x->label }}</a> @include('rh._partials.source-parcours')</td>
+                                    <td>{{ \App\Models\Competence::NIVEAUX_COMPETENCE[$x->niveau] ?? ($x->niveau ?: '-') }}</td>
+                                    <td style="font-size:.82rem;">{{ $x->description ? \Illuminate\Support\Str::limit($x->description, 200) : '-' }}</td>
+                                    <td>@include('rh._partials.preuves')</td>
                                 </tr>
                                 @endforeach
                             </tbody>
@@ -405,28 +427,19 @@
             {{-- Qualifications --}}
             <div class="tab-pane fade" id="qualifications" role="tabpanel">
                 @if($employee->qualifications->isEmpty())
-                    <div class="empty-state">
-                        <i class="fas fa-inbox"></i>
-                        <p>Aucune qualification enregistree</p>
-                    </div>
+                    <div class="empty-state"><i class="fas fa-inbox"></i><p>Aucune qualification enregistrée</p></div>
                 @else
                     <div class="table-responsive">
                         <table class="table table-hover mb-0">
-                            <thead>
-                                <tr>
-                                    <th>Qualification</th>
-                                    <th>Institution</th>
-                                    <th>Annee</th>
-                                    <th>Description</th>
-                                </tr>
-                            </thead>
+                            <thead><tr><th>Qualification</th><th>Niveau</th><th>Établissement</th><th>Obtention</th><th>Preuves</th></tr></thead>
                             <tbody>
-                                @foreach($employee->qualifications as $qualification)
+                                @foreach($employee->qualifications as $x)
                                 <tr>
-                                    <td>{{ $qualification->label ?? $qualification->titre ?? '-' }}</td>
-                                    <td>{{ $qualification->institution ?? '-' }}</td>
-                                    <td>{{ $qualification->annee ?? '-' }}</td>
-                                    <td>{{ $qualification->description ?? '-' }}</td>
+                                    <td><a href="{{ route('rh.qualifications.show', $x) }}">{{ $x->label }}</a> @include('rh._partials.source-parcours')</td>
+                                    <td>{{ $x->niveau ?: '-' }}</td>
+                                    <td>{{ $x->organisme ?: '-' }}</td>
+                                    <td>{{ $x->fin?->format('m/Y') ?? '-' }}</td>
+                                    <td>@include('rh._partials.preuves')</td>
                                 </tr>
                                 @endforeach
                             </tbody>

@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Affilie;
-use App\Models\ProfilExperience;
+use App\Models\Competence;
+use App\Models\ExperienceProfessionnelle;
+use App\Models\Qualification;
+use App\Models\Referentiel\NiveauQualification;
 use App\Models\Referentiel\Nationalite;
 use App\Services\Profil;
 use Illuminate\Http\Request;
@@ -13,7 +16,8 @@ use Illuminate\Validation\Rule;
 
 /**
  * « Mon profil » : chaque collaborateur met à jour ses informations personnelles et ses coordonnées,
- * sa photo (validée par les RH), son contact en cas d'urgence (affilié RH), ses expériences et expertises.
+ * sa photo (validée par les RH), son contact en cas d'urgence (affilié RH), son parcours : expériences,
+ * qualifications et compétences, enregistrées directement dans la GRH.
  */
 class MonProfilController extends Controller
 {
@@ -23,17 +27,21 @@ class MonProfilController extends Controller
 
     public function index(Request $request)
     {
-        $u = $request->user()->load(['experiencesProfil.piecesJointes']);
+        $u = $request->user();
         $e = Profil::employe($u, false);
+        $e?->load(['experiencesProfessionnelles.piecesJointes', 'qualifications.piecesJointes', 'competences.piecesJointes']);
         $nationalites = Nationalite::query()->when(method_exists(Nationalite::class, 'scopeActif'), fn($q) => $q->actif())->orderBy('libelle')->pluck('libelle');
+        $niveauxQualif = NiveauQualification::actif()->orderBy('ordre')->pluck('libelle');
         return view('mon-profil.index', [
             'u' => $u, 'e' => $e,
             'urgences' => Profil::contactsUrgence($u),
             'autresAffilies' => $e ? Affilie::where('employee_id', $e->id)->where('contact_urgence', false)->orderBy('noms')->get() : collect(),
-            'experiences' => $u->experiencesProfil->where('type', 'experience')->values(),
-            'expertises' => $u->experiencesProfil->where('type', 'expertise')->values(),
+            'experiences' => $e?->experiencesProfessionnelles ?? collect(),
+            'qualifications' => $e ? $e->qualifications->sortByDesc(fn($q) => $q->fin ?? $q->debut)->values() : collect(),
+            'competences' => $e ? $e->competences->sortBy('label')->values() : collect(),
             'completude' => Profil::completude($u),
             'nationalites' => $nationalites->isNotEmpty() ? $nationalites : collect(self::NATIONALITES),
+            'niveauxQualification' => $niveauxQualif->isNotEmpty() ? $niveauxQualif : collect(self::NIVEAUX_QUALIFICATION),
             'situations' => self::SITUATIONS,
         ]);
     }
@@ -131,59 +139,84 @@ class MonProfilController extends Controller
         return $this->retour('urgence', "Cette personne n'est plus votre contact d'urgence.");
     }
 
-    // ── Expériences et expertises ──
+    // ── Parcours (GRH) : expériences professionnelles, qualifications, compétences ──
 
-    public function experienceEnregistrer(Request $request, ?ProfilExperience $experience = null)
+    /** type => [modèle, ancre, libellé du message] */
+    public const PARCOURS = [
+        'experience'    => [ExperienceProfessionnelle::class, 'experiences', 'Expérience enregistrée.'],
+        'qualification' => [Qualification::class, 'qualifications', 'Qualification enregistrée.'],
+        'competence'    => [Competence::class, 'competences', 'Compétence enregistrée.'],
+    ];
+    public const NIVEAUX_QUALIFICATION = ['CEP', 'BEPC', 'Baccalauréat', 'BTS / DUT (Bac+2)', 'Licence (Bac+3)', 'Master (Bac+5)', 'Doctorat (Bac+8)',
+        'Certification professionnelle', 'Habilitation / agrément'];
+
+    public function parcoursEnregistrer(Request $request, string $type, ?int $id = null)
     {
-        $type = $experience?->exists ? $experience->type : $request->input('type');
-        $d = $request->validate([
-            'type' => ['required', Rule::in(['experience', 'expertise'])],
-            'intitule' => 'required|string|max:200',
-            'organisme' => ($type === 'experience' ? 'required' : 'nullable').'|string|max:200',
-            'debut' => 'nullable|date|before_or_equal:today',
-            'fin' => 'nullable|date|after_or_equal:debut',
-            'en_cours' => 'nullable|boolean',
-            'niveau' => ['nullable', Rule::in(array_keys(ProfilExperience::NIVEAUX))],
+        [$classe, $ancre, $message] = self::PARCOURS[$type];
+        $e = Profil::employe($request->user());
+        $element = $id ? $this->elementModifiable($classe, $id, $e->id) : null;
+
+        $regles = [
             'description' => 'nullable|string|max:3000',
             'preuve_nom' => 'nullable|string|max:150', 'preuve_fonction' => 'nullable|string|max:150', 'preuve_contact' => 'nullable|string|max:150',
             'preuves' => 'nullable|array|max:5',
             'preuves.*' => 'file|mimes:pdf,jpg,jpeg,png,webp,doc,docx|max:10240',
-        ], [
-            'intitule.required' => $type === 'experience' ? 'Indiquez le poste occupé.' : "Indiquez le domaine d'expertise.",
-            'organisme.required' => "Indiquez l'employeur ou l'organisme.",
+        ];
+        $regles += match ($type) {
+            'experience' => ['poste' => 'required|string|max:200', 'employeur' => 'required|string|max:200', 'lieu' => 'nullable|string|max:150',
+                             'debut' => 'nullable|date|before_or_equal:today', 'fin' => 'nullable|date|after_or_equal:debut', 'en_cours' => 'nullable|boolean'],
+            'qualification' => ['label' => 'required|string|max:255', 'organisme' => 'nullable|string|max:255', 'niveau' => 'nullable|string|max:50',
+                                'debut' => 'nullable|date|before_or_equal:today', 'fin' => 'nullable|date|after_or_equal:debut'],
+            'competence' => ['label' => 'required|string|max:255', 'niveau' => ['nullable', Rule::in(array_keys(Competence::NIVEAUX_COMPETENCE))],
+                             'debut' => 'nullable|date|before_or_equal:today'],
+        };
+        $d = $request->validate($regles, [
+            'poste.required' => 'Indiquez le poste occupé.',
+            'employeur.required' => "Indiquez l'employeur.",
+            'label.required' => $type === 'qualification' ? 'Indiquez le diplôme ou la certification.' : 'Indiquez la compétence.',
+            'fin.after_or_equal' => 'La date de fin doit suivre la date de début.',
             'preuves.*.mimes' => 'Les preuves doivent être des PDF, images ou documents Word.',
             'preuves.*.max' => 'Chaque preuve doit faire 10 Mo au maximum.',
         ]);
-        $u = $request->user();
         $donnees = collect($d)->except(['preuves'])->all();
-        $donnees['en_cours'] = $request->boolean('en_cours');
-        if ($donnees['en_cours']) $donnees['fin'] = null;
-        if ($experience && $experience->exists) {
-            abort_unless($experience->user_id === $u->id, 404);
-            unset($donnees['type']);
-            $experience->update($donnees);
-        } else {
-            $experience = ProfilExperience::create($donnees + ['user_id' => $u->id]);
+        if ($type === 'experience') {
+            $donnees['en_cours'] = $request->boolean('en_cours');
+            if ($donnees['en_cours']) $donnees['fin'] = null;
         }
-        if ($request->hasFile('preuves')) $experience->attacherFichiers($request->file('preuves'), 'profils/preuves/'.$u->id);
-        return $this->retour($experience->type === 'experience' ? 'experiences' : 'expertises',
-            $experience->type === 'experience' ? 'Expérience enregistrée.' : 'Expertise enregistrée.');
+
+        if ($element) {
+            $element->update($donnees);
+        } else {
+            $element = $classe::create($donnees + ['employee_id' => $e->id, 'declare_par_employe' => true, 'statut' => 1]);
+        }
+        if ($request->hasFile('preuves')) $element->attacherFichiers($request->file('preuves'), 'profils/preuves/'.$request->user()->id);
+        return $this->retour($ancre, $message);
     }
 
-    public function experienceSupprimer(Request $request, ProfilExperience $experience)
+    public function parcoursSupprimer(Request $request, string $type, int $id)
     {
-        abort_unless($experience->user_id === $request->user()->id, 404);
-        $experience->detacherToutesPiecesJointes();
-        $ancre = $experience->type === 'experience' ? 'experiences' : 'expertises';
-        $experience->delete();
+        [$classe, $ancre] = self::PARCOURS[$type];
+        $e = Profil::employe($request->user(), false);
+        abort_unless($e, 404);
+        $this->elementModifiable($classe, $id, $e->id)->delete();   // corbeille : restaurable par l'administrateur
         return $this->retour($ancre, 'Supprimé.');
     }
 
-    public function preuveSupprimer(Request $request, ProfilExperience $experience, int $piece)
+    public function preuveSupprimer(Request $request, string $type, int $id, int $piece)
     {
-        abort_unless($experience->user_id === $request->user()->id, 404);
-        $experience->detacherFichier($piece);
-        return $this->retour($experience->type === 'experience' ? 'experiences' : 'expertises', 'Pièce justificative retirée.');
+        [$classe, $ancre] = self::PARCOURS[$type];
+        $e = Profil::employe($request->user(), false);
+        abort_unless($e, 404);
+        $this->elementModifiable($classe, $id, $e->id)->detacherFichier($piece);
+        return $this->retour($ancre, 'Pièce justificative retirée.');
+    }
+
+    /** Seuls les éléments que l'employé a lui-même déclarés sont modifiables ici ; ceux saisis par les RH restent aux RH. */
+    private function elementModifiable(string $classe, int $id, int $employeeId)
+    {
+        $el = $classe::where('employee_id', $employeeId)->findOrFail($id);
+        abort_unless($el->declare_par_employe, 403, 'Cet élément a été saisi par les RH : demandez-leur de le modifier.');
+        return $el;
     }
 
     /** « Compléter plus tard » : plus de redirection vers « Mon profil » pendant cette session. */

@@ -134,7 +134,7 @@ class EmployeeController extends Controller
     {
         $employee = Employee::with([
             'user', 'superieur', 'affilies', 'absences',
-            'competences', 'qualifications', 'formations',
+            'competences.piecesJointes', 'qualifications.piecesJointes', 'experiencesProfessionnelles.piecesJointes', 'formations',
             'evenementsCarriere',
         ])->findOrFail($id);
 

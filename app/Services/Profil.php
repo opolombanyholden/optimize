@@ -62,8 +62,9 @@ class Profil
     {
         $e = $u->employee;
         $urgence = $e ? Affilie::where('employee_id', $e->id)->where('contact_urgence', true)->whereNotNull('contact1')->exists() : false;
-        $nbExp = $u->experiencesProfil()->where('type', 'experience')->count();
-        $nbExpert = $u->experiencesProfil()->where('type', 'expertise')->count();
+        $nbExp = $e ? $e->experiencesProfessionnelles()->count() : 0;
+        $nbQualif = $e ? $e->qualifications()->count() : 0;
+        $nbComp = $e ? $e->competences()->count() : 0;
         $photo = $u->profile_photo_path && $u->photo_statut !== 'refusee';
 
         $elements = [
@@ -73,11 +74,12 @@ class Profil
             ['cle' => 'urgence', 'libelle' => "Contact en cas d'urgence", 'poids' => 20, 'ok' => $urgence, 'obligatoire' => true, 'ancre' => 'urgence'],
             ['cle' => 'telephone', 'libelle' => 'Téléphone', 'poids' => 5, 'ok' => (bool) $u->contact, 'obligatoire' => false, 'ancre' => 'coordonnees'],
             ['cle' => 'adresse', 'libelle' => 'Adresse', 'poids' => 5, 'ok' => (bool) $e?->adresse, 'obligatoire' => false, 'ancre' => 'coordonnees'],
-            ['cle' => 'identite', 'libelle' => 'Informations personnelles', 'poids' => 15, 'obligatoire' => false, 'ancre' => 'identite',
+            ['cle' => 'identite', 'libelle' => 'Informations personnelles', 'poids' => 10, 'obligatoire' => false, 'ancre' => 'identite',
              'ok' => $e && $e->sexe && ($e->date_naissance || $u->date_naissance) && $e->lieu_naissance && $e->nationalite && $e->situation_matrimoniale],
             ['cle' => 'presentation', 'libelle' => 'Présentation', 'poids' => 5, 'ok' => (bool) trim((string) $u->bio), 'obligatoire' => false, 'ancre' => 'identite'],
             ['cle' => 'experience', 'libelle' => 'Expérience professionnelle', 'poids' => 10, 'ok' => $nbExp > 0, 'obligatoire' => false, 'ancre' => 'experiences'],
-            ['cle' => 'expertise', 'libelle' => 'Expertise', 'poids' => 5, 'ok' => $nbExpert > 0, 'obligatoire' => false, 'ancre' => 'expertises'],
+            ['cle' => 'qualification', 'libelle' => 'Qualifications', 'poids' => 5, 'ok' => $nbQualif > 0, 'obligatoire' => false, 'ancre' => 'qualifications'],
+            ['cle' => 'competence', 'libelle' => 'Compétences', 'poids' => 5, 'ok' => $nbComp > 0, 'obligatoire' => false, 'ancre' => 'competences'],
         ];
         $pct = (int) array_sum(array_map(fn($x) => $x['ok'] ? $x['poids'] : 0, $elements));
         $manquantsObl = array_values(array_map(fn($x) => $x['libelle'], array_filter($elements, fn($x) => $x['obligatoire'] && !$x['ok'])));

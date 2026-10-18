@@ -8,10 +8,11 @@ use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 /**
- * « Mon profil » : chaque collaborateur complète lui-même son profil.
+ * « Mon profil » : chaque collaborateur complète lui-même son profil, directement dans la GRH.
  *  - validation des photos de profil par les RH / administrateurs (users.photo_*)
  *  - contact en cas d'urgence = affilié RH marqué (affilies.contact_urgence)
- *  - expériences professionnelles et expertises, avec preuves (profil_experiences + pièces jointes)
+ *  - compétences et qualifications GRH : preuves (référent) + saisie par le collaborateur
+ *  - nouvelle entité GRH : expériences professionnelles (droits calqués sur les compétences)
  *  - droit validate:photo (super-admin, admin, rh-admin)
  */
 return new class extends Migration
@@ -32,26 +33,45 @@ return new class extends Migration
             $t->boolean('contact_urgence')->default(false);
         });
 
-        Schema::create('profil_experiences', function (Blueprint $t) {
+        foreach (['competences', 'qualifications'] as $table) {
+            Schema::table($table, function (Blueprint $t) {
+                $t->string('preuve_nom', 150)->nullable();       // référent à contacter
+                $t->string('preuve_fonction', 150)->nullable();
+                $t->string('preuve_contact', 150)->nullable();   // téléphone ou email du référent
+                $t->boolean('declare_par_employe')->default(false);
+            });
+        }
+
+        Schema::create('experiences_professionnelles', function (Blueprint $t) {
             $t->id();
-            $t->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-            $t->string('type', 20);                       // experience | expertise
-            $t->string('intitule', 200);                  // poste occupé, ou domaine d'expertise
-            $t->string('organisme', 200)->nullable();     // employeur, client, institution
+            $t->foreignId('employee_id')->constrained('employees')->cascadeOnDelete();
+            $t->string('poste', 200);
+            $t->string('employeur', 200);
+            $t->string('lieu', 150)->nullable();
             $t->date('debut')->nullable();
             $t->date('fin')->nullable();
             $t->boolean('en_cours')->default(false);
-            $t->string('niveau', 20)->nullable();         // expertise : debutant | intermediaire | avance | expert
             $t->text('description')->nullable();
-            $t->string('preuve_nom', 150)->nullable();    // référent à contacter
+            $t->string('preuve_nom', 150)->nullable();
             $t->string('preuve_fonction', 150)->nullable();
-            $t->string('preuve_contact', 150)->nullable(); // téléphone ou email du référent
-            $t->unsignedInteger('ordre')->default(0);
+            $t->string('preuve_contact', 150)->nullable();
+            $t->boolean('declare_par_employe')->default(false);
+            $t->integer('statut')->default(1);
+            $t->json('extra_attributes')->nullable();
+            $t->softDeletes();
             $t->timestamps();
-            $t->index(['user_id', 'type']);
+            $t->index('employee_id');
         });
-        DB::statement("ALTER TABLE profil_experiences ADD CONSTRAINT profil_experiences_type_check CHECK (type IN ('experience', 'expertise'))");
-        DB::statement("ALTER TABLE profil_experiences ADD CONSTRAINT profil_experiences_niveau_check CHECK (niveau IS NULL OR niveau IN ('debutant', 'intermediaire', 'avance', 'expert'))");
+
+        // Droits « experience » : chaque rôle reçoit l'équivalent de ce qu'il a sur « competence »
+        foreach (Role::where('guard_name', 'web')->with('permissions')->get() as $role) {
+            $equivalents = $role->permissions->pluck('name')
+                ->filter(fn($n) => preg_match('/^[a-z_]+:competence(:propre)?$/', $n))
+                ->map(fn($n) => str_replace(':competence', ':experience', $n));
+            foreach ($equivalents as $nom) {
+                $role->givePermissionTo(Permission::firstOrCreate(['name' => $nom, 'guard_name' => 'web']));
+            }
+        }
 
         $p = Permission::firstOrCreate(['name' => 'validate:photo', 'guard_name' => 'web']);
         foreach (['super-admin', 'admin', 'rh-admin'] as $r) {
@@ -62,8 +82,12 @@ return new class extends Migration
 
     public function down(): void
     {
-        Permission::where('name', 'validate:photo')->delete();
-        Schema::dropIfExists('profil_experiences');
+        Permission::where('name', 'validate:photo')->orWhere('name', 'like', '%:experience')->orWhere('name', 'like', '%:experience:propre')->delete();
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+        Schema::dropIfExists('experiences_professionnelles');
+        foreach (['competences', 'qualifications'] as $table) {
+            Schema::table($table, fn(Blueprint $t) => $t->dropColumn(['preuve_nom', 'preuve_fonction', 'preuve_contact', 'declare_par_employe']));
+        }
         Schema::table('affilies', fn(Blueprint $t) => $t->dropColumn('contact_urgence'));
         DB::statement('ALTER TABLE users DROP CONSTRAINT IF EXISTS users_photo_statut_check');
         Schema::table('users', function (Blueprint $t) {

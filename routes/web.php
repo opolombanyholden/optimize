@@ -13,6 +13,7 @@ use App\Http\Controllers\RH\RecrutementController;
 use App\Http\Controllers\RH\AffilieController;
 use App\Http\Controllers\RH\QualificationController;
 use App\Http\Controllers\RH\CompetenceController;
+use App\Http\Controllers\RH\ExperienceController;
 use App\Http\Controllers\RH\FormationController;
 use App\Http\Controllers\RH\MissionController;
 use App\Http\Controllers\RH\RubriqueController;
@@ -111,10 +112,10 @@ Route::middleware(['auth'])->group(function () {
         Route::put('urgence/{affilie}',                   [$mp, 'urgenceEnregistrer'])->whereNumber('affilie')->name('urgence.update');
         Route::post('urgence/{affilie}/designer',         [$mp, 'urgenceDesigner'])->whereNumber('affilie')->name('urgence.designer');
         Route::delete('urgence/{affilie}',                [$mp, 'urgenceRetirer'])->whereNumber('affilie')->name('urgence.retirer');
-        Route::post('experiences',                        [$mp, 'experienceEnregistrer'])->name('experiences.store');
-        Route::put('experiences/{experience}',            [$mp, 'experienceEnregistrer'])->whereNumber('experience')->name('experiences.update');
-        Route::delete('experiences/{experience}',         [$mp, 'experienceSupprimer'])->whereNumber('experience')->name('experiences.destroy');
-        Route::delete('experiences/{experience}/preuves/{piece}', [$mp, 'preuveSupprimer'])->whereNumber('experience')->whereNumber('piece')->name('experiences.preuve.destroy');
+        Route::post('parcours/{type}',                    [$mp, 'parcoursEnregistrer'])->whereIn('type', $types = ['experience', 'qualification', 'competence'])->name('parcours.store');
+        Route::put('parcours/{type}/{id}',                [$mp, 'parcoursEnregistrer'])->whereIn('type', $types)->whereNumber('id')->name('parcours.update');
+        Route::delete('parcours/{type}/{id}',             [$mp, 'parcoursSupprimer'])->whereIn('type', $types)->whereNumber('id')->name('parcours.destroy');
+        Route::delete('parcours/{type}/{id}/preuves/{piece}', [$mp, 'preuveSupprimer'])->whereIn('type', $types)->whereNumber('id')->whereNumber('piece')->name('parcours.preuve.destroy');
         Route::post('plus-tard',                          [$mp, 'plusTard'])->name('plus-tard');
     });
 
@@ -417,7 +418,7 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // ===== RESSOURCES HUMAINES =====
-    Route::prefix('rh')->name('rh.')->middleware('permission:read:employee|read:absence|read:paie|read:recrutement|read:affilie|read:qualification|read:competence|read:formation|read:mission|read:rubrique|read:evenement_carriere|read:sanction|read:depart|read:performance|read:conge_solde|read:planning|read:payement|read:payement_global')->group(function () {
+    Route::prefix('rh')->name('rh.')->middleware('permission:read:employee|read:absence|read:paie|read:recrutement|read:affilie|read:qualification|read:competence|read:experience|read:formation|read:mission|read:rubrique|read:evenement_carriere|read:sanction|read:depart|read:performance|read:conge_solde|read:planning|read:payement|read:payement_global')->group(function () {
         Route::resource('employees', EmployeeController::class)->middleware('permission:read:employee');
         Route::resource('absences', AbsenceController::class)->middleware('permission:read:absence');
         Route::resource('paie', PaieController::class)->middleware('permission:read:paie');
@@ -448,6 +449,7 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('affilies', AffilieController::class)->parameters(['affilies' => 'affilie'])->middleware('permission:read:affilie');
         Route::resource('qualifications', QualificationController::class)->middleware('permission:read:qualification');
         Route::resource('competences', CompetenceController::class)->middleware('permission:read:competence');
+        Route::resource('experiences', ExperienceController::class)->middleware('permission:read:experience');
         Route::resource('formations', FormationController::class)->middleware('permission:read:formation');
         Route::resource('missions', MissionController::class)->middleware('permission:read:mission');
         Route::resource('rubriques', RubriqueController::class)->middleware('permission:read:rubrique_operation');

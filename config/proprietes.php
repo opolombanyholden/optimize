@@ -27,6 +27,7 @@ return [
         'paie'               => [Models\Paie::class,                 ['employe']],
         'competence'         => [Models\Competence::class,           ['employe']],
         'qualification'      => [Models\Qualification::class,        ['employe']],
+        'experience'         => [Models\ExperienceProfessionnelle::class, ['employe']],
         'formation'          => [Models\Formation::class,            ['employe']],
         'mission'            => [Models\Mission::class,              ['employe']],
         'affilie'            => [Models\Affilie::class,              ['employe']],

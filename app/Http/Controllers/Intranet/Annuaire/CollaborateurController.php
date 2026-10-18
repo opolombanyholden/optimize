@@ -70,7 +70,8 @@ class CollaborateurController extends Controller
 
     public function show(User $collaborateur)
     {
-        $collaborateur->load(['entites.type', 'roles', 'employee', 'groupesIntranet', 'experiencesProfil.piecesJointes']);
+        $collaborateur->load(['entites.type', 'roles', 'employee', 'groupesIntranet',
+            'employee.experiencesProfessionnelles.piecesJointes', 'employee.qualifications.piecesJointes', 'employee.competences.piecesJointes']);
         // Preuves et contact d'urgence : réservés à l'intéressé et aux RH
         $prive = auth()->id() === $collaborateur->id || auth()->user()->can('update:employee');
 
