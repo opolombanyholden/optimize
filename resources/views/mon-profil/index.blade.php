@@ -100,6 +100,7 @@
         <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#onglet-profil" type="button" role="tab" aria-controls="onglet-profil"><i class="fas fa-id-card-clip me-1"></i>Profil @if($manqueProfil)<span class="badge rounded-pill text-bg-danger">{{ $manqueProfil }}</span>@endif</button></li>
         <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#onglet-parcours" type="button" role="tab" aria-controls="onglet-parcours"><i class="fas fa-briefcase me-1"></i>Parcours <span class="badge rounded-pill text-bg-light">{{ $experiences->count() + $qualifications->count() + $competences->count() }}</span></button></li>
         <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#onglet-messagerie" type="button" role="tab" aria-controls="onglet-messagerie"><i class="fas fa-at me-1"></i>Messagerie <span class="badge rounded-pill text-bg-light">{{ $comptes->count() }}</span></button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#onglet-securite" type="button" role="tab" aria-controls="onglet-securite"><i class="fas fa-shield-halved me-1"></i>Sécurité</button></li>
     </ul>
 
     <div class="tab-content">
@@ -270,6 +271,10 @@
     <div class="tab-pane fade pt-3" id="onglet-messagerie" role="tabpanel">
         @include('mon-profil._messagerie')
     </div>
+
+    <div class="tab-pane fade" id="onglet-securite" role="tabpanel">
+        @include('mon-profil._securite')
+    </div>
     </div>{{-- /tab-content --}}
 </div>
 
@@ -389,7 +394,30 @@
             bootstrap.Tab.getOrCreateInstance(bouton).show();
         } else cible.scrollIntoView({ block: 'start' });
     }
+    // Erreur sur le mot de passe : on revient sur l'onglet Sécurité
+    if (@json($errors->hasAny(['current_password', 'password'])) && !location.hash) history.replaceState(null, '', '#securite');
     ouvrirAncre(); window.addEventListener('hashchange', ouvrirAncre);
+
+    // ── Sécurité : règles du mot de passe vérifiées pendant la saisie ──
+    const mdp = $('mdpNouveau'), conf = $('mdpConfirmation');
+    function verifierMdp() {
+        const v = mdp.value, regles = { longueur: v.length >= 8, casse: /[a-z]/.test(v) && /[A-Z]/.test(v), chiffre: /\d/.test(v) };
+        Object.entries(regles).forEach(([k, ok]) => {
+            const li = document.querySelector('[data-regle="' + k + '"]');
+            li.style.color = ok ? '#047857' : (v ? '#B91C1C' : '#64748B');
+            li.querySelector('i').className = 'fas ' + (ok ? 'fa-circle-check' : 'fa-circle') + ' me-1';
+        });
+        const egal = conf.value && conf.value === v;
+        $('mdpEgal').textContent = conf.value ? (egal ? 'Les deux saisies correspondent.' : 'Les deux saisies ne correspondent pas.') : '';
+        $('mdpEgal').style.color = egal ? '#047857' : '#B91C1C';
+        $('mdpEnvoyer').disabled = !(Object.values(regles).every(Boolean) && egal && $('mdpActuel').value);
+    }
+    [mdp, conf, $('mdpActuel')].forEach(i => i.addEventListener('input', verifierMdp));
+    document.querySelectorAll('[data-voir]').forEach(b => b.addEventListener('click', function () {
+        const i = $(b.dataset.voir), voir = i.type === 'password';
+        i.type = voir ? 'text' : 'password'; b.querySelector('i').className = 'fas ' + (voir ? 'fa-eye-slash' : 'fa-eye');
+        b.setAttribute('aria-label', voir ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+    }));
 
     // ── Contact d'urgence ──
     const modU = new bootstrap.Modal($('modalUrgence'));

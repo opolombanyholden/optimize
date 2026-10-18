@@ -116,6 +116,7 @@ Route::middleware(['auth'])->group(function () {
         Route::put('parcours/{type}/{id}',                [$mp, 'parcoursEnregistrer'])->whereIn('type', $types)->whereNumber('id')->name('parcours.update');
         Route::delete('parcours/{type}/{id}',             [$mp, 'parcoursSupprimer'])->whereIn('type', $types)->whereNumber('id')->name('parcours.destroy');
         Route::delete('parcours/{type}/{id}/preuves/{piece}', [$mp, 'preuveSupprimer'])->whereIn('type', $types)->whereNumber('id')->whereNumber('piece')->name('parcours.preuve.destroy');
+        Route::put('mot-de-passe',                        [$mp, 'motDePasse'])->middleware('throttle:6,1')->name('mot-de-passe');
         Route::post('plus-tard',                          [$mp, 'plusTard'])->name('plus-tard');
     });
 

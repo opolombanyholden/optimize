@@ -11,8 +11,10 @@ use App\Models\Referentiel\Nationalite;
 use App\Services\Profil;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 /**
  * « Mon profil » : chaque collaborateur met à jour ses informations personnelles et ses coordonnées,
@@ -222,6 +224,43 @@ class MonProfilController extends Controller
         $el = $classe::where('employee_id', $employeeId)->findOrFail($id);
         abort_unless($el->declare_par_employe, 403, 'Cet élément a été saisi par les RH : demandez-leur de le modifier.');
         return $el;
+    }
+
+    /** Onglet « Sécurité » : changement du mot de passe, avec déconnexion facultative des autres appareils. */
+    public function motDePasse(Request $request)
+    {
+        $u = $request->user();
+        $d = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()],
+            'deconnecter_autres' => 'nullable|boolean',
+        ], [
+            'current_password.required' => 'Saisissez votre mot de passe actuel.',
+            'password.required' => 'Saisissez le nouveau mot de passe.',
+            'password.confirmed' => 'La confirmation ne correspond pas au nouveau mot de passe.',
+        ]);
+        if (!Hash::check($d['current_password'], $u->password)) {
+            return redirect()->to(route('mon-profil.index').'#securite')->withErrors(['current_password' => 'Mot de passe actuel incorrect.']);
+        }
+        if (Hash::check($d['password'], $u->password)) {
+            return redirect()->to(route('mon-profil.index').'#securite')->withErrors(['password' => "Le nouveau mot de passe doit être différent de l'actuel."]);
+        }
+
+        $u->forceFill(['password' => Hash::make($d['password']), 'must_change_password' => false, 'password_changed_at' => now()])->save();
+        $autres = 0;
+        if ($request->boolean('deconnecter_autres')) {
+            $u->forceFill(['remember_token' => \Illuminate\Support\Str::random(60)])->save();   // invalide « Se souvenir de moi » ailleurs
+            if (config('session.driver') === 'database') {
+                $autres = DB::table(config('session.table', 'sessions'))->where('user_id', $u->id)->where('id', '!=', $request->session()->getId())->delete();
+            }
+        }
+        activity('password_changed')->causedBy($u)->performedOn($u)
+            ->withProperties(['ip' => $request->ip(), 'autres_sessions_fermees' => $autres])
+            ->log('Mot de passe changé par l\'utilisateur depuis Mon compte');
+        $request->session()->regenerate();
+
+        return redirect()->to(route('mon-profil.index').'#securite')->with('success', 'Mot de passe modifié.'
+            .($request->boolean('deconnecter_autres') ? ' Vos autres appareils ont été déconnectés.' : ''));
     }
 
     /** « Compléter plus tard » : plus de redirection vers « Mon profil » pendant cette session. */

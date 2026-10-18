@@ -240,7 +240,7 @@
                     <span class="navbar-dropdown-icon" style="background:#F1F5F9; color:#475569;"><i class="fas fa-at"></i></span>
                     <div><div class="navbar-dropdown-item-title">Mes comptes mail</div></div>
                 </a>
-                <a class="navbar-dropdown-item" href="#" style="opacity:.55;cursor:not-allowed;" title="Bientôt">
+                <a class="navbar-dropdown-item" href="{{ route('mon-profil.index') }}#securite">
                     <span class="navbar-dropdown-icon" style="background:#F1F5F9; color:#475569;"><i class="fas fa-key"></i></span>
                     <div><div class="navbar-dropdown-item-title">Changer le mot de passe</div></div>
                 </a>
