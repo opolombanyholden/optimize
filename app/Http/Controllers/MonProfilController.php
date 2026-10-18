@@ -27,8 +27,10 @@ class MonProfilController extends Controller
 
     public function index(Request $request)
     {
-        $u = $request->user();
+        $u = $request->user()->load('roles:id,name');
         $e = Profil::employe($u, false);
+        // Onglet « Messagerie » (anciennement « Mon compte »)
+        $signatures = $u->signaturesMail()->with('modele')->get();
         $e?->load(['experiencesProfessionnelles.piecesJointes', 'qualifications.piecesJointes', 'competences.piecesJointes']);
         $nationalites = Nationalite::query()->when(method_exists(Nationalite::class, 'scopeActif'), fn($q) => $q->actif())->orderBy('libelle')->pluck('libelle');
         $niveauxQualif = NiveauQualification::actif()->orderBy('ordre')->pluck('libelle');
@@ -43,6 +45,9 @@ class MonProfilController extends Controller
             'nationalites' => $nationalites->isNotEmpty() ? $nationalites : collect(self::NATIONALITES),
             'niveauxQualification' => $niveauxQualif->isNotEmpty() ? $niveauxQualif : collect(self::NIVEAUX_QUALIFICATION),
             'situations' => self::SITUATIONS,
+            'comptes' => $u->comptesMail()->get(),
+            'signatures' => $signatures,
+            'modeles' => \App\Models\Intranet\MailSignatureModele::where('actif', true)->whereNotIn('id', $signatures->pluck('modele_id')->filter())->orderBy('nom')->get(),
         ]);
     }
 

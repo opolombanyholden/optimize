@@ -94,11 +94,11 @@
                         <p>Objectifs, KPI, pilotage</p>
                     </div>
                 </a>
-                <a href="{{ route('intranet.annuaire.collaborateurs.show', auth()->id()) }}" class="wp-card">
+                <a href="{{ route('mon-profil.index') }}" class="wp-card">
                     <div class="wp-card-icon" style="background:#F1F5F9; color:#334155;"><i class="fas fa-user-circle"></i></div>
                     <div class="wp-card-body">
-                        <h4>Mon profil</h4>
-                        <p>Ma fiche, mes préférences</p>
+                        <h4>Mon compte</h4>
+                        <p>Profil, parcours, messagerie</p>
                     </div>
                 </a>
                 @role('super-admin|admin')

@@ -30,5 +30,5 @@
 
     <hr class="my-3">
     <a href="{{ route('intranet.mails.listes.index') }}" class="d-block text-muted text-decoration-none mb-2" style="font-size:.78rem;"><i class="fas fa-people-group me-1"></i>Listes de diffusion</a>
-    <a href="{{ route('mon-compte.index') }}#comptes-mail" class="d-block text-muted text-decoration-none" style="font-size:.78rem;"><i class="fas fa-gear me-1"></i>Gérer mes comptes mail</a>
+    <a href="{{ route('mon-profil.index') }}#comptes-mail" class="d-block text-muted text-decoration-none" style="font-size:.78rem;"><i class="fas fa-gear me-1"></i>Gérer mes comptes mail</a>
 </aside>

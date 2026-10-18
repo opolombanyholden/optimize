@@ -126,7 +126,7 @@
                 <tr>
                     <td><div class="mock-card"><div class="mock-card-name">Gestion Projet</div><div class="mock-card-desc">Projets, phases</div></div></td>
                     <td><div class="mock-card"><div class="mock-card-name">Stratégie</div><div class="mock-card-desc">Objectifs, KPI</div></div></td>
-                    <td><div class="mock-card"><div class="mock-card-name">Mon profil</div><div class="mock-card-desc">Ma fiche</div></div></td>
+                    <td><div class="mock-card"><div class="mock-card-name">Mon compte</div><div class="mock-card-desc">Ma fiche</div></div></td>
                 </tr>
             </table>
         </div>

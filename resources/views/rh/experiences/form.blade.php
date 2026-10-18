@@ -16,7 +16,7 @@
 <div class="page-header d-flex justify-content-between align-items-center">
     <div>
         <h1>{{ $edition ? 'Modifier l\'expérience' : 'Nouvelle expérience' }}</h1>
-        @if($edition && $experience->declare_par_employe)<p class="text-muted mb-0"><i class="fas fa-user-pen me-1"></i>Déclarée par l'employé dans « Mon profil »</p>@endif
+        @if($edition && $experience->declare_par_employe)<p class="text-muted mb-0"><i class="fas fa-user-pen me-1"></i>Déclarée par l'employé dans « Mon compte »</p>@endif
     </div>
     <a href="{{ route('rh.experiences.index') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>Retour</a>
 </div>

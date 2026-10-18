@@ -496,8 +496,8 @@
     <tr>
         <td class="step-num"><span>1</span></td>
         <td class="step-body">
-            <div class="step-title">Accéder à Mon profil</div>
-            <p>Icône grille ⚏ (haut à droite) → <strong>Mon profil</strong>.</p>
+            <div class="step-title">Accéder à Mon compte</div>
+            <p>Icône grille ⚏ (haut à droite) → <strong>Mon compte</strong>, ou menu de votre nom en haut à droite.</p>
         </td>
     </tr>
     <tr>

@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Mon profil')
+@section('title', 'Mon compte')
 
 @section('breadcrumb')
 <ol class="breadcrumb mb-0">
     <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Intranet</a></li>
-    <li class="breadcrumb-item active">Mon profil</li>
+    <li class="breadcrumb-item active">Mon compte</li>
 </ol>
 @endsection
 
@@ -49,6 +49,11 @@
 .mp-cadre::after { content:''; position:absolute; inset:0; pointer-events:none; background:radial-gradient(circle at 50% 50%, transparent 0 46%, rgba(15,23,42,.55) 46.5%); }
 .mp-consignes li { font-size:.8rem; color:#475569; margin-bottom:.15rem; }
 .mp-alerte-visage { font-size:.82rem; }
+.mp-onglets { display:flex; gap:.35rem; margin:1rem 0 0; border-bottom:1px solid #E2E8F0; overflow-x:auto; scrollbar-width:none; }
+.mp-onglets .nav-link { border:0; border-bottom:2px solid transparent; border-radius:0; color:#64748B; font-weight:600; font-size:.88rem; padding:.6rem .9rem; white-space:nowrap; background:none; }
+.mp-onglets .nav-link.active { color:#4F46E5; border-bottom-color:#4F46E5; }
+.mp-onglets .nav-link .badge { font-size:.65rem; }
+.mp-ancre { scroll-margin-top:80px; }
 </style>
 @endpush
 
@@ -71,7 +76,8 @@
         <div style="min-width:200px;">
             <h1>{{ trim($u->prenoms.' '.$u->name) }}</h1>
             <div class="poste">{{ $u->poste ?: 'Poste non renseigné' }}@if($u->matricule) · {{ $u->matricule }} @endif</div>
-            <div class="poste">{{ $u->email }}</div>
+            <div class="poste">{{ $u->email }}@if($u->roles->isNotEmpty()) · {{ $u->roles->pluck('name')->implode(', ') }}@endif</div>
+            <a href="{{ route('intranet.annuaire.collaborateurs.show', $u) }}" class="btn btn-sm btn-outline-secondary mt-2"><i class="fas fa-id-card me-1"></i>Voir ma fiche annuaire</a>
         </div>
         <div class="mp-progression" style="--c:{{ $couleur }};">
             <div class="d-flex justify-content-between align-items-baseline">
@@ -89,6 +95,15 @@
         </div>
     </div>
 
+    @php $manqueProfil = collect($completude['elements'])->where('obligatoire', true)->where('ok', false)->count(); @endphp
+    <ul class="nav mp-onglets" role="tablist">
+        <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#onglet-profil" type="button" role="tab" aria-controls="onglet-profil"><i class="fas fa-id-card-clip me-1"></i>Profil @if($manqueProfil)<span class="badge rounded-pill text-bg-danger">{{ $manqueProfil }}</span>@endif</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#onglet-parcours" type="button" role="tab" aria-controls="onglet-parcours"><i class="fas fa-briefcase me-1"></i>Parcours <span class="badge rounded-pill text-bg-light">{{ $experiences->count() + $qualifications->count() + $competences->count() }}</span></button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#onglet-messagerie" type="button" role="tab" aria-controls="onglet-messagerie"><i class="fas fa-at me-1"></i>Messagerie <span class="badge rounded-pill text-bg-light">{{ $comptes->count() }}</span></button></li>
+    </ul>
+
+    <div class="tab-content">
+    <div class="tab-pane fade show active" id="onglet-profil" role="tabpanel">
     <div class="row g-3">
         <div class="col-lg-6">
             {{-- Photo --}}
@@ -197,6 +212,9 @@
         </div>
     </div>
 
+    </div>{{-- /onglet-profil --}}
+
+    <div class="tab-pane fade" id="onglet-parcours" role="tabpanel">
     {{-- Parcours : enregistré dans la GRH (expériences professionnelles, qualifications, compétences) --}}
     @php
         $niveauxComp = \App\Models\Competence::NIVEAUX_COMPETENCE;
@@ -247,7 +265,15 @@
             <button type="button" class="btn btn-sm btn-primary" data-nouveau="{{ $type }}"><i class="fas fa-plus me-1"></i>{{ $bouton }}</button>
         </section>
     @endforeach
+    </div>{{-- /onglet-parcours --}}
+
+    <div class="tab-pane fade pt-3" id="onglet-messagerie" role="tabpanel">
+        @include('mon-profil._messagerie')
+    </div>
+    </div>{{-- /tab-content --}}
 </div>
+
+@include('mon-profil._messagerie-modales', ['comptes' => $comptes, 'signatures' => $signatures])
 
 {{-- Modale : photo (recadrage, détection du visage) --}}
 <div class="modal fade" id="modalPhoto" tabindex="-1" aria-labelledby="modalPhotoTitre">
@@ -351,6 +377,19 @@
 (function () {
     const $ = id => document.getElementById(id);
     const CSRF = document.querySelector('meta[name="csrf-token"]').content;
+
+    // ── Onglets : l'ancre de l'adresse (#photo, #competences, #signatures…) ouvre le bon onglet ──
+    function ouvrirAncre() {
+        const cible = location.hash && document.getElementById(location.hash.slice(1));
+        const pane = cible && cible.closest('.tab-pane');
+        if (!pane) return;
+        const bouton = document.querySelector('[data-bs-target="#' + pane.id + '"]');
+        if (!pane.classList.contains('active')) {
+            bouton.addEventListener('shown.bs.tab', () => cible.scrollIntoView({ block: 'start' }), { once: true });
+            bootstrap.Tab.getOrCreateInstance(bouton).show();
+        } else cible.scrollIntoView({ block: 'start' });
+    }
+    ouvrirAncre(); window.addEventListener('hashchange', ouvrirAncre);
 
     // ── Contact d'urgence ──
     const modU = new bootstrap.Modal($('modalUrgence'));

@@ -143,7 +143,7 @@ body.nl-sans-defilement { overflow:hidden; }
                 <div class="col-md-7">
                     <label class="form-label" for="nlCompte">Envoyée depuis</label>
                     @if($comptes->isEmpty())
-                        <div class="form-text text-danger mt-0">Aucun compte Mail pro connecté. <a href="{{ route('mon-compte.index') }}#comptes-mail">Connectez un compte</a> pour pouvoir envoyer (la rédaction reste possible).</div>
+                        <div class="form-text text-danger mt-0">Aucun compte Mail pro connecté. <a href="{{ route('mon-profil.index') }}#comptes-mail">Connectez un compte</a> pour pouvoir envoyer (la rédaction reste possible).</div>
                     @else
                         <select id="nlCompte" class="form-select">
                             @foreach($comptes as $c)

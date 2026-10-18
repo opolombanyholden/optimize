@@ -19,14 +19,10 @@ use Illuminate\Validation\Rule;
  */
 class MonCompteController extends Controller
 {
-    public function index(Request $request)
+    /** « Mon compte » et « Mon profil » ne font plus qu'une page (onglet Messagerie). */
+    public function index()
     {
-        $user = $request->user()->load('roles:id,name');
-        $comptes = $user->comptesMail()->get();
-        $signatures = $user->signaturesMail()->with('modele')->get();
-        // Modèles d'entreprise actifs pas encore ajoutés
-        $modeles = MailSignatureModele::where('actif', true)->whereNotIn('id', $signatures->pluck('modele_id')->filter())->orderBy('nom')->get();
-        return view('mon-compte.index', compact('user', 'comptes', 'signatures', 'modeles'));
+        return redirect()->route('mon-profil.index');
     }
 
     public function storeMail(Request $request)
@@ -36,7 +32,7 @@ class MonCompteController extends Controller
 
         $compte = new MailCompte($data + ['user_id' => $user->id, 'protocole' => 'imap', 'is_shared' => false]);
         if ($erreur = $this->tester($compte)) {
-            return back()->withInput()->with('error', $erreur)->with('mail_modal', 'create');
+            return redirect()->to(route('mon-profil.index').'#comptes-mail')->withInput()->with('error', $erreur)->with('mail_modal', 'create');
         }
 
         DB::transaction(function () use ($compte, $user) {
@@ -46,7 +42,7 @@ class MonCompteController extends Controller
             $compte->save();
         });
 
-        return redirect()->route('mon-compte.index')->with('success', "Compte {$compte->email} connecté.");
+        return redirect()->to(route('mon-profil.index').'#comptes-mail')->with('success', "Compte {$compte->email} connecté.");
     }
 
     public function updateMail(Request $request, MailCompte $compte)
@@ -58,7 +54,7 @@ class MonCompteController extends Controller
         $compte->fill($data);
         if ($compte->isDirty(['serveur_entrant', 'port_entrant', 'ssl_entrant', 'serveur_sortant', 'port_sortant', 'ssl_sortant', 'identifiant', 'mot_de_passe'])
             && ($erreur = $this->tester($compte))) {
-            return back()->withInput()->with('error', $erreur)->with('mail_modal', 'edit-'.$compte->id);
+            return redirect()->to(route('mon-profil.index').'#comptes-mail')->withInput()->with('error', $erreur)->with('mail_modal', 'edit-'.$compte->id);
         }
 
         DB::transaction(function () use ($compte, $request) {
@@ -67,7 +63,7 @@ class MonCompteController extends Controller
             $compte->save();
         });
 
-        return redirect()->route('mon-compte.index')->with('success', "Compte {$compte->email} mis à jour.");
+        return redirect()->to(route('mon-profil.index').'#comptes-mail')->with('success', "Compte {$compte->email} mis à jour.");
     }
 
     public function testerMail(Request $request, MailCompte $compte)
@@ -76,7 +72,7 @@ class MonCompteController extends Controller
         $erreur = $this->tester($compte);
         $compte->forceFill($erreur ? ['derniere_erreur' => $erreur] : ['derniere_erreur' => null, 'derniere_connexion_at' => now()])->save();
 
-        return back()->with($erreur ? 'error' : 'success', $erreur ?: "Connexion à {$compte->email} réussie (réception et envoi).");
+        return redirect()->to(route('mon-profil.index').'#comptes-mail')->with($erreur ? 'error' : 'success', $erreur ?: "Connexion à {$compte->email} réussie (réception et envoi).");
     }
 
     public function defautMail(Request $request, MailCompte $compte)
@@ -86,7 +82,7 @@ class MonCompteController extends Controller
             $request->user()->comptesMail()->update(['is_default' => false]);
             $compte->update(['is_default' => true]);
         });
-        return back()->with('success', "{$compte->email} est maintenant le compte par défaut.");
+        return redirect()->to(route('mon-profil.index').'#comptes-mail')->with('success', "{$compte->email} est maintenant le compte par défaut.");
     }
 
     public function destroyMail(Request $request, MailCompte $compte)
@@ -99,7 +95,7 @@ class MonCompteController extends Controller
                 $suivant->update(['is_default' => true]);
             }
         });
-        return back()->with('success', "Compte {$compte->email} déconnecté. Les mails restent sur le serveur.");
+        return redirect()->to(route('mon-profil.index').'#comptes-mail')->with('success', "Compte {$compte->email} déconnecté. Les mails restent sur le serveur.");
     }
 
     // ═══ Signatures ═════════════════════════════════════
@@ -116,7 +112,7 @@ class MonCompteController extends Controller
             $user->signaturesMail()->create($data['attributs'] + ['par_defaut' => $defaut]);
         });
 
-        return redirect()->to(route('mon-compte.index').'#signatures')->with('success', "Signature « {$data['attributs']['nom']} » créée.");
+        return redirect()->to(route('mon-profil.index').'#signatures')->with('success', "Signature « {$data['attributs']['nom']} » créée.");
     }
 
     public function updateSignature(Request $request, MailSignature $signature)
@@ -130,7 +126,7 @@ class MonCompteController extends Controller
             $signature->update($data['attributs'] + ['par_defaut' => $data['par_defaut'] || $signature->par_defaut]);
         });
 
-        return redirect()->to(route('mon-compte.index').'#signatures')->with('success', "Signature « {$signature->nom} » mise à jour.");
+        return redirect()->to(route('mon-profil.index').'#signatures')->with('success', "Signature « {$signature->nom} » mise à jour.");
     }
 
     /** Ajoute à ses signatures un modèle d'entreprise actif. */
@@ -139,7 +135,7 @@ class MonCompteController extends Controller
         abort_unless($modele->actif, 404);
         $user = $request->user();
         if ($user->signaturesMail()->where('modele_id', $modele->id)->exists()) {
-            return redirect()->to(route('mon-compte.index').'#signatures')->with('error', 'Ce modèle figure déjà dans vos signatures.');
+            return redirect()->to(route('mon-profil.index').'#signatures')->with('error', 'Ce modèle figure déjà dans vos signatures.');
         }
         DB::transaction(function () use ($user, $modele) {
             $defaut = !$user->signaturesMail()->exists();
@@ -147,7 +143,7 @@ class MonCompteController extends Controller
                 'nom' => self::nomLibre($user, $modele->nom), 'modele_id' => $modele->id, 'contenu' => '', 'par_defaut' => $defaut,
             ]);
         });
-        return redirect()->to(route('mon-compte.index').'#signatures')->with('success', "Modèle « {$modele->nom} » ajouté à vos signatures.");
+        return redirect()->to(route('mon-profil.index').'#signatures')->with('success', "Modèle « {$modele->nom} » ajouté à vos signatures.");
     }
 
     /** Nom de signature libre pour l'utilisateur (« Nom », sinon « Nom (2) »…). */
@@ -166,7 +162,7 @@ class MonCompteController extends Controller
             $request->user()->signaturesMail()->update(['par_defaut' => false]);
             $signature->update(['par_defaut' => true]);
         });
-        return redirect()->to(route('mon-compte.index').'#signatures')->with('success', "« {$signature->nom} » est maintenant la signature par défaut.");
+        return redirect()->to(route('mon-profil.index').'#signatures')->with('success', "« {$signature->nom} » est maintenant la signature par défaut.");
     }
 
     public function destroySignature(Request $request, MailSignature $signature)
@@ -179,7 +175,7 @@ class MonCompteController extends Controller
                 $suivante->update(['par_defaut' => true]);
             }
         });
-        return redirect()->to(route('mon-compte.index').'#signatures')->with('success', "Signature « {$signature->nom} » supprimée.");
+        return redirect()->to(route('mon-profil.index').'#signatures')->with('success', "Signature « {$signature->nom} » supprimée.");
     }
 
     private function autoriserSignature(Request $request, MailSignature $signature): void

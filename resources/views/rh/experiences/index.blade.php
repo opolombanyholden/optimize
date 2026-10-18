@@ -14,7 +14,7 @@
 <div class="page-header d-flex justify-content-between align-items-center">
     <div>
         <h1>Expériences professionnelles</h1>
-        <p class="text-muted mb-0">Parcours des employés, saisi par les RH ou déclaré dans « Mon profil »</p>
+        <p class="text-muted mb-0">Parcours des employés, saisi par les RH ou déclaré dans « Mon compte »</p>
     </div>
     @can('create:experience')
     <a href="{{ route('rh.experiences.create') }}" class="btn btn-primary"><i class="fas fa-plus me-1"></i>Nouvelle expérience</a>

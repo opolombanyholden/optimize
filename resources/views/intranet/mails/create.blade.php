@@ -166,7 +166,7 @@
                         <option value="{{ $sig->id }}" @selected((string) $sigChoisie === (string) $sig->id)>{{ $sig->nom }}{{ $sig->par_defaut ? ' (par défaut)' : '' }}</option>
                     @endforeach
                 </select>
-                <a href="{{ route('mon-compte.index') }}#signatures" class="ms-auto text-decoration-none" target="_blank" style="font-size:.75rem;"><i class="fas fa-gear me-1"></i>Gérer mes signatures</a>
+                <a href="{{ route('mon-profil.index') }}#signatures" class="ms-auto text-decoration-none" target="_blank" style="font-size:.75rem;"><i class="fas fa-gear me-1"></i>Gérer mes signatures</a>
             </div>
             {{-- Contenus nettoyés par liste blanche à l'enregistrement (App\Support\HtmlSur) --}}
             @foreach($signatures as $sig)

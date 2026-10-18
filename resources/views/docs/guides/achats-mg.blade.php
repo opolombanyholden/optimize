@@ -132,7 +132,7 @@
                 <tr>
                     <td><div class="mock-card"><div class="mock-card-name">Gestion Projet</div><div class="mock-card-desc">Projets, phases, tâches</div></div></td>
                     <td><div class="mock-card"><div class="mock-card-name">Stratégie</div><div class="mock-card-desc">Objectifs, KPI, pilotage</div></div></td>
-                    <td><div class="mock-card"><div class="mock-card-name">Mon profil</div><div class="mock-card-desc">Ma fiche, préférences</div></div></td>
+                    <td><div class="mock-card"><div class="mock-card-name">Mon compte</div><div class="mock-card-desc">Ma fiche, préférences</div></div></td>
                 </tr>
             </table>
         </div>

@@ -1753,7 +1753,7 @@
     {{-- ─── USER FOOTER (tous modes) ──────────────────────── --}}
     <div class="sb-user-footer">
         @php $maPhoto = auth()->user()->photoUrl(true); @endphp
-        <a href="{{ route('mon-profil.index') }}" class="sb-user-avatar text-decoration-none" title="Mon profil" style="@if($mod !== 'portal') background: var(--mod-grd, linear-gradient(135deg,#4F46E5,#7C3AED)); @endif @if($maPhoto) overflow:hidden; padding:0; @endif">
+        <a href="{{ route('mon-profil.index') }}" class="sb-user-avatar text-decoration-none" title="Mon compte" style="@if($mod !== 'portal') background: var(--mod-grd, linear-gradient(135deg,#4F46E5,#7C3AED)); @endif @if($maPhoto) overflow:hidden; padding:0; @endif">
             @if($maPhoto)<img src="{{ $maPhoto }}" alt="" style="width:100%;height:100%;object-fit:cover;">@else{{ strtoupper(substr(auth()->user()->prenoms ?? auth()->user()->name, 0, 1)) }}{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}@endif
         </a>
         <div class="sb-user-info">

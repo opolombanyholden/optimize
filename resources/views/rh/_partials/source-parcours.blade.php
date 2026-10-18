@@ -1,1 +1,1 @@
-@if($x->declare_par_employe)<span class="badge bg-info-subtle text-info-emphasis" title="Saisi par l'employé dans « Mon profil »"><i class="fas fa-user-pen me-1"></i>Déclaré par l'employé</span>@endif
+@if($x->declare_par_employe)<span class="badge bg-info-subtle text-info-emphasis" title="Saisi par l'employé dans « Mon compte »"><i class="fas fa-user-pen me-1"></i>Déclaré par l'employé</span>@endif

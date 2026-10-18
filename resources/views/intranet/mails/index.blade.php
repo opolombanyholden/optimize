@@ -40,7 +40,7 @@
             <div class="alert alert-danger m-3" style="font-size:.85rem;">
                 <strong><i class="fas fa-triangle-exclamation me-1"></i>Impossible d'accéder à la boîte {{ $compte->email }}.</strong>
                 <div class="mt-1">{{ $erreur }}</div>
-                <a href="{{ route('mon-compte.index') }}#comptes-mail" class="btn btn-sm btn-outline-danger mt-2">Vérifier les paramètres du compte</a>
+                <a href="{{ route('mon-profil.index') }}#comptes-mail" class="btn btn-sm btn-outline-danger mt-2">Vérifier les paramètres du compte</a>
             </div>
         @elseif(empty($liste['messages']))
             <div class="empty-state">

@@ -232,15 +232,11 @@
             </button>
             <div class="dropdown-menu dropdown-menu-end navbar-dropdown" style="width:220px;">
                 <div class="navbar-dropdown-header">Mon compte</div>
-                <a class="navbar-dropdown-item" href="{{ route('mon-compte.index') }}">
-                    <span class="navbar-dropdown-icon" style="background:#F1F5F9; color:#475569;"><i class="fas fa-user"></i></span>
-                    <div><div class="navbar-dropdown-item-title">Mon compte</div></div>
-                </a>
                 <a class="navbar-dropdown-item" href="{{ route('mon-profil.index') }}">
                     <span class="navbar-dropdown-icon" style="background:#EEF2FF; color:#4F46E5;"><i class="fas fa-id-card-clip"></i></span>
-                    <div><div class="navbar-dropdown-item-title">Mon profil</div></div>
+                    <div><div class="navbar-dropdown-item-title">Mon compte</div></div>
                 </a>
-                <a class="navbar-dropdown-item" href="{{ route('mon-compte.index') }}#comptes-mail">
+                <a class="navbar-dropdown-item" href="{{ route('mon-profil.index') }}#comptes-mail">
                     <span class="navbar-dropdown-icon" style="background:#F1F5F9; color:#475569;"><i class="fas fa-at"></i></span>
                     <div><div class="navbar-dropdown-item-title">Mes comptes mail</div></div>
                 </a>

@@ -105,9 +105,6 @@ class User extends Authenticatable
         return $this->hasMany(\App\Models\Intranet\Commentaire::class, 'user_id');
     }
 
-    /** Entités de l'organisation (Système → Organisations) auxquelles l'utilisateur est rattaché. */
-    /** Expériences professionnelles et expertises déclarées dans « Mon profil ». */
-
     /**
      * URL de la photo de profil, sauf si elle a été refusée par les RH.
      * $pourSoi : la personne voit aussi sa photo en attente de validation.
@@ -120,6 +117,7 @@ class User extends Authenticatable
         return preg_match('#^https?://#', $p) ? $p : asset('storage/'.$p);
     }
 
+    /** Entités de l'organisation (Système → Organisations) auxquelles l'utilisateur est rattaché. */
     public function entites()
     {
         return $this->belongsToMany(\App\Models\Organisation::class, 'organisation_user', 'user_id', 'organisation_id')

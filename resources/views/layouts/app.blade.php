@@ -17,7 +17,7 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
 
     <!-- Custom CSS -->
-    <link href="{{ asset('css/app.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}" rel="stylesheet">
     {{-- OKULA, avatar animé de l'assistant IA (initialise les éléments [data-okula]) --}}
     <script src="{{ asset('js/okula.js') }}?v={{ @filemtime(public_path('js/okula.js')) }}"></script>
     <style>.okula-pastille { display:inline-block; border-radius:50%; overflow:hidden; background:radial-gradient(circle at 50% 40%, #312E81, #0F172A); box-shadow:0 0 0 2px #7C3AED, 0 0 12px rgba(124,58,237,.45); flex-shrink:0; }</style>

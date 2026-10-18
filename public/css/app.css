@@ -1979,6 +1979,12 @@ body.sidebar-collapsed #sidebarDesktopToggle .fa-chevron-left { transform: rotat
     margin-bottom: 1rem;
 }
 
+/* L'icône d'un bouton dans un état vide garde la taille du bouton */
+.empty-state .btn i {
+    font-size: inherit;
+    margin-bottom: 0;
+}
+
 /* anciens styles sidebar heading/link supprimés — remplacés par .sb-module-header */
 
 /* ===== MAIN CONTENT PADDING FIX ===== */
