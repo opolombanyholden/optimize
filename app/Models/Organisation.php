@@ -27,6 +27,19 @@ class Organisation extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        // Toute entité formelle a son dossier dans Intranet › Ressources
+        static::created(fn(Organisation $o) => \App\Services\DossiersGed::creerPourEntite($o));
+        static::updated(fn(Organisation $o) => \App\Services\DossiersGed::suivreEntite($o));
+    }
+
+    /** Dossier GED de l'entité (Intranet › Ressources). */
+    public function dossier()
+    {
+        return $this->hasOne(\App\Models\Intranet\Ressource::class, 'organisation_id');
+    }
+
     public function type()
     {
         return $this->belongsTo(TypeOrganisation::class, 'typesorganisation_id');

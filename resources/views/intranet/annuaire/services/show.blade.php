@@ -38,6 +38,7 @@
         </div>
         <div class="contact-detail-actions">
             <a href="{{ route('intranet.annuaire.services.index') }}" class="btn btn-light"><i class="fas fa-arrow-left me-1"></i> Toutes les entités</a>
+            @include('intranet.annuaire._bouton-dossier', ['dossier' => $service->dossier, 'peut' => \App\Http\Controllers\Intranet\Annuaire\ServiceController::peutCreerDossier($service), 'action' => route('intranet.annuaire.services.dossier', $service)])
             @if($peutModifier)
                 <a href="{{ route('systeme.organisations.edit', $service->id) }}" class="btn btn-light"><i class="fas fa-pen-to-square me-1"></i> Modifier</a>
             @endif

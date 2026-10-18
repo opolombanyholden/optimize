@@ -1281,6 +1281,7 @@ Route::middleware(['auth'])->group(function () {
             // Entités : structure de Système → Organisations (gérée là-bas) + collaborateurs rattachés
             Route::get('services', [\App\Http\Controllers\Intranet\Annuaire\ServiceController::class, 'index'])->name('services.index');
             Route::get('services/{service}', [\App\Http\Controllers\Intranet\Annuaire\ServiceController::class, 'show'])->whereNumber('service')->name('services.show');
+            Route::post('services/{service}/dossier', [\App\Http\Controllers\Intranet\Annuaire\ServiceController::class, 'creerDossier'])->whereNumber('service')->middleware('throttle:10,1')->name('services.dossier');
             Route::post('services/{service}/membres', [\App\Http\Controllers\Intranet\Annuaire\ServiceController::class, 'attacherMembre'])->whereNumber('service')->middleware('permission:assign:organisation')->name('services.membres.attach');
             Route::delete('services/{service}/membres/{user}', [\App\Http\Controllers\Intranet\Annuaire\ServiceController::class, 'detacherMembre'])->whereNumber('service')->middleware('permission:assign:organisation')->name('services.membres.detach');
 
@@ -1293,6 +1294,7 @@ Route::middleware(['auth'])->group(function () {
             Route::patch('equipes/{equipe}/membres/{user}', [\App\Http\Controllers\Intranet\Annuaire\EquipeController::class, 'roleMembre'])->whereNumber('equipe')->name('equipes.membres.role');
             Route::put('equipes/{equipe}', [\App\Http\Controllers\Intranet\Annuaire\EquipeController::class, 'update'])->name('equipes.update');
             Route::delete('equipes/{equipe}', [\App\Http\Controllers\Intranet\Annuaire\EquipeController::class, 'destroy'])->name('equipes.destroy');
+            Route::post('equipes/{equipe}/dossier', [\App\Http\Controllers\Intranet\Annuaire\EquipeController::class, 'creerDossier'])->whereNumber('equipe')->middleware('throttle:10,1')->name('equipes.dossier');
             Route::post('equipes/{equipe}/membres', [\App\Http\Controllers\Intranet\Annuaire\EquipeController::class, 'attacherMembre'])->name('equipes.membres.attach');
             Route::delete('equipes/{equipe}/membres/{user}', [\App\Http\Controllers\Intranet\Annuaire\EquipeController::class, 'detacherMembre'])->name('equipes.membres.detach');
         });

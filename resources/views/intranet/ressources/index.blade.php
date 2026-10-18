@@ -26,7 +26,11 @@
                 <span class="page-title-icon"><i class="fas fa-folder-open"></i></span>
                 {{ $parent ? $parent->titre : 'Ressources documentaires' }}
             </h1>
-            <p class="page-subtitle">{{ $parent ? 'Contenu du dossier' : 'GED — Gestion électronique des documents' }}</p>
+            <p class="page-subtitle">
+                @if($parent?->organisation_id && $parent->organisation)Dossier de l'entité <a href="{{ route('intranet.annuaire.services.show', $parent->organisation_id) }}">{{ $parent->organisation->label }}</a>
+                @elseif($parent?->groupe_id && $parent->groupe)Dossier de l'équipe <a href="{{ route('intranet.annuaire.equipes.show', $parent->groupe_id) }}">{{ $parent->groupe->nom }}</a>
+                @else{{ $parent ? 'Contenu du dossier' : 'GED — Gestion électronique des documents' }}@endif
+            </p>
         </div>
         <div class="d-flex gap-2 align-items-center">
             {{-- Mode d'affichage --}}

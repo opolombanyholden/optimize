@@ -73,4 +73,18 @@ class ServiceController extends Controller
         $service->membres()->detach($user->id);
         return back()->with('success', 'Collaborateur retiré de l\'entité.');
     }
+
+    /** Crée le dossier de l'entité dans Intranet › Ressources (s'il n'existe pas encore). */
+    public function creerDossier(Organisation $service)
+    {
+        abort_unless(self::peutCreerDossier($service), 403);
+        $d = \App\Services\DossiersGed::creerPourEntite($service);
+        return redirect()->route('intranet.ressources.index', ['dossier' => $d->id])->with('success', "Dossier de l'entité « {$service->label} » prêt.");
+    }
+
+    public static function peutCreerDossier(Organisation $o): bool
+    {
+        $u = auth()->user();
+        return $u && ($u->can('create:ressource') || $u->can('update:organisation') || (int) $o->chefs === $u->id);
+    }
 }

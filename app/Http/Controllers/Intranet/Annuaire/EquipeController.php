@@ -203,4 +203,18 @@ class EquipeController extends Controller
 
         return ['collaborateurs' => $collaborateurs, 'entitesSelecteur' => $entites];
     }
+
+    /** Crée le dossier de l'équipe dans Intranet › Ressources (s'il n'existe pas encore). */
+    public function creerDossier(Groupe $equipe)
+    {
+        abort_unless(self::peutCreerDossier($equipe), 403);
+        $d = \App\Services\DossiersGed::creerPourEquipe($equipe);
+        return redirect()->route('intranet.ressources.index', ['dossier' => $d->id])->with('success', "Dossier de l'équipe « {$equipe->nom} » prêt.");
+    }
+
+    public static function peutCreerDossier(Groupe $g): bool
+    {
+        $u = auth()->user();
+        return $u && ($u->can('create:ressource') || (int) $g->created_by === $u->id || $g->membres()->whereKey($u->id)->exists());
+    }
 }

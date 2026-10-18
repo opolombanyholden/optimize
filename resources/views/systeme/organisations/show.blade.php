@@ -18,6 +18,7 @@
         <p class="text-muted mb-0">Details de l'organisation</p>
     </div>
     <div class="d-flex gap-2">
+        @include('intranet.annuaire._bouton-dossier', ['dossier' => $organisation->dossier, 'peut' => \App\Http\Controllers\Intranet\Annuaire\ServiceController::peutCreerDossier($organisation), 'action' => route('intranet.annuaire.services.dossier', $organisation)])
         @can('update:organisation')
         <a href="{{ route('systeme.organisations.edit', $organisation) }}" class="btn btn-outline-primary">
             <i class="fas fa-pen me-1"></i>Modifier

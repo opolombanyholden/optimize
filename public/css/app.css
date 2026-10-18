@@ -4242,7 +4242,9 @@ body.sidebar-collapsed #sidebarDesktopToggle .fa-chevron-left { transform: rotat
 }
 .contact-detail-orga:hover { text-decoration: underline; }
 
-.contact-detail-actions { display: flex; gap: .5rem; }
+.contact-detail-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; max-width: 480px; }
+.contact-detail-actions .btn { white-space: nowrap; }
+@media (max-width: 768px) { .contact-detail-actions { justify-content: center; max-width: none; } }
 
 .contact-detail-grid {
     display: grid;

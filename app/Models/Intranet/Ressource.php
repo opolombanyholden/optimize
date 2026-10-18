@@ -27,6 +27,7 @@ class Ressource extends Model
         'parent_id', 'version',
         'telechargements_count', 'vues_count',
         'created_by',
+        'organisation_id', 'groupe_id',   // dossier propre à une entité / une équipe
     ];
 
     protected $casts = [
@@ -70,6 +71,16 @@ class Ressource extends Model
     public function parent()
     {
         return $this->belongsTo(Ressource::class, 'parent_id');
+    }
+
+    public function organisation()
+    {
+        return $this->belongsTo(\App\Models\Organisation::class, 'organisation_id');
+    }
+
+    public function groupe()
+    {
+        return $this->belongsTo(Groupe::class, 'groupe_id');
     }
 
     public function enfants()

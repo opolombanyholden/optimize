@@ -11,6 +11,15 @@ class Groupe extends Model {
     /** Équipes de travail ; les équipes formelles sont les entités de l'organigramme (App\Models\Organisation). */
     public const NATURES = ['perenne' => 'Pérenne', 'ponctuelle' => 'Ponctuelle'];
     public const ROLES = ['membre' => 'Membre', 'animateur' => 'Animateur'];
+    protected static function booted(): void
+    {
+        // Équipe renommée : son dossier GED suit (s'il porte encore l'ancien nom)
+        static::updated(function (Groupe $g) {
+            if ($g->wasChanged('nom')) Ressource::where('groupe_id', $g->id)->where('titre', $g->getOriginal('nom'))->update(['titre' => $g->nom]);
+        });
+    }
+    /** Dossier GED de l'équipe (Intranet › Ressources). */
+    public function dossier() { return $this->hasOne(Ressource::class, 'groupe_id'); }
     public function membres() { return $this->belongsToMany(User::class,'intranet_groupe_user')->withPivot('role')->withTimestamps(); }
     public function auteur() { return $this->belongsTo(User::class,'created_by'); }
 

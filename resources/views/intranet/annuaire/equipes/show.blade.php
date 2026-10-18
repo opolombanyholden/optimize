@@ -51,6 +51,7 @@
                 <p>{{ $equipe->membres->count() }} membre{{ $equipe->membres->count() > 1 ? 's' : '' }}@if($equipe->auteur) · créée par {{ $equipe->auteur->prenoms }} {{ $equipe->auteur->name }} le {{ $equipe->created_at->format('d/m/Y') }} @endif</p>
             </div>
             <div class="eqs-actions">
+                @include('intranet.annuaire._bouton-dossier', ['dossier' => $equipe->dossier, 'peut' => \App\Http\Controllers\Intranet\Annuaire\EquipeController::peutCreerDossier($equipe), 'action' => route('intranet.annuaire.equipes.dossier', $equipe)])
                 <a href="{{ route('intranet.annuaire.equipes.edit', $equipe) }}" class="btn btn-light"><i class="fas fa-pen-to-square me-1"></i> Modifier</a>
                 <button class="btn btn-intranet" style="background:{{ $c }};" data-bs-toggle="modal" data-bs-target="#modalAjout"><i class="fas fa-user-plus me-1"></i> Ajouter des membres</button>
             </div>
