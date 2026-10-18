@@ -30,7 +30,7 @@
     <div class="sp-card">
         @php
             $a = $post->auteur;
-            $ph = $a?->profile_photo_path;
+            $ph = $a?->photoUrl() ? $a->profile_photo_path : null;
             $phU = $ph && preg_match('#^https?://#', $ph) ? $ph : ($ph ? asset('storage/'.ltrim($ph,'/')) : null);
             $ini = strtoupper(mb_substr($a?->prenoms ?? '',0,1).mb_substr($a?->name ?? '',0,1));
         @endphp

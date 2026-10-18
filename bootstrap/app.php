@@ -24,6 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(\App\Http\Middleware\VerrouAncienneAdresseApi::class);
         // Force le changement de mot de passe sur toutes les requêtes web authentifiées
         $middleware->appendToGroup('web', \App\Http\Middleware\EnsurePasswordIsCurrent::class);
+        // Profil incomplet : « Mon profil » s'ouvre à la première page de la session
+        $middleware->appendToGroup('web', \App\Http\Middleware\RappelProfil::class);
         // Présence en ligne pour la messagerie instantanée
         $middleware->appendToGroup('web', \App\Http\Middleware\TouchLastSeen::class);
     })

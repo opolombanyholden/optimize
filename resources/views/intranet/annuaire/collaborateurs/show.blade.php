@@ -20,8 +20,8 @@
 
     <article class="contact-detail">
         <div class="contact-detail-header" style="border-top-color: {{ $color }};">
-            @if($user->profile_photo_path)
-            <img src="{{ asset('storage/' . $user->profile_photo_path) }}" alt="" class="contact-detail-photo" style="object-fit:cover;">
+            @if($user->photoUrl())
+            <img src="{{ $user->photoUrl() }}" alt="" class="contact-detail-photo" style="object-fit:cover;">
             @else
             <div class="contact-detail-photo contact-avatar-letters" style="background: {{ $color }}; font-size: 1.5rem;">{{ $initials }}</div>
             @endif
@@ -60,6 +60,34 @@
                 </div>
                 @endif
 
+                {{-- Expériences et expertises (déclarées par le collaborateur) --}}
+                @foreach(['experience' => ['fa-briefcase', 'Expérience professionnelle'], 'expertise' => ['fa-award', 'Expertises']] as $type => [$ic, $titre])
+                    @php $liste = $user->experiencesProfil->where('type', $type); @endphp
+                    @if($liste->isNotEmpty())
+                    <div class="contact-detail-card mb-4">
+                        <h4 class="contact-detail-card-title"><i class="fas {{ $ic }}"></i> {{ $titre }}</h4>
+                        <div class="d-flex flex-column gap-2">
+                            @foreach($liste as $x)
+                            <div class="p-2" style="background:#F8FAFC;border-radius:8px;">
+                                <div style="font-size:.88rem;font-weight:600;">{{ $x->intitule }}
+                                    @if($x->niveau)<span class="badge text-bg-light">{{ \App\Models\ProfilExperience::NIVEAUX[$x->niveau] }}</span>@endif
+                                    @if($x->aDesPreuves())<span class="badge text-bg-success-subtle text-success-emphasis" title="Justifié par une pièce ou un référent"><i class="fas fa-shield-halved me-1"></i>Justifié</span>@endif
+                                </div>
+                                <div style="font-size:.75rem;color:#64748B;">{{ collect([$x->organisme, $x->periode])->filter()->implode(' · ') }}</div>
+                                @if($x->description)<div style="font-size:.8rem;color:#475569;white-space:pre-line;" class="mt-1">{{ $x->description }}</div>@endif
+                                @if($prive && $x->aDesPreuves())
+                                    <div class="mt-1" style="font-size:.72rem;">
+                                        @if($x->preuve_contact)<span class="me-2"><i class="fas fa-user-check me-1"></i>Référent : {{ $x->preuve_nom }}@if($x->preuve_fonction), {{ $x->preuve_fonction }}@endif · {{ $x->preuve_contact }}</span>@endif
+                                        @foreach($x->piecesJointes as $pj)<a href="{{ $pj->url }}" target="_blank" rel="noopener" class="me-2"><i class="fas fa-paperclip me-1"></i>{{ \Illuminate\Support\Str::limit($pj->nom_original, 40) }}</a>@endforeach
+                                    </div>
+                                @endif
+                            </div>
+                            @endforeach
+                        </div>
+                    </div>
+                    @endif
+                @endforeach
+
                 {{-- Entités de l'organisation --}}
                 <div class="contact-detail-card mb-4">
                     <h4 class="contact-detail-card-title"><i class="fas fa-sitemap"></i> Entités ({{ $user->entites->count() }})</h4>
@@ -96,12 +124,26 @@
                     <h4 class="contact-detail-card-title"><i class="fas fa-address-card"></i> Coordonnées</h4>
                     <ul class="contact-info-list">
                         @if($user->email)<li><i class="fas fa-envelope"></i> <a href="mailto:{{ $user->email }}">{{ $user->email }}</a></li>@endif
+                        @if($prive && $user->email_secondaire)<li><i class="fas fa-envelope-open"></i> {{ $user->email_secondaire }} <span class="text-muted" style="font-size:.68rem;">(secondaire)</span></li>@endif
                         @if($user->email_interne)<li><i class="fas fa-at"></i> {{ $user->email_interne }}</li>@endif
                         @if($user->contact)<li><i class="fas fa-phone"></i> {{ $user->contact }}</li>@endif
                         @if($user->bureau)<li><i class="fas fa-door-open"></i> Bureau {{ $user->bureau }}</li>@endif
-                        @if($user->linkedin)<li><i class="fab fa-linkedin"></i> <a href="{{ $user->linkedin }}" target="_blank">LinkedIn</a></li>@endif
+                        @if($user->linkedin)<li><i class="fab fa-linkedin"></i> <a href="{{ $user->linkedin }}" target="_blank" rel="noopener">LinkedIn</a></li>@endif
                     </ul>
                 </div>
+
+                @if($prive)
+                <div class="contact-detail-card mb-4" style="border-left:3px solid #DC2626;">
+                    <h4 class="contact-detail-card-title"><i class="fas fa-truck-medical"></i> En cas d'urgence</h4>
+                    @forelse($urgences as $a)
+                        <div style="font-size:.82rem;" class="mb-2"><strong>{{ trim($a->prenoms.' '.$a->noms) }}</strong> <span class="text-muted">({{ $a->liens }})</span><br>
+                            <i class="fas fa-phone me-1 text-muted"></i><a href="tel:{{ $a->contact1 }}">{{ $a->contact1 }}</a>@if($a->contact2) · {{ $a->contact2 }}@endif</div>
+                    @empty
+                        <p class="small text-danger mb-0">Aucun contact d'urgence renseigné.</p>
+                    @endforelse
+                    <div class="text-muted" style="font-size:.68rem;">Visible uniquement de {{ auth()->id() === $user->id ? 'vous' : 'l\'intéressé(e)' }} et des RH.</div>
+                </div>
+                @endif
 
                 <div class="contact-detail-card">
                     <h4 class="contact-detail-card-title"><i class="far fa-calendar"></i> Carrière</h4>

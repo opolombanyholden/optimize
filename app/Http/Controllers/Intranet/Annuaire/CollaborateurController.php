@@ -70,8 +70,14 @@ class CollaborateurController extends Controller
 
     public function show(User $collaborateur)
     {
-        $collaborateur->load(['entites.type', 'roles', 'employee', 'groupesIntranet']);
+        $collaborateur->load(['entites.type', 'roles', 'employee', 'groupesIntranet', 'experiencesProfil.piecesJointes']);
+        // Preuves et contact d'urgence : réservés à l'intéressé et aux RH
+        $prive = auth()->id() === $collaborateur->id || auth()->user()->can('update:employee');
 
-        return view('intranet.annuaire.collaborateurs.show', ['user' => $collaborateur]);
+        return view('intranet.annuaire.collaborateurs.show', [
+            'user' => $collaborateur,
+            'prive' => $prive,
+            'urgences' => $prive ? \App\Services\Profil::contactsUrgence($collaborateur) : collect(),
+        ]);
     }
 }

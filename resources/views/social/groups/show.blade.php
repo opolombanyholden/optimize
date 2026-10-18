@@ -8,7 +8,7 @@
     $couleursPersonnes = ['#7C3AED', '#0891B2', '#D97706', '#DB2777', '#059669', '#4F46E5', '#DC2626', '#0D9488'];
     $couleurDe = fn($id) => $couleursPersonnes[((int) $id) % count($couleursPersonnes)];
     $initiales = fn($u) => strtoupper(mb_substr($u?->prenoms ?: ($u?->name ?? '?'), 0, 1).mb_substr($u?->name ?? '', 0, 1));
-    $photoDe = fn($u) => $u?->profile_photo_path ? (preg_match('#^https?://#', $u->profile_photo_path) ? $u->profile_photo_path : asset('storage/'.ltrim($u->profile_photo_path, '/'))) : null;
+    $photoDe = fn($u) => $u?->photoUrl() ? (preg_match('#^https?://#', $u->profile_photo_path) ? $u->profile_photo_path : asset('storage/'.ltrim($u->profile_photo_path, '/'))) : null;
     $jourLibelle = function ($d) {
         if ($d->isToday()) return "Aujourd'hui";
         if ($d->isYesterday()) return 'Hier';

@@ -276,7 +276,7 @@
         @forelse($posts as $post)
         @php
             $auteur = $post->auteur;
-            $photoPath = $auteur?->profile_photo_path;
+            $photoPath = $auteur?->photoUrl() ? $auteur->profile_photo_path : null;
             $photoUrl = $photoPath && preg_match('#^https?://#', $photoPath) ? $photoPath
                         : ($photoPath ? asset('storage/'.ltrim($photoPath, '/')) : null);
             $initiales = strtoupper(mb_substr($auteur?->prenoms ?? '', 0, 1).mb_substr($auteur?->name ?? '', 0, 1));
@@ -391,7 +391,7 @@
                     <div class="sc-comment">
                         @php
                             $ca = $com->auteur;
-                            $caPhoto = $ca?->profile_photo_path;
+                            $caPhoto = $ca?->photoUrl() ? $ca->profile_photo_path : null;
                             $caUrl = $caPhoto && preg_match('#^https?://#', $caPhoto) ? $caPhoto
                                      : ($caPhoto ? asset('storage/'.ltrim($caPhoto, '/')) : null);
                             $caInit = strtoupper(mb_substr($ca?->prenoms ?? '', 0, 1).mb_substr($ca?->name ?? '', 0, 1));
@@ -470,7 +470,7 @@
                 if ($bday->lt(now()->startOfDay())) $bday->addYear();
                 $jours = (int) now()->startOfDay()->diffInDays($bday, false);
                 $labelDate = $jours === 0 ? "Aujourd'hui" : ($jours === 1 ? 'Demain' : $bday->isoFormat('ddd D MMM'));
-                $photoPath = $emp->user?->profile_photo_path;
+                $photoPath = $emp->user?->photoUrl() ? $emp->user->profile_photo_path : null;
                 $photoUrl = $photoPath && preg_match('#^https?://#', $photoPath) ? $photoPath
                             : ($photoPath ? asset('storage/'.ltrim($photoPath,'/')) : null);
                 $initiales = strtoupper(mb_substr($emp->prenoms ?? '',0,1).mb_substr($emp->noms ?? '',0,1));

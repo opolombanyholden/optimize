@@ -138,8 +138,8 @@
             <div class="col-md-4 col-lg-3">
                 <a href="{{ route('intranet.annuaire.collaborateurs.show', $u) }}" class="form-card h-100 d-block" style="text-decoration:none;color:inherit;">
                     <div class="d-flex align-items-center gap-3 mb-2">
-                        @if($u->profile_photo_path)
-                        <img src="{{ asset('storage/' . $u->profile_photo_path) }}" alt="" style="width:50px;height:50px;border-radius:50%;object-fit:cover;">
+                        @if($u->photoUrl())
+                        <img src="{{ $u->photoUrl() }}" alt="" style="width:50px;height:50px;border-radius:50%;object-fit:cover;">
                         @else
                         <div class="contact-avatar-letters" style="width:50px;height:50px;background:{{ $color }};font-size:1rem;font-weight:700;color:#fff;display:flex;align-items:center;justify-content:center;border-radius:50%;">{{ $initials }}</div>
                         @endif

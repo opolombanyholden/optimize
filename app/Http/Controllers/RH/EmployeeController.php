@@ -115,6 +115,7 @@ class EmployeeController extends Controller
                 'date_naissance'      => $validated['date_naissance'] ?? null,
                 'date_embauche'       => $validated['date_embauche'] ?? null,
                 'profile_photo_path'  => $photoPath,
+                'photo_statut'        => $photoPath ? 'validee' : null,
                 'statut'              => 1,
             ]);
             $user->assignRole($request->input('role') ?: 'user');
@@ -229,6 +230,7 @@ class EmployeeController extends Controller
                     Storage::disk('public')->delete($employee->user->profile_photo_path);
                 }
                 $userData['profile_photo_path'] = $request->file('photo')->store('avatars', 'public');
+                $userData['photo_statut'] = 'validee';   // déposée par les RH : déjà contrôlée
             }
 
             if ($employee->user) {

@@ -24,6 +24,10 @@ class User extends Authenticatable
         'matricule',
         'statut',
         'profile_photo_path',
+        'photo_statut',
+        'photo_motif',
+        'photo_controle_par',
+        'photo_controle_le',
         'current_team_id',
         'extra_attributes',
         'poste',
@@ -102,6 +106,24 @@ class User extends Authenticatable
     }
 
     /** Entités de l'organisation (Système → Organisations) auxquelles l'utilisateur est rattaché. */
+    /** Expériences professionnelles et expertises déclarées dans « Mon profil ». */
+    public function experiencesProfil()
+    {
+        return $this->hasMany(\App\Models\ProfilExperience::class)->orderBy('ordre')->orderByDesc('debut');
+    }
+
+    /**
+     * URL de la photo de profil, sauf si elle a été refusée par les RH.
+     * $pourSoi : la personne voit aussi sa photo en attente de validation.
+     */
+    public function photoUrl(bool $pourSoi = false): ?string
+    {
+        $p = $this->profile_photo_path;
+        if (!$p || $this->photo_statut === 'refusee') return null;
+        if ($this->photo_statut === 'en_attente' && !$pourSoi && auth()->id() !== $this->id) return null;
+        return preg_match('#^https?://#', $p) ? $p : asset('storage/'.$p);
+    }
+
     public function entites()
     {
         return $this->belongsToMany(\App\Models\Organisation::class, 'organisation_user', 'user_id', 'organisation_id')

@@ -59,7 +59,8 @@
         <div class="card data-card h-100">
             <div class="card-body">
                 <div class="d-flex align-items-center gap-3 mb-4">
-                    <div class="mc-avatar">{{ $initiales }}</div>
+                    @php $maPhoto = $user->photoUrl(true); @endphp
+                    <div class="mc-avatar" style="overflow:hidden;">@if($maPhoto)<img src="{{ $maPhoto }}" alt="" style="width:100%;height:100%;object-fit:cover;">@else{{ $initiales }}@endif</div>
                     <div>
                         <div class="fw-bold" style="font-size:1.05rem; color:#1E293B;">{{ trim($user->prenoms.' '.$user->name) }}</div>
                         <div class="text-muted" style="font-size:.82rem;">{{ $user->poste ?: '—' }}</div>
@@ -71,6 +72,10 @@
                     <dt>Contact</dt><dd>{{ $user->contact ?: '—' }}</dd>
                     <dt>Rôle(s)</dt><dd>{{ $user->roles->pluck('name')->implode(', ') ?: '—' }}</dd>
                 </dl>
+                @php $completude = \App\Services\Profil::completude($user); @endphp
+                <div class="mt-2 mb-1 d-flex justify-content-between" style="font-size:.78rem;"><span class="text-muted">Profil complété</span><strong>{{ $completude['pourcentage'] }} %</strong></div>
+                <div class="progress mb-2" style="height:6px;"><div class="progress-bar {{ $completude['obligatoires_ok'] ? 'bg-success' : 'bg-warning' }}" style="width:{{ $completude['pourcentage'] }}%"></div></div>
+                <a href="{{ route('mon-profil.index') }}" class="btn btn-sm btn-primary mt-2"><i class="fas fa-id-card-clip me-1"></i>Compléter mon profil</a>
                 <a href="{{ route('intranet.annuaire.collaborateurs.show', $user) }}" class="btn btn-sm btn-outline-secondary mt-2"><i class="fas fa-id-card me-1"></i>Voir ma fiche annuaire</a>
             </div>
         </div>

@@ -17,7 +17,7 @@ class GroupController extends Controller
     {
         $user = $request->user();
         $mesGroupes = SocialGroup::whereHas('members', fn($q) => $q->where('user_id', $user->id))
-            ->with(['auteur', 'users:id,name,prenoms,profile_photo_path', 'dernierMessage.sender:id,name,prenoms'])
+            ->with(['auteur', 'users:id,name,prenoms,profile_photo_path,photo_statut', 'dernierMessage.sender:id,name,prenoms'])
             ->withCount(['members', 'messages'])
             ->latest('updated_at')
             ->get();
@@ -33,7 +33,7 @@ class GroupController extends Controller
 
         $groupesPublics = SocialGroup::where('is_public', true)
             ->whereDoesntHave('members', fn($q) => $q->where('user_id', $user->id))
-            ->with(['users:id,name,prenoms,profile_photo_path', 'dernierMessage'])
+            ->with(['users:id,name,prenoms,profile_photo_path,photo_statut', 'dernierMessage'])
             ->withCount(['members', 'messages'])
             ->latest()
             ->take(12)

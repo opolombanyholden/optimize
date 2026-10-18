@@ -9,7 +9,7 @@
         if ($bday->lt(now()->startOfDay())) $bday->addYear();
         $jours = (int) now()->startOfDay()->diffInDays($bday, false);
         $label = $jours === 0 ? "Aujourd'hui" : ($jours === 1 ? 'Demain' : $bday->isoFormat('dddd D MMM'));
-        $photoPath = $emp->user?->profile_photo_path;
+        $photoPath = $emp->user?->photoUrl() ? $emp->user->profile_photo_path : null;
         $photoUrl = $photoPath && preg_match('#^https?://#', $photoPath) ? $photoPath
                     : ($photoPath ? asset('storage/'.ltrim($photoPath,'/')) : null);
         $initiales = strtoupper(mb_substr($emp->prenoms ?? '',0,1).mb_substr($emp->noms ?? '',0,1));

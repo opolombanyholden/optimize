@@ -587,7 +587,7 @@
 
         @php
         $accOpen = [
-            'personnel'      => request()->routeIs('rh.employees.*','rh.affilies.*','rh.evenements-carriere.*'),
+            'personnel'      => request()->routeIs('rh.employees.*','rh.affilies.*','rh.evenements-carriere.*','rh.photos-profil.*'),
             'carriere'       => request()->routeIs('rh.competences.*','rh.qualifications.*','rh.formations.*'),
             'temps'          => request()->routeIs('rh.absences.*','rh.conges-soldes.*','rh.plannings.*','rh.missions.*','rh.pointages.*'),
             'performance'    => request()->routeIs('rh.evaluations-performance.*','rh.sanctions.*','rh.departs.*'),
@@ -624,6 +624,13 @@
                         @can('read:affilie')
                         <li><a href="{{ route('rh.affilies.index') }}" class="sb-link {{ request()->routeIs('rh.affilies.*') ? 'active' : '' }}">
                             <span class="sb-icon"><i class="fas fa-user-group"></i></span><span class="sb-label">Ayants-droit</span>
+                        </a></li>
+                        @endcan
+                        @can('validate:photo')
+                        @php $nbPhotos = \App\Models\User::whereNotNull('profile_photo_path')->where('photo_statut', 'en_attente')->count(); @endphp
+                        <li><a href="{{ route('rh.photos-profil.index') }}" class="sb-link {{ request()->routeIs('rh.photos-profil.*') ? 'active' : '' }}">
+                            <span class="sb-icon"><i class="fas fa-camera"></i></span><span class="sb-label">Photos de profil</span>
+                            @if($nbPhotos)<span class="sb-badge-alert">{{ $nbPhotos }}</span>@endif
                         </a></li>
                         @endcan
                         @can('read:evenement_carriere')
@@ -1740,9 +1747,10 @@
 
     {{-- ─── USER FOOTER (tous modes) ──────────────────────── --}}
     <div class="sb-user-footer">
-        <div class="sb-user-avatar" style="@if($mod !== 'portal') background: var(--mod-grd, linear-gradient(135deg,#4F46E5,#7C3AED)); @endif">
-            {{ strtoupper(substr(auth()->user()->prenoms ?? auth()->user()->name, 0, 1)) }}{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
-        </div>
+        @php $maPhoto = auth()->user()->photoUrl(true); @endphp
+        <a href="{{ route('mon-profil.index') }}" class="sb-user-avatar text-decoration-none" title="Mon profil" style="@if($mod !== 'portal') background: var(--mod-grd, linear-gradient(135deg,#4F46E5,#7C3AED)); @endif @if($maPhoto) overflow:hidden; padding:0; @endif">
+            @if($maPhoto)<img src="{{ $maPhoto }}" alt="" style="width:100%;height:100%;object-fit:cover;">@else{{ strtoupper(substr(auth()->user()->prenoms ?? auth()->user()->name, 0, 1)) }}{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}@endif
+        </a>
         <div class="sb-user-info">
             <span class="sb-user-name">{{ auth()->user()->prenoms ?? '' }} {{ auth()->user()->name }}</span>
             <span class="sb-user-role">{{ auth()->user()->getRoleNames()->first() ?? 'Utilisateur' }}</span>

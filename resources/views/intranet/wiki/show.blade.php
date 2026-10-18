@@ -66,8 +66,8 @@
         {{-- Auteur + meta --}}
         <div class="d-flex flex-wrap align-items-center gap-3" style="font-size:.85rem; color:#475569;">
             <div class="d-flex align-items-center gap-2">
-                @if($auteur?->profile_photo_path)
-                <img src="{{ asset('storage/' . $auteur->profile_photo_path) }}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;">
+                @if($auteur?->photoUrl())
+                <img src="{{ $auteur->photoUrl() }}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;">
                 @else
                 <div style="width:36px;height:36px;border-radius:50%;background:{{ $catColor }};color:#FFF;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;">{{ $auteurInitiales }}</div>
                 @endif

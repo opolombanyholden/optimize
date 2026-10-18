@@ -100,6 +100,32 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{slug}/pdf',    [$dc, 'pdf'])->name('pdf');
     });
 
+    // ═════════ MON PROFIL — informations personnelles, photo, contact d'urgence, expériences ═════════
+    Route::prefix('mon-profil')->name('mon-profil.')->group(function () {
+        $mp = \App\Http\Controllers\MonProfilController::class;
+        Route::get('/',                                   [$mp, 'index'])->name('index');
+        Route::put('identite',                            [$mp, 'identite'])->name('identite');
+        Route::put('coordonnees',                         [$mp, 'coordonnees'])->name('coordonnees');
+        Route::post('photo',                              [$mp, 'photo'])->middleware('throttle:10,1')->name('photo');
+        Route::post('urgence',                            [$mp, 'urgenceEnregistrer'])->name('urgence.store');
+        Route::put('urgence/{affilie}',                   [$mp, 'urgenceEnregistrer'])->whereNumber('affilie')->name('urgence.update');
+        Route::post('urgence/{affilie}/designer',         [$mp, 'urgenceDesigner'])->whereNumber('affilie')->name('urgence.designer');
+        Route::delete('urgence/{affilie}',                [$mp, 'urgenceRetirer'])->whereNumber('affilie')->name('urgence.retirer');
+        Route::post('experiences',                        [$mp, 'experienceEnregistrer'])->name('experiences.store');
+        Route::put('experiences/{experience}',            [$mp, 'experienceEnregistrer'])->whereNumber('experience')->name('experiences.update');
+        Route::delete('experiences/{experience}',         [$mp, 'experienceSupprimer'])->whereNumber('experience')->name('experiences.destroy');
+        Route::delete('experiences/{experience}/preuves/{piece}', [$mp, 'preuveSupprimer'])->whereNumber('experience')->whereNumber('piece')->name('experiences.preuve.destroy');
+        Route::post('plus-tard',                          [$mp, 'plusTard'])->name('plus-tard');
+    });
+
+    // Validation des photos de profil (RH / administrateurs)
+    Route::prefix('rh/photos-profil')->name('rh.photos-profil.')->middleware('permission:validate:photo')->group(function () {
+        $pp = \App\Http\Controllers\PhotoProfilController::class;
+        Route::get('/',                    [$pp, 'index'])->name('index');
+        Route::post('{user}/valider',      [$pp, 'valider'])->whereNumber('user')->name('valider');
+        Route::post('{user}/refuser',      [$pp, 'refuser'])->whereNumber('user')->name('refuser');
+    });
+
     // ═════════ MON COMPTE — profil + comptes mail professionnels ═════════
     Route::prefix('mon-compte')->name('mon-compte.')->group(function () {
         $mcc = \App\Http\Controllers\MonCompteController::class;

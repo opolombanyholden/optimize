@@ -220,8 +220,9 @@
         {{-- User --}}
         <div class="dropdown">
             <button class="navbar-user-btn" data-bs-toggle="dropdown">
-                <div class="navbar-avatar" style="background:{{ $currentMod['color'] }};">
-                    {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}{{ strtoupper(substr(auth()->user()->prenoms ?? '', 0, 1)) }}
+                @php $maPhoto = auth()->user()->photoUrl(true); @endphp
+                <div class="navbar-avatar" style="background:{{ $currentMod['color'] }};@if($maPhoto) overflow:hidden; padding:0;@endif">
+                    @if($maPhoto)<img src="{{ $maPhoto }}" alt="" style="width:100%;height:100%;object-fit:cover;">@else{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}{{ strtoupper(substr(auth()->user()->prenoms ?? '', 0, 1)) }}@endif
                 </div>
                 <div class="d-none d-md-flex flex-column text-start" style="line-height:1.2;">
                     <span style="font-size:.82rem; font-weight:600; color:#1E293B;">{{ auth()->user()->prenoms ?? auth()->user()->name }}</span>
@@ -234,6 +235,10 @@
                 <a class="navbar-dropdown-item" href="{{ route('mon-compte.index') }}">
                     <span class="navbar-dropdown-icon" style="background:#F1F5F9; color:#475569;"><i class="fas fa-user"></i></span>
                     <div><div class="navbar-dropdown-item-title">Mon compte</div></div>
+                </a>
+                <a class="navbar-dropdown-item" href="{{ route('mon-profil.index') }}">
+                    <span class="navbar-dropdown-icon" style="background:#EEF2FF; color:#4F46E5;"><i class="fas fa-id-card-clip"></i></span>
+                    <div><div class="navbar-dropdown-item-title">Mon profil</div></div>
                 </a>
                 <a class="navbar-dropdown-item" href="{{ route('mon-compte.index') }}#comptes-mail">
                     <span class="navbar-dropdown-icon" style="background:#F1F5F9; color:#475569;"><i class="fas fa-at"></i></span>
