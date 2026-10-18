@@ -13,10 +13,12 @@
 <style>
 /* Mode IA : pas de boutons flottants (tâches, réseau social, messagerie instantanée) */
 #chatWidget, .rs-fab { display:none !important; }
+/* Mode IA : la zone de contenu occupe tout l'espace, sans marge */
+.main-content { padding:0 !important; }
 .ia { --fond:#0A0E1F; --surface:rgba(255,255,255,.05); --surface-2:rgba(255,255,255,.08); --trait:rgba(255,255,255,.1);
       --texte:#E6E8F2; --doux:#9AA3BD; --accent:#B79CFF; --rose:#FF5DAE;
-      position:relative; display:flex; flex-direction:column; height:calc(100vh - 110px); min-height:540px; overflow:hidden;
-      border-radius:20px; color:var(--texte);
+      position:relative; display:flex; flex-direction:column; height:calc(100dvh - var(--navbar-height, 60px)); min-height:480px; overflow:hidden;
+      border-radius:0; color:var(--texte);
       background:radial-gradient(1100px 520px at 50% -8%, #221A4E 0%, rgba(34,26,78,0) 62%), radial-gradient(700px 400px at 90% 110%, rgba(34,211,238,.10), transparent 70%), var(--fond); }
 .ia a { color:var(--accent); }
 
@@ -128,8 +130,6 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
 .ok-confidentialite i { color:#7C3AED; margin-top:.15rem; }
 @media (prefers-reduced-motion: reduce) { .ia-msg, .ia-mini.tourne, .ia-micro.actif { animation:none !important; } .ia-orbe { transition:none; } }
 @media (max-width: 575.98px) {
-  .ia { height:calc(100vh - 96px); border-radius:14px; }
-  .ia-saisie { padding-right:72px; }   /* place des boutons flottants globaux */
   .ia-voix-lib { display:none; }
   .ia-sugg:nth-child(n+5) { display:none; }
 }

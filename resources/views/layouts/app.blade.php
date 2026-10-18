@@ -48,7 +48,7 @@
         <main class="main-content">
             {{-- Profil incomplet : rappel permanent tant que les éléments obligatoires manquent --}}
             @auth
-                @if(!request()->routeIs('mon-profil.*') && ($profilManquants = \App\Services\Profil::manquantsEnCache(auth()->user())))
+                @if(!request()->routeIs('mon-profil.*', 'intranet.assistant.*') && ($profilManquants = \App\Services\Profil::manquantsEnCache(auth()->user())))
                     <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2 py-2" role="status">
                         <i class="fas fa-id-card-clip"></i>
                         <span class="flex-grow-1" style="font-size:.86rem;"><strong>Votre profil est incomplet.</strong> Il manque : {{ implode(', ', $profilManquants) }}.</span>
