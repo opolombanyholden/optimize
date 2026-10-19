@@ -160,10 +160,6 @@
                 <select id="amUsers" multiple placeholder="Tapez un prénom, un nom, un poste…" aria-describedby="amAideUsers"></select>
                 <div class="form-text" id="amAideUsers">Un ou plusieurs collaborateurs, classés par prénom. Les personnes déjà rattachées ne sont pas proposées.</div>
 
-                <label class="form-label mt-3" for="amFonction">Fonction dans l'entité <span class="text-muted fw-normal">(facultatif)</span></label>
-                <select id="amFonction" placeholder="Choisir une fonction du référentiel RH…" aria-describedby="amAideFonction"></select>
-                <div class="form-text" id="amAideFonction">Appliquée aux collaborateurs choisis ; modifiable ensuite pour chacun ci-dessous. Vide : chacun garde son poste RH.</div>
-
                 <div id="amLignes" class="am-lignes mt-3" aria-live="polite"></div>
 
                 <div class="row g-3 mt-1">
@@ -230,7 +226,7 @@
     const sous = c => [c.poste, c.entite].filter(Boolean).map(esc).join(' · ') || esc(c.email || '');
     const lignes = document.getElementById('amLignes'), btn = document.getElementById('amValider'), texte = document.getElementById('amTexte');
     const fonctionsChoisies = new Map();   // id → fonction
-    let ts = null, listesFonction = [], commune = null;
+    let ts = null, listesFonction = [];
 
     // Fonction proposée par défaut : le poste RH du collaborateur s'il figure au référentiel
     const fonctionParDefaut = c => FONCTIONS.find(f => norm(f) === norm(c.poste)) || '';
@@ -241,7 +237,7 @@
         lignes.innerHTML = ids.length ? '<div class="am-entete"><span>Collaborateur</span><span>Fonction dans l\'entité</span></div>' : '';
         ids.forEach(function (id) {
             const c = PAR_ID.get(id); if (!c) return;
-            if (!fonctionsChoisies.has(id)) fonctionsChoisies.set(id, (commune && commune.getValue()) || fonctionParDefaut(c));
+            if (!fonctionsChoisies.has(id)) fonctionsChoisies.set(id, fonctionParDefaut(c));
             const ligne = document.createElement('div'); ligne.className = 'am-ligne';
             ligne.innerHTML = avatar(c) + '<div class="qui"><div class="n">' + esc(c.nom) + '</div><div class="s">' + sous(c) + '</div></div>'
                 + '<div class="fonction"><select aria-label="Fonction de ' + esc(c.nom) + ' dans l\'entité" placeholder="Fonction (référentiel RH)…"></select></div>'
@@ -275,12 +271,6 @@
             },
             onItemAdd() { this.setTextboxValue(''); this.refreshOptions(); },   // on tape le nom suivant
             onChange: () => { [...fonctionsChoisies.keys()].forEach(k => { if (!ts.getValue().includes(k)) fonctionsChoisies.delete(k); }); rendreLignes(); },
-        });
-        // Fonction commune (facultative) : appliquée à tous les collaborateurs choisis
-        commune = new TomSelect('#amFonction', {
-            options: FONCTIONS.map(f => ({ v: f, t: f })), valueField: 'v', labelField: 't', searchField: ['t'],
-            maxOptions: 500, allowEmptyOption: true, plugins: ['clear_button'],
-            onChange(v) { ts.getValue().forEach(id => fonctionsChoisies.set(id, v || fonctionParDefaut(PAR_ID.get(id)))); rendreLignes(); },
         });
         // Pas de mise au point automatique : la liste ouverte d'office se refermerait au premier clic dans le champ
     });
