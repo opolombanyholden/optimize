@@ -111,6 +111,49 @@
                 </a>
                 @endrole
             </div>
+
+            {{-- Applications : installation sur cet appareil, applications natives, lanceur --}}
+            @php
+                $natives = [
+                    ['android', 'fab fa-android', 'Android', 'Google Play', '#DCFCE7', '#15803D'],
+                    ['ios', 'fab fa-apple', 'iPhone et iPad', 'App Store', '#F1F5F9', '#0F172A'],
+                    ['windows', 'fab fa-windows', 'Windows', 'Application de bureau', '#DBEAFE', '#1D4ED8'],
+                    ['mac', 'fab fa-apple', 'macOS', 'Application de bureau', '#F1F5F9', '#0F172A'],
+                ];
+            @endphp
+            <div class="wp-section-label" style="margin-top:2rem;">Applications</div>
+            <div class="wp-grid-apps">
+                <button type="button" class="wp-card wp-app wp-app-pwa" id="wpInstaller">
+                    <div class="wp-card-icon"><img src="{{ asset('img/pwa/icone-192.png') }}" alt="" width="26" height="26" style="border-radius:7px;"></div>
+                    <div class="wp-card-body">
+                        <h4>Installer sur cet appareil</h4>
+                        <p id="wpInstallerEtat">Téléphone, tablette ou ordinateur</p>
+                    </div>
+                </button>
+                @foreach($natives as [$cle, $icone, $nom, $source, $fond, $couleur])
+                    @php $lien = config("applications.$cle"); @endphp
+                    @if($lien)
+                        <a href="{{ $lien }}" class="wp-card wp-app" target="_blank" rel="noopener">
+                    @else
+                        <div class="wp-card wp-app wp-app-bientot" aria-disabled="true" title="L'application {{ $nom }} sera bientôt disponible">
+                    @endif
+                        <div class="wp-card-icon" style="background:{{ $fond }}; color:{{ $couleur }};"><i class="{{ $icone }}"></i></div>
+                        <div class="wp-card-body">
+                            <h4>{{ $nom }}</h4>
+                            <p>{{ $lien ? $source : 'Bientôt disponible' }}</p>
+                        </div>
+                    {!! $lien ? '</a>' : '</div>' !!}
+                @endforeach
+                @if(config('applications.lanceur'))
+                    <a href="{{ config('applications.lanceur') }}" class="wp-card wp-app" target="_blank" rel="noopener">
+                        <div class="wp-card-icon" style="background:#EEF2FF; color:#4F46E5;"><i class="fas fa-server"></i></div>
+                        <div class="wp-card-body">
+                            <h4>Lanceur OptimiZe</h4>
+                            <p>Choisir le serveur au démarrage</p>
+                        </div>
+                    </a>
+                @endif
+            </div>
         </div>
     </div>
 </div>
@@ -169,6 +212,12 @@
 @media(max-width:900px) { .wp-grid-top { grid-template-columns:1fr 1fr; } }
 @media(max-width:600px) { .wp-grid-top { grid-template-columns:1fr; } }
 
+.wp-grid-apps { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:.75rem; }
+.wp-app { text-align:left; font:inherit; cursor:pointer; }
+.wp-app-pwa { border-color:#C7D2FE !important; background:linear-gradient(135deg,#EEF2FF,#F5F3FF) !important; }
+.wp-app-pwa .wp-card-icon { background:transparent !important; }
+.wp-app-bientot { opacity:.6; cursor:default; }
+.wp-app-bientot:hover { transform:none !important; box-shadow:none !important; }
 .wp-grid-modules {
     display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));
     gap:.75rem;
@@ -271,5 +320,22 @@
     document.addEventListener('DOMContentLoaded', function () {
         if (overlay.dataset.autoOpen === '1') open({ mandatory: true });
     });
+})();
+
+// ── Vignette « Installer sur cet appareil » ──
+(function () {
+    const b = document.getElementById('wpInstaller'), etat = document.getElementById('wpInstallerEtat');
+    if (!b) return;
+    const majEtat = () => {
+        const I = window.OptimizeInstall;
+        if (I && I.estInstallee()) { etat.textContent = 'Déjà installée sur cet appareil ✓'; b.disabled = true; }
+    };
+    window.addEventListener('load', majEtat);
+    b.addEventListener('click', function () {
+        const r = window.OptimizeInstall ? window.OptimizeInstall.installer() : 'impossible';
+        if (r === 'installee') majEtat();
+        if (r === 'impossible') etat.textContent = 'Menu du navigateur (⋮) → « Installer l\'application ».';
+    });
+    window.addEventListener('appinstalled', () => { etat.textContent = 'Application installée ✓'; b.disabled = true; });
 })();
 </script>

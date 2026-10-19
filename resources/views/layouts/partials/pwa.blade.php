@@ -74,12 +74,17 @@
         if (ios) montrerBouton();
     }
     window.addEventListener('appinstalled', () => document.querySelectorAll('[data-pwa-installer]').forEach(b => b.classList.add('d-none')));
+    function installer() {
+        if (invite) { invite.prompt(); invite.userChoice.finally(() => { invite = null; }); return 'invite'; }
+        if (ios) { bootstrap.Modal.getOrCreateInstance(document.getElementById('pwaIos')).show(); return 'ios'; }
+        return estInstallee ? 'installee' : 'impossible';
+    }
+    window.OptimizeInstall = { installer, estInstallee: () => estInstallee, possible: () => !!invite || ios };
     document.addEventListener('click', function (e) {
         const b = e.target.closest('[data-pwa-installer]');
         if (!b) return;
         e.preventDefault();
-        if (invite) { invite.prompt(); invite.userChoice.finally(() => { invite = null; }); }
-        else if (ios) bootstrap.Modal.getOrCreateInstance(document.getElementById('pwaIos')).show();
+        installer();
     });
 
     // ── Notifications push sur cet appareil (utilisé par Mon compte › Notifications) ──
