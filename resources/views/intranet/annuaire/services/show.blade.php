@@ -151,7 +151,7 @@
     ])->values();
 @endphp
 <div class="modal fade" id="modalAddMember" tabindex="-1" aria-labelledby="amTitre">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-dialog modal-lg">
         <form method="POST" class="modal-content" id="amForm" action="{{ route('intranet.annuaire.services.membres.attach', $service) }}">
             @csrf
             <div class="modal-header"><h5 class="modal-title" id="amTitre">Rattacher des collaborateurs à « {{ $service->label }} »</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
@@ -159,6 +159,10 @@
                 <label class="form-label" for="amUsers">Collaborateurs <span class="text-danger">*</span></label>
                 <select id="amUsers" multiple placeholder="Tapez un prénom, un nom, un poste…" aria-describedby="amAideUsers"></select>
                 <div class="form-text" id="amAideUsers">Un ou plusieurs collaborateurs, classés par prénom. Les personnes déjà rattachées ne sont pas proposées.</div>
+
+                <label class="form-label mt-3" for="amFonction">Fonction dans l'entité <span class="text-muted fw-normal">(facultatif)</span></label>
+                <select id="amFonction" placeholder="Choisir une fonction du référentiel RH…" aria-describedby="amAideFonction"></select>
+                <div class="form-text" id="amAideFonction">Appliquée aux collaborateurs choisis ; modifiable ensuite pour chacun ci-dessous. Vide : chacun garde son poste RH.</div>
 
                 <div id="amLignes" class="am-lignes mt-3" aria-live="polite"></div>
 
@@ -226,7 +230,7 @@
     const sous = c => [c.poste, c.entite].filter(Boolean).map(esc).join(' · ') || esc(c.email || '');
     const lignes = document.getElementById('amLignes'), btn = document.getElementById('amValider'), texte = document.getElementById('amTexte');
     const fonctionsChoisies = new Map();   // id → fonction
-    let ts = null, listesFonction = [];
+    let ts = null, listesFonction = [], commune = null;
 
     // Fonction proposée par défaut : le poste RH du collaborateur s'il figure au référentiel
     const fonctionParDefaut = c => FONCTIONS.find(f => norm(f) === norm(c.poste)) || '';
@@ -237,7 +241,7 @@
         lignes.innerHTML = ids.length ? '<div class="am-entete"><span>Collaborateur</span><span>Fonction dans l\'entité</span></div>' : '';
         ids.forEach(function (id) {
             const c = PAR_ID.get(id); if (!c) return;
-            if (!fonctionsChoisies.has(id)) fonctionsChoisies.set(id, fonctionParDefaut(c));
+            if (!fonctionsChoisies.has(id)) fonctionsChoisies.set(id, (commune && commune.getValue()) || fonctionParDefaut(c));
             const ligne = document.createElement('div'); ligne.className = 'am-ligne';
             ligne.innerHTML = avatar(c) + '<div class="qui"><div class="n">' + esc(c.nom) + '</div><div class="s">' + sous(c) + '</div></div>'
                 + '<div class="fonction"><select aria-label="Fonction de ' + esc(c.nom) + ' dans l\'entité" placeholder="Fonction (référentiel RH)…"></select></div>'
@@ -246,7 +250,7 @@
             const choix = new TomSelect(ligne.querySelector('select'), {
                 options: [{ v: '', t: '— Reprendre son poste RH —' }, ...FONCTIONS.map(f => ({ v: f, t: f }))],
                 valueField: 'v', labelField: 't', searchField: ['t'], items: [fonctionsChoisies.get(id)],
-                allowEmptyOption: true, maxOptions: 500, dropdownParent: modale, plugins: ['dropdown_input'],
+                allowEmptyOption: true, maxOptions: 500, plugins: ['dropdown_input'],
                 onChange: v => fonctionsChoisies.set(id, v || ''),
             });
             listesFonction.push(choix);
@@ -263,7 +267,7 @@
             options: CANDIDATS.map((c, i) => ({ ...c, id: String(c.id), ordre: i })),
             valueField: 'id', labelField: 'nom', searchField: ['nom', 'poste', 'entite', 'email'],
             sortField: [{ field: '$score' }, { field: 'ordre' }],   // ordre alphabétique des prénoms, puis pertinence en recherche
-            maxOptions: 1000, dropdownParent: modale, plugins: ['remove_button', 'clear_button'], closeAfterSelect: false, hidePlaceholder: true,
+            maxOptions: 1000, plugins: ['remove_button', 'clear_button'], closeAfterSelect: false, hidePlaceholder: true,
             render: {
                 option: c => '<div class="am-opt">' + avatar(c) + '<div><div class="n">' + esc(c.nom) + '</div><div class="s">' + sous(c) + '</div></div></div>',
                 item: c => '<div>' + avatar(c) + esc(c.nom) + '</div>',
@@ -271,6 +275,12 @@
             },
             onItemAdd() { this.setTextboxValue(''); this.refreshOptions(); },   // on tape le nom suivant
             onChange: () => { [...fonctionsChoisies.keys()].forEach(k => { if (!ts.getValue().includes(k)) fonctionsChoisies.delete(k); }); rendreLignes(); },
+        });
+        // Fonction commune (facultative) : appliquée à tous les collaborateurs choisis
+        commune = new TomSelect('#amFonction', {
+            options: FONCTIONS.map(f => ({ v: f, t: f })), valueField: 'v', labelField: 't', searchField: ['t'],
+            maxOptions: 500, allowEmptyOption: true, plugins: ['clear_button'],
+            onChange(v) { ts.getValue().forEach(id => fonctionsChoisies.set(id, v || fonctionParDefaut(PAR_ID.get(id)))); rendreLignes(); },
         });
         // Pas de mise au point automatique : la liste ouverte d'office se refermerait au premier clic dans le champ
     });
