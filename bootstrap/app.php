@@ -12,6 +12,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Partage depuis le téléphone quand le service worker n'est pas encore actif : simple redirection, aucune donnée traitée
+        $middleware->validateCsrfTokens(except: ['partager']);
         $middleware->alias([
             'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
             // Accepte aussi les droits « propres » (action:entite:propre), voir PermissionOuPropre

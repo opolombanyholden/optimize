@@ -51,7 +51,7 @@
         {{-- Module pill --}}
         <div class="navbar-module-pill" style="background:{{ $currentMod['bg'] }}; color:{{ $currentMod['color'] }};">
             <i class="fas {{ $currentMod['icon'] }}"></i>
-            <span>{{ $currentMod['label'] }}</span>
+            <span class="d-none d-sm-inline">{{ $currentMod['label'] }}</span>
         </div>
         {{-- Breadcrumb --}}
         <nav aria-label="breadcrumb" class="d-none d-md-block">
@@ -126,7 +126,7 @@
         </div>
 
         {{-- Messagerie (mails pro + messagerie instantanée) — compteurs rafraîchis en JS --}}
-        <div class="dropdown">
+        <div class="dropdown d-none d-lg-block">{{-- sur mobile : Mail dans la barre du bas --}}
             <button class="navbar-icon-btn position-relative" data-bs-toggle="dropdown"
                     title="Messagerie" aria-label="Messagerie">
                 <i class="fas fa-envelope"></i>
@@ -157,7 +157,7 @@
         </div>
 
         {{-- Assistant IA --}}
-        <a href="{{ route('intranet.assistant.index') }}" class="navbar-icon-btn" title="OKULA — assistant IA" aria-label="OKULA, assistant IA">
+        <a href="{{ route('intranet.assistant.index') }}" class="navbar-icon-btn d-none d-lg-inline-flex" title="OKULA — assistant IA" aria-label="OKULA, assistant IA">
             <span class="okula-pastille" data-okula="visage" style="width:28px;height:28px;" aria-hidden="true"></span>
         </a>
 
@@ -239,6 +239,10 @@
                 <a class="navbar-dropdown-item" href="{{ route('mon-profil.index') }}#comptes-mail">
                     <span class="navbar-dropdown-icon" style="background:#F1F5F9; color:#475569;"><i class="fas fa-at"></i></span>
                     <div><div class="navbar-dropdown-item-title">Mes comptes mail</div></div>
+                </a>
+                <a class="navbar-dropdown-item d-none" href="#" data-pwa-installer>
+                    <span class="navbar-dropdown-icon" style="background:#EEF2FF; color:#4F46E5;"><i class="fas fa-download"></i></span>
+                    <div><div class="navbar-dropdown-item-title">Installer l'application</div></div>
                 </a>
                 <a class="navbar-dropdown-item" href="{{ route('mon-profil.index') }}#securite">
                     <span class="navbar-dropdown-icon" style="background:#F1F5F9; color:#475569;"><i class="fas fa-key"></i></span>

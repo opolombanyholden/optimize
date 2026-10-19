@@ -76,6 +76,17 @@
         });
     });
 
+    // Photo reçue par le partage du téléphone (?partage=1) : chargée comme recto et lue aussitôt
+    if (new URLSearchParams(location.search).has('partage') && 'caches' in window) {
+        caches.open('optimize-partage').then(c => c.match('/partager/fichier/0')).then(r => r && r.blob()).then(function (blob) {
+            if (!blob || !/^image\/(jpeg|png|webp)$/.test(blob.type)) return;
+            const dt = new DataTransfer(); dt.items.add(new File([blob], 'carte.' + blob.type.split('/')[1], { type: blob.type }));
+            const input = bloc.querySelector('.cv-face[data-face="recto"] input');
+            input.files = dt.files; input.dispatchEvent(new Event('change'));
+            caches.open('optimize-partage').then(c => c.keys().then(ks => ks.forEach(k => c.delete(k))));
+        }).catch(() => {});
+    }
+
     // Image réduite (1600 px) pour l'envoi à l'IA et l'OCR : plus rapide, aussi lisible
     function reduire(f) {
         return new Promise(function (ok) {

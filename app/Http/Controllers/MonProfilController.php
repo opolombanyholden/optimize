@@ -47,6 +47,8 @@ class MonProfilController extends Controller
             'nationalites' => $nationalites->isNotEmpty() ? $nationalites : collect(self::NATIONALITES),
             'niveauxQualification' => $niveauxQualif->isNotEmpty() ? $niveauxQualif : collect(self::NIVEAUX_QUALIFICATION),
             'situations' => self::SITUATIONS,
+            'appareils' => \App\Models\PushAbonnement::where('user_id', $u->id)->latest()->get(),
+            'pushConfigure' => \App\Services\Push::configure(),
             'comptes' => $u->comptesMail()->get(),
             'signatures' => $signatures,
             'modeles' => \App\Models\Intranet\MailSignatureModele::where('actif', true)->whereNotIn('id', $signatures->pluck('modele_id')->filter())->orderBy('nom')->get(),

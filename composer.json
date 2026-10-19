@@ -15,6 +15,7 @@
         "laravel/sanctum": "^4.3",
         "laravel/tinker": "^2.10.1",
         "laravel/ui": "^4.6",
+        "minishlink/web-push": "^11.0",
         "phpoffice/phpspreadsheet": "*",
         "phpoffice/phpword": "*",
         "spatie/laravel-activitylog": "^4.12",

@@ -96,6 +96,12 @@ class MessagerieController extends Controller
             $conversation->update(['last_message_at' => $m->created_at]);
             return $m;
         });
+        \App\Services\Push::envoyer([$conversation->autre($user)], 'messages', [
+            'titre' => trim($user->prenoms.' '.$user->name),
+            'corps' => \App\Services\Push::texte($contenu),
+            'url' => route('intranet.messagerie.show', $conversation),
+            'tag' => 'chat-'.$conversation->id,
+        ]);
 
         if ($request->wantsJson()) {
             return response()->json(['message' => $this->serialiser($message, $user)]);

@@ -2,7 +2,8 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    @include('layouts.partials.pwa-tete')
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') — OptimiZe ERP</title>
 
@@ -253,6 +254,9 @@
     @auth
     {{-- Mentions de contenus de l'ERP (`@_`) : discussions de groupe, messagerie instantanée, mails --}}
     <script src="{{ asset('js/mentions-erp.js') }}?v={{ @filemtime(public_path('js/mentions-erp.js')) }}" data-mention-url="{{ route('social.mention.autocomplete') }}" id="mentionsErpScript"></script>
+    @endauth
+    @auth
+        @include('layouts.partials.pwa')
     @endauth
     <!-- Bootstrap 5 JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

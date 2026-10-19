@@ -101,6 +101,7 @@
         <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#onglet-parcours" type="button" role="tab" aria-controls="onglet-parcours"><i class="fas fa-briefcase me-1"></i>Parcours <span class="badge rounded-pill text-bg-light">{{ $experiences->count() + $qualifications->count() + $competences->count() }}</span></button></li>
         <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#onglet-messagerie" type="button" role="tab" aria-controls="onglet-messagerie"><i class="fas fa-at me-1"></i>Messagerie <span class="badge rounded-pill text-bg-light">{{ $comptes->count() }}</span></button></li>
         <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#onglet-securite" type="button" role="tab" aria-controls="onglet-securite"><i class="fas fa-shield-halved me-1"></i>Sécurité</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#onglet-application" type="button" role="tab" aria-controls="onglet-application"><i class="fas fa-mobile-screen-button me-1"></i>Application</button></li>
     </ul>
 
     <div class="tab-content">
@@ -274,6 +275,10 @@
 
     <div class="tab-pane fade" id="onglet-securite" role="tabpanel">
         @include('mon-profil._securite')
+    </div>
+
+    <div class="tab-pane fade" id="onglet-application" role="tabpanel">
+        @include('mon-profil._application')
     </div>
     </div>{{-- /tab-content --}}
 </div>

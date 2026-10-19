@@ -62,9 +62,14 @@ class TacheController extends Controller
         ]);
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        return view('intranet.taches.create', $this->formData(new Tache(['avancement' => 0, 'statut_validation' => 'non_soumis'])));
+        // Préremplissage possible (partage depuis le téléphone, raccourcis) : ?titre=&description=
+        $prerempli = array_filter([
+            'titre' => mb_substr(trim((string) $request->query('titre')), 0, 255),
+            'description' => nl2br(e(mb_substr(trim((string) $request->query('description')), 0, 5000))),
+        ], fn($v) => $v !== '');
+        return view('intranet.taches.create', $this->formData(new Tache(['avancement' => 0, 'statut_validation' => 'non_soumis'] + $prerempli)));
     }
 
     public function store(TacheRequest $request)
@@ -89,7 +94,7 @@ class TacheController extends Controller
 
             // Assignés
             if ($request->filled('assignes')) {
-                $tache->assignes()->sync($request->input('assignes'));
+                $this->notifierAssignes($tache, $tache->assignes()->sync($request->input('assignes'))['attached']);
             }
 
             // Valideurs
@@ -154,7 +159,7 @@ class TacheController extends Controller
             $tache->ajouterHistorique('modifie');
 
             if ($request->has('assignes')) {
-                $tache->assignes()->sync($request->input('assignes', []));
+                $this->notifierAssignes($tache, $tache->assignes()->sync($request->input('assignes', []))['attached']);
             }
 
             $this->synchroniserValideurs($tache, $request);
@@ -219,7 +224,29 @@ class TacheController extends Controller
         ]);
         $tache->ajouterHistorique($action, $request->input('commentaire'));
 
+        // Valideurs prévenus : personnes désignées et membres des équipes désignées
+        $valideurs = $tache->valideurs()->get();
+        $ids = $valideurs->where('valideur_type', 'user')->pluck('valideur_id')
+            ->merge(\Illuminate\Support\Facades\DB::table('intranet_groupe_user')->whereIn('groupe_id', $valideurs->where('valideur_type', 'groupe')->pluck('valideur_id'))->pluck('user_id'));
+        \App\Services\Push::envoyer($ids, 'taches', [
+            'titre' => 'Tâche à valider',
+            'corps' => $tache->titre.' — soumise par '.trim(auth()->user()->prenoms.' '.auth()->user()->name),
+            'url' => route('intranet.taches.show', $tache),
+            'tag' => 'tache-'.$tache->id,
+        ]);
+
         return back()->with('success', 'Tâche soumise pour validation.');
+    }
+
+    /** Prévient les personnes nouvellement assignées. */
+    private function notifierAssignes(Tache $tache, array $nouveaux): void
+    {
+        \App\Services\Push::envoyer($nouveaux, 'taches', [
+            'titre' => 'Nouvelle tâche pour vous',
+            'corps' => $tache->titre.($tache->date_fin ? ' — échéance le '.\Illuminate\Support\Carbon::parse($tache->date_fin)->format('d/m/Y') : ''),
+            'url' => route('intranet.taches.show', $tache),
+            'tag' => 'tache-'.$tache->id,
+        ]);
     }
 
     // ─── ACTIONS DU VALIDEUR ───────────────────────────

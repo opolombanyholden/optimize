@@ -47,4 +47,12 @@ return [
         'max_par_heure' => (int) env('ASSISTANT_CLAUDE_MAX_HEURE', 30),   // par utilisateur
     ],
 
+
+    // Notifications push (application installable) : clés VAPID générées par « php artisan push:cles »
+    'webpush' => [
+        'public' => env('VAPID_PUBLIC_KEY'),
+        'private' => env('VAPID_PRIVATE_KEY'),
+        'subject' => env('VAPID_SUBJECT', env('APP_URL')),
+    ],
+
 ];

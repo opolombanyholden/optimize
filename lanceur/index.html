@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F172A">
+<meta name="description" content="Connectez-vous au serveur OptimiZe de votre organisation.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="OptimiZe">
+<title>OptimiZe</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icones/icone.svg">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<style>
+  :root {
+    --fond: #0B1024; --carte: #141A36; --trait: rgba(255,255,255,.1); --texte: #E2E8F0; --doux: #94A3B8;
+    --accent: #6366F1; --accent-2: #7C3AED; --ok: #34D399; --erreur: #F87171;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    min-height: 100vh; min-height: 100dvh; display: grid; place-items: center;
+    padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+    font-family: Inter, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--texte);
+    background: radial-gradient(1200px 600px at 50% -10%, rgba(99,102,241,.35), transparent 60%), var(--fond);
+  }
+  main { width: 100%; max-width: 420px; }
+  .logo { display: flex; flex-direction: column; align-items: center; gap: .75rem; margin-bottom: 1.6rem; text-align: center; }
+  .logo img { width: 72px; height: 72px; border-radius: 18px; box-shadow: 0 12px 36px rgba(99,102,241,.5); }
+  .logo h1 { margin: 0; font-size: 1.5rem; letter-spacing: .01em; color: #fff; }
+  .logo p { margin: 0; color: var(--doux); font-size: .92rem; }
+  .carte { background: var(--carte); border: 1px solid var(--trait); border-radius: 18px; padding: 1.25rem; box-shadow: 0 18px 50px rgba(0,0,0,.35); }
+  label { display: block; font-size: .8rem; font-weight: 600; color: var(--doux); margin-bottom: .4rem; letter-spacing: .02em; }
+  .champ { display: flex; align-items: center; border: 1px solid var(--trait); border-radius: 12px; background: rgba(255,255,255,.04); }
+  .champ:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,.25); }
+  .champ span { padding-left: .85rem; color: var(--doux); font-size: .95rem; }
+  input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: #fff; font: 500 1rem inherit; padding: .85rem .85rem .85rem .2rem; min-height: 48px; }
+  .aide { font-size: .78rem; color: var(--doux); margin: .5rem 0 0; }
+  button { font: 600 .95rem inherit; border-radius: 12px; min-height: 48px; cursor: pointer; }
+  .principal { width: 100%; margin-top: 1rem; border: 0; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+  .principal:disabled { opacity: .55; cursor: wait; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #A5B4FC; outline-offset: 2px; }
+  .etat { min-height: 1.3rem; margin-top: .75rem; font-size: .86rem; }
+  .etat.erreur { color: var(--erreur); }
+  .serveur { display: flex; align-items: center; gap: .75rem; padding: .7rem; border: 1px solid var(--trait); border-radius: 12px; margin-top: .75rem; background: rgba(255,255,255,.03); }
+  .serveur img { width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; background: #1E2547; }
+  .serveur .nom { font-weight: 700; color: #fff; }
+  .serveur .url { font-size: .78rem; color: var(--doux); word-break: break-all; }
+  .serveur .ouvrir { margin-left: auto; border: 1px solid var(--trait); background: rgba(255,255,255,.06); color: #fff; padding: 0 .9rem; min-height: 40px; }
+  .serveur .retirer { border: 0; background: none; color: var(--doux); min-height: 40px; width: 36px; font-size: 1.1rem; }
+  h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--doux); margin: 1.6rem 0 .25rem; }
+  .connexion { text-align: center; color: var(--doux); }
+  .connexion .rond { width: 46px; height: 46px; margin: 0 auto 1rem; border-radius: 50%; border: 3px solid rgba(255,255,255,.12); border-top-color: var(--accent); animation: tourne 1s linear infinite; }
+  .connexion a { color: #C7D2FE; }
+  @keyframes tourne { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .connexion .rond { animation: none; } }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">
+    <img src="icones/icone-192.png" alt="">
+    <h1>OptimiZe</h1>
+    <p>Intranet et gestion intégrée de votre organisation</p>
+  </div>
+
+  <!-- Lancements suivants : ouverture directe du dernier serveur -->
+  <div class="carte connexion" id="connexion" hidden>
+    <div class="rond" aria-hidden="true"></div>
+    <div>Connexion à <strong id="connexionNom"></strong>…</div>
+    <p><a href="?changer=1" id="changer">Changer de serveur</a></p>
+  </div>
+
+  <!-- Premier lancement, ou changement de serveur -->
+  <div id="choix" hidden>
+    <form class="carte" id="formulaire" novalidate>
+      <label for="adresse">Adresse de votre serveur</label>
+      <div class="champ"><span aria-hidden="true">https://</span>
+        <input id="adresse" type="url" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="intranet.monorganisation.com" required aria-describedby="aideAdresse etat">
+      </div>
+      <p class="aide" id="aideAdresse">Indiquée par votre service informatique ou vos RH. Elle n'est demandée qu'une fois.</p>
+      <div id="trouve" hidden></div>
+      <button class="principal" id="valider" type="submit">Vérifier l'adresse</button>
+      <div class="etat" id="etat" role="status" aria-live="polite"></div>
+    </form>
+
+    <section id="memorises" hidden>
+      <h2>Serveurs déjà utilisés</h2>
+      <div id="liste"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const CLE_LISTE = 'optimize.serveurs', CLE_ACTUEL = 'optimize.serveur';
+  const $ = id => document.getElementById(id);
+  const lire = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+  const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const params = new URLSearchParams(location.search);
+  let verifie = null;
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  // Adresse saisie → URL de base https (http seulement pour un serveur local de test)
+  function normaliser(saisie) {
+    let s = (saisie || '').trim();
+    if (!s) return null;
+    if (!/^https?:\/\//i.test(s)) s = (/^(localhost|127\.0\.0\.1)([:/]|$)/i.test(s) ? 'http://' : 'https://') + s;
+    if (/\s/.test(s)) return null;
+    let u;
+    try { u = new URL(s); } catch (e) { return null; }
+    const local = ['localhost', '127.0.0.1'].includes(u.hostname);
+    if (!local && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(u.hostname)) return null;
+    if (u.protocol !== 'https:' && !local) return null;
+    return (u.origin + u.pathname).replace(/\/+$/, '').replace(/\/(login|dashboard)$/i, '');
+  }
+
+  // Le serveur répond-il comme un serveur OptimiZe ? (GET /api/instance, autorisé depuis toute origine)
+  async function verifier(base) {
+    const ctrl = new AbortController(), minuterie = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      const r = await fetch(base + '/api/instance', { mode: 'cors', credentials: 'omit', signal: ctrl.signal, headers: { Accept: 'application/json' } });
+      if (!r.ok) throw new Error('reponse');
+      const j = await r.json();
+      if (j.produit !== 'OptimiZe') throw new Error('produit');
+      return { url: base, nom: String(j.nom || 'OptimiZe').slice(0, 80), icone: j.icone || null, entree: j.entree || base + '/dashboard' };
+    } catch (e) {
+      if (e.name === 'AbortError') throw new Error('Le serveur ne répond pas. Vérifiez votre connexion internet.');
+      if (e.message === 'produit') throw new Error("Cette adresse ne correspond pas à un serveur OptimiZe.");
+      throw new Error("Impossible de joindre OptimiZe à cette adresse. Vérifiez l'orthographe, ou demandez l'adresse exacte à votre service informatique.");
+    } finally { clearTimeout(minuterie); }
+  }
+
+  // Ouvre le serveur : la page d'accueil (ou de connexion si la session a expiré)
+  function ouvrir(s) {
+    ecrire(CLE_ACTUEL, s.url);
+    const liste = lire(CLE_LISTE, []).filter(x => x.url !== s.url);
+    liste.unshift({ ...s, utilise: Date.now() });
+    ecrire(CLE_LISTE, liste.slice(0, 8));
+    // Page d'entrée du serveur : elle retient l'adresse du lanceur (« Changer de serveur ») puis ouvre l'accueil
+    const cible = new URL(s.entree || s.url + '/pwa/lanceur');
+    cible.searchParams.set('l', location.origin + location.pathname);
+    location.replace(cible.href);
+  }
+
+  function carteServeur(s, actions) {
+    const d = document.createElement('div'); d.className = 'serveur';
+    const im = document.createElement('img'); im.alt = ''; im.src = s.icone || 'icones/icone-192.png'; im.onerror = () => { im.src = 'icones/icone-192.png'; };
+    const t = document.createElement('div'); t.style.minWidth = '0';
+    const n = document.createElement('div'); n.className = 'nom'; n.textContent = s.nom;
+    const u = document.createElement('div'); u.className = 'url'; u.textContent = s.url.replace(/^https:\/\//, '');
+    t.append(n, u); d.append(im, t, ...actions);
+    return d;
+  }
+
+  function afficherMemorises() {
+    const liste = lire(CLE_LISTE, []);
+    $('memorises').hidden = !liste.length;
+    $('liste').replaceChildren(...liste.map(function (s) {
+      const o = document.createElement('button'); o.type = 'button'; o.className = 'ouvrir'; o.textContent = 'Ouvrir'; o.onclick = () => ouvrir(s);
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'retirer'; x.textContent = '×';
+      x.setAttribute('aria-label', 'Oublier ' + s.nom);
+      x.onclick = function () {
+        ecrire(CLE_LISTE, lire(CLE_LISTE, []).filter(y => y.url !== s.url));
+        if (lire(CLE_ACTUEL, null) === s.url) localStorage.removeItem(CLE_ACTUEL);
+        afficherMemorises();
+      };
+      return carteServeur(s, [o, x]);
+    }));
+  }
+
+  function dire(texte, erreur) { $('etat').textContent = texte; $('etat').className = 'etat' + (erreur ? ' erreur' : ''); }
+
+  $('adresse').addEventListener('input', function () {
+    verifie = null; $('trouve').hidden = true; $('valider').textContent = "Vérifier l'adresse"; dire('');
+    this.value = this.value.replace(/^https?:\/\//i, '');
+  });
+
+  $('formulaire').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (verifie) return ouvrir(verifie);
+    const base = normaliser($('adresse').value);
+    if (!base) return dire("Saisissez une adresse valide, par exemple intranet.monorganisation.com (connexion sécurisée https).", true);
+    $('valider').disabled = true; dire('Vérification…');
+    try {
+      verifie = await verifier(base);
+      $('trouve').replaceChildren(carteServeur(verifie, []));
+      $('trouve').hidden = false;
+      $('valider').textContent = 'Se connecter à ' + verifie.nom;
+      dire('');
+    } catch (err) { dire(err.message, true); }
+    finally { $('valider').disabled = false; }
+  });
+
+  // Démarrage : ouverture directe du dernier serveur, sauf demande de changement
+  const actuel = lire(CLE_ACTUEL, null), serveur = lire(CLE_LISTE, []).find(s => s.url === actuel);
+  if (serveur && !params.has('changer')) {
+    $('connexionNom').textContent = serveur.nom;
+    $('connexion').hidden = false;
+    $('changer').addEventListener('click', function (e) { e.preventDefault(); location.replace('?changer=1'); });
+    setTimeout(() => ouvrir(serveur), navigator.onLine === false ? 0 : 350);
+  } else {
+    $('choix').hidden = false;
+    afficherMemorises();
+    $('adresse').focus();
+  }
+})();
+</script>
+</body>
+</html>

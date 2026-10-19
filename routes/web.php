@@ -71,6 +71,11 @@ Route::get('/p/g/{token}', [PointageGeneriqueController::class, 'show'])->name('
 Route::post('/p/g/{token}', [PointageGeneriqueController::class, 'check'])->name('pointage.qr-generique.check');
 
 // Page de connexion jamais gardée en cache par le navigateur (jeton CSRF toujours frais)
+// Application installable (PWA) : manifeste et carte d'identité de l'instance (lanceur OptimiZe)
+Route::get('/manifest.webmanifest', [App\Http\Controllers\PwaController::class, 'manifest'])->name('pwa.manifest');
+Route::get('/api/instance', [App\Http\Controllers\PwaController::class, 'instance'])->name('pwa.instance');
+Route::get('/pwa/lanceur', [App\Http\Controllers\PwaController::class, 'lanceur'])->name('pwa.lanceur');
+
 Route::get('/login', [App\Http\Controllers\Auth\LoginController::class, 'showLoginForm'])->middleware('cache.headers:no_store;private')->name('login');
 // Jeton CSRF à jour, pour un formulaire resté ouvert longtemps (voir la page de connexion)
 Route::get('/csrf-jeton', fn() => response()->json(['jeton' => csrf_token()])->header('Cache-Control', 'no-store, private'))
@@ -118,6 +123,21 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('parcours/{type}/{id}/preuves/{piece}', [$mp, 'preuveSupprimer'])->whereIn('type', $types)->whereNumber('id')->whereNumber('piece')->name('parcours.preuve.destroy');
         Route::put('mot-de-passe',                        [$mp, 'motDePasse'])->middleware('throttle:6,1')->name('mot-de-passe');
         Route::post('plus-tard',                          [$mp, 'plusTard'])->name('plus-tard');
+    });
+
+    // Partage depuis le téléphone (application installée)
+    Route::get('partager', [\App\Http\Controllers\PartageController::class, 'index'])->name('partage.index');
+    Route::post('partager', [\App\Http\Controllers\PartageController::class, 'secours'])->name('partage.secours');
+    Route::post('partager/ressources', [\App\Http\Controllers\PartageController::class, 'ressources'])
+        ->middleware(['permission:create:ressource', 'throttle:20,1'])->name('partage.ressources');
+
+    // Notifications push : abonnement de l'appareil courant, test, préférences
+    Route::prefix('push')->name('push.')->controller(\App\Http\Controllers\PushController::class)->group(function () {
+        Route::post('abonnement', 'abonner')->middleware('throttle:30,1')->name('abonner');
+        Route::delete('abonnement', 'desabonner')->name('desabonner');
+        Route::delete('abonnements/{abonnement}', 'retirer')->whereNumber('abonnement')->name('retirer');
+        Route::post('test', 'tester')->middleware('throttle:5,1')->name('tester');
+        Route::put('preferences', 'preferences')->name('preferences');
     });
 
     // Validation des photos de profil (RH / administrateurs)

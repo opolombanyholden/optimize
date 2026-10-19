@@ -164,6 +164,13 @@ class GroupController extends Controller
             'shared_type' => $sharedType,
             'shared_id'   => $sharedId,
         ]);
+        \App\Services\Push::envoyer($group->users()->pluck('users.id'), 'messages', [
+            'titre' => $group->nom,
+            'corps' => trim($user->prenoms.' '.$user->name).' : '.(\App\Services\Push::texte((string) $contenu) ?: 'pièce jointe'),
+            'url' => route('social.groups.show', $group),
+            'tag' => 'groupe-'.$group->id,
+        ]);
+
 
         // Pièces jointes via HasPiecesJointes
         if ($hasFiles) {
