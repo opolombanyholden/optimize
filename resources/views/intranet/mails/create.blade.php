@@ -7,11 +7,20 @@
     $sigChoisie = old('signature_id', $sigDefaut?->id);
     $peutCrm = auth()->user()->can('read:contact');
     $peutCreerContact = auth()->user()->can('create:contact');
-    // Groupes déjà présents (lien « Écrire » d'une liste, retour après erreur) : libellés pour l'affichage
+    // Destinataires déjà présents (réponse, réponse à tous, lien « Écrire », retour après erreur) : chacun doit exister
+    // comme option, sinon la liste de destinataires l'efface à l'ouverture. Groupes avec leur libellé, adresses avec leur nom.
+    // Valeur des champs À / Cc / Cci : « x,y » sans espace, sinon la liste de destinataires ne retrouve pas « ␣y »
+    $listeDest = fn(?string $v) => collect(preg_split('/[,;]+/', (string) $v))->map(fn($x) => trim($x))->filter()->implode(',');
     $groupesInitiaux = collect(preg_split('/[,;]+/', old('a', $brouillon['a']).','.old('cc', $brouillon['cc']).','.old('cci')))
-        ->map(fn($v) => trim($v))->filter(fn($v) => \App\Services\Mail\Diffusion::estJeton($v))->unique()
-        ->map(fn($v) => ['valeur' => $v, 'nom' => \App\Services\Mail\Diffusion::libelle($v), 'email' => '', 'info' => '',
-            'type' => ['crmcat' => 'crm', 'secteur' => 'crm'][\App\Services\Mail\Diffusion::typeJeton($v)] ?? \App\Services\Mail\Diffusion::typeJeton($v)])->values();
+        ->map(fn($v) => trim($v))->filter()->unique()
+        ->map(function ($v) {
+            if (\App\Services\Mail\Diffusion::estJeton($v)) {
+                return ['valeur' => $v, 'nom' => \App\Services\Mail\Diffusion::libelle($v), 'email' => '', 'info' => '',
+                    'type' => ['crmcat' => 'crm', 'secteur' => 'crm'][\App\Services\Mail\Diffusion::typeJeton($v)] ?? \App\Services\Mail\Diffusion::typeJeton($v)];
+            }
+            $nom = preg_match('/^(.*)<([^>]+)>$/', $v, $m) ? trim($m[1], " \"'") : '';
+            return ['valeur' => $v, 'nom' => $nom !== '' ? $nom : (isset($m[2]) ? trim($m[2]) : $v), 'email' => isset($m[2]) ? trim($m[2]) : $v, 'info' => ''];
+        })->values();
 @endphp
 
 @section('title', $titre.' — Mails')
@@ -136,18 +145,18 @@
         <div class="wm-field">
             <label for="wmA">À</label>
             <div class="d-flex align-items-center">
-                <div class="flex-grow-1"><input type="text" name="a" id="wmA" class="form-control" value="{{ old('a', $brouillon['a']) }}" required placeholder="Nom ou email d'un collaborateur, d'un contact CRM…" autocomplete="off"></div>
+                <div class="flex-grow-1"><input type="text" name="a" id="wmA" class="form-control" value="{{ $listeDest(old('a', $brouillon['a'])) }}" required placeholder="Nom ou email d'un collaborateur, d'un contact CRM…" autocomplete="off"></div>
                 <button type="button" class="btn btn-sm btn-link text-decoration-none text-nowrap" id="wmRepertoire" data-bs-toggle="modal" data-bs-target="#wmRepModal" title="Choisir dans l'annuaire des collaborateurs ou les contacts du CRM"><i class="fas fa-address-book me-1"></i>Répertoire</button>
                 <button type="button" class="btn btn-sm btn-link text-decoration-none text-nowrap" id="wmToggleCc">Cc / Cci</button>
             </div>
         </div>
         <div class="wm-field {{ old('cc', $brouillon['cc']) || old('cci') ? '' : 'd-none' }}" data-cc>
             <label for="wmCc">Cc</label>
-            <input type="text" name="cc" id="wmCc" class="form-control" value="{{ old('cc', $brouillon['cc']) }}" autocomplete="off">
+            <input type="text" name="cc" id="wmCc" class="form-control" value="{{ $listeDest(old('cc', $brouillon['cc'])) }}" autocomplete="off">
         </div>
         <div class="wm-field {{ old('cc', $brouillon['cc']) || old('cci') ? '' : 'd-none' }}" data-cc>
             <label for="wmCci">Cci</label>
-            <input type="text" name="cci" id="wmCci" class="form-control" value="{{ old('cci') }}" autocomplete="off">
+            <input type="text" name="cci" id="wmCci" class="form-control" value="{{ $listeDest(old('cci')) }}" autocomplete="off">
         </div>
         <div class="wm-field">
             <label for="wmSujet">Objet</label>

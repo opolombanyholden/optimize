@@ -83,7 +83,7 @@ class EnvoiMail
         try {
             $envoye = $this->transport()->send($email);
         } catch (TransportExceptionInterface $e) {
-            throw new MailException(self::messageErreur($e->getMessage()), 0, $e);
+            throw new MailException(self::messageErreur($e->getMessage(), $e->getDebug()), 0, $e);
         }
         return $envoye?->toString() ?? $email->toString();
     }
@@ -112,9 +112,28 @@ class EnvoiMail
         return trim(html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
 
-    public static function messageErreur(string $erreur): string
+    /**
+     * Message compréhensible. Le dialogue SMTP ($debug) permet de nommer l'adresse refusée :
+     * le serveur ne la cite pas dans sa réponse (« 550 No Such User Here »).
+     */
+    public static function messageErreur(string $erreur, string $debug = ''): string
     {
         $e = strtolower($erreur);
+        if (preg_match('/\b55[0-4]\b/', $erreur) && $debug !== '') {
+            // Lignes du dialogue : « [horodatage] > commande » / « [horodatage] < réponse »
+            $debug = preg_replace('/^\[[^\]]*\]\s*/m', '', $debug);
+            $authentifie = (bool) preg_match('/^< 235\b/m', $debug);
+            // Dernier « RCPT TO » envoyé avant la réponse 55x : c'est l'adresse refusée
+            if (preg_match_all('/^> RCPT TO:<([^>]+)>/mi', $debug, $m) && preg_match('/^< 55\d/m', $debug)) {
+                $refusee = end($m[1]);
+                return $authentifie
+                    ? "Le serveur de messagerie refuse le destinataire {$refusee} (adresse inconnue ou inexistante). Vérifiez son orthographe ou retirez-le, puis renvoyez : le mail n'est parti à personne."
+                    : "Le serveur de messagerie a refusé {$refusee} sans authentifier l'envoi : vérifiez le port et le chiffrement du compte (465 avec SSL, ou 587 avec STARTTLS) dans Mon compte › Messagerie.";
+            }
+            if (preg_match('/^> MAIL FROM:<([^>]+)>/mi', $debug, $m) && !preg_match('/^> RCPT TO/mi', $debug)) {
+                return "Le serveur de messagerie refuse l'expéditeur {$m[1]} : l'adresse du compte doit correspondre à l'identifiant de connexion.";
+            }
+        }
         return match (true) {
             str_contains($e, '535') || str_contains($e, 'authenticat') || str_contains($e, 'credentials')
                 => "Authentification SMTP refusée : vérifiez l'identifiant et le mot de passe (Gmail / Outlook : mot de passe d'application).",

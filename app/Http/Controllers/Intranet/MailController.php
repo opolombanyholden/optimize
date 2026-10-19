@@ -867,7 +867,9 @@ class MailController extends Controller
 
     private function preremplir(string $mode, array $o, MailCompte $compte): array
     {
-        $fmt = fn(array $l) => implode(', ', array_map(fn($a) => $a['nom'] ? "{$a['nom']} <{$a['email']}>" : $a['email'], $l));
+        // Les virgules, points-virgules et chevrons d'un nom (« NDONG, Paul ») couperaient l'adresse en deux à la relecture
+        $nom = fn(string $n) => trim(preg_replace('/\s+/', ' ', str_replace([',', ';', '<', '>', '"'], ' ', $n)));
+        $fmt = fn(array $l) => implode(', ', array_map(fn($a) => $nom($a['nom']) !== '' ? $nom($a['nom']).' <'.$a['email'].'>' : $a['email'], $l));
         $date = $o['date']?->translatedFormat('l j F Y à H:i') ?? '';
         $auteur = $fmt($o['de']);
         $corpsOrigine = $o['html'] ?? nl2br(e($o['texte'] ?? ''));
@@ -882,14 +884,30 @@ class MailController extends Controller
             ];
         }
 
+        // Mes adresses (compte et identifiant), comparées sans tenir compte de la casse
+        $moi = array_filter(array_unique(array_map('strtolower', [$compte->email, $compte->identifiant])), fn($x) => str_contains($x, '@'));
+        $estMoi = fn(array $x) => in_array(strtolower($x['email']), $moi, true);
         $repondreA = $o['repondre_a'] ?: $o['de'];
+        // Réponse à un mail que j'ai moi-même envoyé (dossier « Envoyés ») : on répond à ses destinataires, pas à soi
+        if ($repondreA && collect($repondreA)->every($estMoi)) $repondreA = $o['a'];
         $a = $repondreA;
         $cc = [];
         if ($mode === 'repondre-tous') {
-            $moi = strtolower($compte->email);
-            $a = array_merge($repondreA, array_filter($o['a'], fn($x) => $x['email'] !== $moi));
-            $cc = array_filter($o['cc'], fn($x) => $x['email'] !== $moi);
+            $a = array_merge($repondreA, $o['a']);
+            $cc = $o['cc'];
         }
+        // Sans moi, sans doublon, et une même personne jamais à la fois en « À » et en « Cc »
+        $unique = function (array $liste, array $deja = []) use ($estMoi) {
+            $vus = array_flip($deja);
+            return array_values(array_filter($liste, function ($x) use (&$vus, $estMoi) {
+                $cle = strtolower($x['email']);
+                if ($estMoi($x) || isset($vus[$cle])) return false;
+                return $vus[$cle] = true;
+            }));
+        };
+        $a = $unique($a);
+        $cc = $unique($cc, array_map(fn($x) => strtolower($x['email']), $a));
+        if (!$a && $mode !== 'transferer') $a = $unique($o['de']);   // mail envoyé à moi seul
 
         return [
             'a'            => $fmt(array_values($a)),
