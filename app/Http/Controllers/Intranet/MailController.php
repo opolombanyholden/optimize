@@ -168,6 +168,25 @@ class MailController extends Controller
         return self::documentIsole($html, $request->boolean('images'));
     }
 
+    /** Retire les images (balises <img>) ; les pixels de suivi (1 × 1) disparaissent sans laisser de trace. */
+    public static function sansImages(string $html): string
+    {
+        return preg_replace_callback('#<img\b[^>]*>#i', function ($m) {
+            if (preg_match('#\b(width|height)\s*=\s*["\']?[0-2]["\'\s>/]#i', $m[0])) return '';
+            $alt = preg_match('#\balt\s*=\s*"([^"]{1,60})"#i', $m[0], $a) ? ' · '.e(html_entity_decode($a[1])) : '';
+            return '<span class="img-masquee">🖼 image'.$alt.'</span>';
+        }, $html);
+    }
+
+    /** Nombre d'images d'un mail et poids des images intégrées (data:), pour le bandeau « Afficher les images ». */
+    public static function bilanImages(?string $html): array
+    {
+        if (!$html) return [0, 0];
+        $n = preg_match_all('#<img\b(?![^>]*\b(?:width|height)\s*=\s*["\']?[0-2]["\'\s>/])[^>]*>#i', $html);
+        preg_match_all('#src\s*=\s*["\']data:image/[^;]+;base64,([A-Za-z0-9+/=\s]+)#i', $html, $d);
+        return [$n, (int) array_sum(array_map(fn($b) => strlen($b) * 3 / 4, $d[1]))];
+    }
+
     /** Clé de cache de la citation : propre à l'utilisateur. */
     private static function cleCitation(int $userId, string $cle): string
     {
@@ -177,12 +196,14 @@ class MailController extends Controller
     /** HTML externe servi dans une iframe sandboxée : aucun script, CSP stricte. */
     private static function documentIsole(string $html, bool $images)
     {
+        // Images non chargées par défaut, intégrées comprises (légèreté, pixels de suivi) : un emplacement en marque la place
+        if (!$images) $html = self::sansImages($html);
         $doc = '<!doctype html><html><head><meta charset="utf-8"><base target="_blank">'
-            .'<style>body{font-family:Inter,Arial,sans-serif;font-size:14px;color:#1E293B;margin:0;padding:4px 2px;word-wrap:break-word;}img{max-width:100%;height:auto;}blockquote{border-left:3px solid #CBD5E1;margin:0 0 0 .5rem;padding-left:.75rem;color:#475569;}</style>'
+            .'<style>body{font-family:Inter,Arial,sans-serif;font-size:14px;color:#1E293B;margin:0;padding:4px 2px;word-wrap:break-word;}img{max-width:100%;height:auto;}blockquote{border-left:3px solid #CBD5E1;margin:0 0 0 .5rem;padding-left:.75rem;color:#475569;}'
+            .'.img-masquee{display:inline-block;padding:2px 8px;margin:2px 0;border:1px dashed #CBD5E1;border-radius:6px;color:#94A3B8;font-size:12px;background:#F8FAFC;}</style>'
             .'</head><body>'.$html.'</body></html>';
 
-        // Images distantes bloquées par défaut (pixels de suivi) ; data: toujours autorisé (images intégrées)
-        $img = $images ? 'data: https: http:' : 'data:';
+        $img = $images ? 'data: https: http:' : "'none'";
         return response($doc, 200, [
             'Content-Type'            => 'text/html; charset=UTF-8',
             // Aucun script (default-src 'none'), aucun envoi de formulaire, intégrable uniquement par l'application.

@@ -103,7 +103,7 @@ class MonProfilController extends Controller
         ]);
         $u = $request->user();
         $ancien = $u->profile_photo_path;
-        $chemin = $request->file('photo')->store('avatars', 'public');
+        $chemin = \App\Support\ImageLegere::stockerAvatar($request->file('photo'));   // 400 px, 100 Ko au plus
         $u->update(['profile_photo_path' => $chemin, 'photo_statut' => 'en_attente', 'photo_motif' => null, 'photo_controle_par' => null, 'photo_controle_le' => null]);
         if ($ancien && !preg_match('#^https?://#', $ancien)) Storage::disk('public')->delete($ancien);
         return $this->retour('photo', 'Photo enregistrée : elle sera visible de tous après validation par les RH.');

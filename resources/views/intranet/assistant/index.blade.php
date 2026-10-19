@@ -36,7 +36,6 @@
 .ia-config-ligne .form-check-input { cursor:pointer; margin:0; }
 .ia-config-sep { height:1px; background:rgba(255,255,255,.1); margin:.3rem .2rem; }
 .ia-mini { width:32px; height:32px; }
-.ia-mini.tourne { animation:ia-lueur 1.2s ease-in-out infinite; }
 @keyframes ia-lueur { 50% { box-shadow:0 0 0 2px #C4B5FD, 0 0 20px rgba(167,139,250,.9); } }
 .ia .form-check-input { background-color:rgba(255,255,255,.15); border-color:var(--trait); }
 .ia .form-check-input:checked { background-color:#7C3AED; border-color:#7C3AED; }
@@ -59,7 +58,7 @@
 .ia-sugg i { color:var(--accent); margin-right:.45rem; }
 /* Une fois la conversation lancée, l'orbe se range en haut et reste visible */
 .ia.en-conversation .ia-scene { position:sticky; top:0; z-index:5; flex-direction:row; justify-content:center; gap:.7rem; padding:.6rem 0 1rem;
-     background:radial-gradient(ellipse 60% 100% at 50% 30%, rgba(10,14,31,.97) 45%, rgba(10,14,31,0) 100%); }
+     background:linear-gradient(to bottom, rgba(10,14,31,1) 0%, rgba(10,14,31,1) 88%, rgba(10,14,31,0) 100%); }   /* toute la largeur : les messages ne transparaissent plus */
 .ia.en-conversation .ia-orbe { width:58px; }
 .ia.en-conversation .ia-salut, .ia.en-conversation .ia-suggestions { display:none; }
 .ia.en-conversation .ia-etat { margin:0; font-size:.85rem; text-align:left; }
@@ -135,7 +134,7 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
 .ok-carte { border:1px solid #E2E8F0; border-radius:12px; padding:.85rem .95rem; }
 .ok-confidentialite { display:flex; background:#F8FAFC; border-radius:12px; padding:.75rem .9rem; font-size:.8rem; color:#475569; }
 .ok-confidentialite i { color:#7C3AED; margin-top:.15rem; }
-@media (prefers-reduced-motion: reduce) { .ia-msg, .ia-mini.tourne, .ia-micro.actif { animation:none !important; } .ia-orbe { transition:none; } }
+@media (prefers-reduced-motion: reduce) { .ia-msg, .ia-micro.actif { animation:none !important; } .ia-orbe { transition:none; } }
 @media (max-width: 575.98px) {
   .ia-sugg:nth-child(n+5) { display:none; }
 }
@@ -201,7 +200,7 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <span class="okula-pastille me-2" data-okula="visage" style="width:34px;height:34px;" aria-hidden="true"></span>
+                <img src="{{ asset('img/okula/okula-128.png') }}" class="okula-pastille me-2" width="34" height="34" alt="">
                 <h5 class="modal-title" id="modalOkulaTitre">Paramètres d'OKULA</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
             </div>
@@ -261,6 +260,8 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
 @endsection
 
 @push('scripts')
+{{-- Avatar animé d'OKULA : uniquement pour l'image principale de cette page --}}
+<script src="{{ asset('js/okula.js') }}?v={{ @filemtime(public_path('js/okula.js')) }}"></script>
 <script src="{{ asset('js/optimize-orbe.js') }}?v={{ @filemtime(public_path('js/optimize-orbe.js')) }}"></script>
 <script>
 (function () {
@@ -328,7 +329,8 @@ a.ia-el:hover { background:rgba(255,255,255,.05); }
         const b = document.createElement('div'); b.className = 'bulle'; b.textContent = texte; m.appendChild(b);
         colonne.appendChild(m); defiler();
     }
-    function avatar() { const a = document.createElement('span'); a.className = 'ia-mini okula-pastille'; a.setAttribute('aria-hidden', 'true'); Okula.creer(a, { cadrage: 'visage' }); return a; }
+    // Miniature fixe (image) : seule l'image principale du Mode IA est animée
+    function avatar() { const a = document.createElement('img'); a.className = 'ia-mini okula-pastille'; a.src = @json(asset('img/okula/okula-128.png')); a.alt = ''; a.width = a.height = 32; return a; }
     function msgAssistant(d) {
         enConversation();
         const m = document.createElement('div'); m.className = 'ia-msg a'; m.dataset.id = d.id;

@@ -100,7 +100,7 @@ class EmployeeController extends Controller
             // 1. Photo (optionnelle)
             $photoPath = null;
             if ($request->hasFile('photo')) {
-                $photoPath = $request->file('photo')->store('avatars', 'public');
+                $photoPath = \App\Support\ImageLegere::stockerAvatar($request->file('photo'));
             }
 
             // 2. Compte utilisateur
@@ -229,7 +229,7 @@ class EmployeeController extends Controller
                 if ($employee->user?->profile_photo_path) {
                     Storage::disk('public')->delete($employee->user->profile_photo_path);
                 }
-                $userData['profile_photo_path'] = $request->file('photo')->store('avatars', 'public');
+                $userData['profile_photo_path'] = \App\Support\ImageLegere::stockerAvatar($request->file('photo'));
                 $userData['photo_statut'] = 'validee';   // déposée par les RH : déjà contrôlée
             }
 

@@ -92,8 +92,9 @@
         </div>
 
         <div class="wm-read-body">
-            <div id="wmImagesBar" class="alert alert-light border d-flex align-items-center gap-2 py-2 px-3 mb-3 {{ $mail['html'] && preg_match('/<img[^>]+src=["\']?https?:/i', $mail['html']) ? '' : 'd-none' }}" style="font-size:.8rem;">
-                <i class="fas fa-image text-muted"></i> Les images distantes sont masquées pour protéger votre vie privée.
+            @php [$nbImages, $poidsImages] = \App\Http\Controllers\Intranet\MailController::bilanImages($mail['html']); @endphp
+            <div id="wmImagesBar" class="alert alert-light border d-flex align-items-center gap-2 py-2 px-3 mb-3 {{ $nbImages ? '' : 'd-none' }}" style="font-size:.8rem;">
+                <i class="fas fa-image text-muted"></i> {{ $nbImages }} image{{ $nbImages > 1 ? 's' : '' }} non chargée{{ $nbImages > 1 ? 's' : '' }}@if($poidsImages > 51200) ({{ $poidsImages >= 1048576 ? number_format($poidsImages / 1048576, 1, ',', ' ').' Mo' : round($poidsImages / 1024).' Ko' }})@endif : affichage plus rapide, et votre vie privée est protégée.
                 <button type="button" class="btn btn-sm btn-link p-0 ms-auto" id="wmShowImages">Afficher les images</button>
             </div>
             {{-- Corps servi par une route dédiée : iframe sandboxée, sans script, CSP stricte --}}

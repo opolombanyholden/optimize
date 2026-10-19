@@ -33,7 +33,7 @@
                     <i class="fas fa-arrow-right wp-card-arrow"></i>
                 </a>
                 <a href="{{ route('intranet.assistant.index') }}" class="wp-card wp-card-hero wp-card-ia" data-wp-choice="ia">
-                    <div class="wp-card-icon"><span class="wp-orbe" aria-hidden="true"><span class="wp-okula" data-okula="visage"></span></span></div>
+                    <div class="wp-card-icon"><img src="{{ asset('img/okula/okula-128.png') }}" class="wp-okula-img" width="58" height="58" alt=""></div>
                     <div class="wp-card-body">
                         <h3>Mode IA</h3>
                         <p>Demandez à OKULA, l'assistant IA, à l'écrit ou à la voix : vos tâches, réunions, absences, courriers…</p>
@@ -255,14 +255,7 @@
 .wp-card-ia .wp-card-arrow { color:#C4B5FD; }
 .wp-card-ia:hover { border-color:#7C3AED; box-shadow:0 14px 34px -18px rgba(124,58,237,.8); }
 .wp-card-ia .wp-card-icon { background:none; }
-.wp-orbe { width:58px; height:58px; border-radius:50%; position:relative; display:block; background:conic-gradient(from 0deg, #4F46E5, #7C3AED, #C084FC, #22D3EE, #4F46E5); box-shadow:0 0 22px rgba(124,58,237,.55); animation:wp-orbe 6s linear infinite; }
-.wp-okula { position:absolute; inset:3px; border-radius:50%; overflow:hidden; background:radial-gradient(circle at 50% 40%, #312E81, #0F172A); animation:wp-orbe-inverse 6s linear infinite; }
-.wp-card-ia:hover .wp-okula { animation-duration:1.8s; }
-@keyframes wp-orbe-inverse { to { transform:rotate(-360deg); } }
-.wp-card-ia:hover .wp-orbe { animation-duration:1.8s; }
-@media (prefers-reduced-motion: reduce) { .wp-okula { animation:none; } }
-@keyframes wp-orbe { to { transform:rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .wp-orbe { animation:none; } }
+.wp-okula-img { width:58px; height:58px; border-radius:50%; box-shadow:0 0 0 2px #7C3AED, 0 0 16px rgba(124,58,237,.45); }
 </style>
 
 <script>

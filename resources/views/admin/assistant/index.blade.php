@@ -28,7 +28,7 @@
 @php $total = max(1, $stats['local'] + $stats['claude'] + $stats['aucun']); @endphp
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
     <div>
-        <h1 class="h4 mb-1 d-flex align-items-center gap-2"><span class="okula-pastille" data-okula="visage" style="width:36px;height:36px;" aria-hidden="true"></span>OKULA — apprentissage</h1>
+        <h1 class="h4 mb-1 d-flex align-items-center gap-2"><img src="{{ asset('img/okula/okula-128.png') }}" class="okula-pastille" width="36" height="36" alt="" aria-hidden="true">OKULA — apprentissage</h1>
         <p class="text-muted mb-0" style="font-size:.86rem;">Le moteur local apprend des questions des utilisateurs : une question résolue {{ \App\Services\Assistant\Apprentissage::SEUIL_VALIDATION }} fois de la même façon par Claude, sans avis négatif, est validée automatiquement. Vous pouvez aussi valider, corriger ou rejeter les expressions, et associer à un outil les questions non comprises.</p>
     </div>
     <button type="button" class="btn btn-primary" data-associer=""><i class="fas fa-plus me-1"></i>Ajouter une expression</button>

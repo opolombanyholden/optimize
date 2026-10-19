@@ -194,6 +194,7 @@
                 <summary><i class="fas fa-quote-left me-1"></i>{{ $mode === 'transferer' ? 'Message transféré' : 'Message d\'origine cité' }} (ajouté sous votre signature)</summary>
                 {{-- Aperçu isolé (aucun script) chargé à l'ouverture : le message cité peut être lourd (fil, images) --}}
                 @if($citationCle)
+                    <div class="px-3 pt-1" style="font-size:.75rem;"><span class="text-muted">Images non chargées.</span> <button type="button" class="btn btn-link btn-sm p-0 align-baseline" id="wmCitationImages">Afficher les images</button></div>
                     <iframe sandbox data-src="{{ route('intranet.mails.citation', $citationCle) }}" title="Message cité" loading="lazy"></iframe>
                 @else
                     <iframe sandbox srcdoc="{{ $brouillon['citation'] }}" title="Message cité"></iframe>
@@ -334,6 +335,9 @@
         const charger = () => { const f = citation.querySelector('iframe[data-src]'); if (f && !f.src) f.src = f.dataset.src; };
         if (citation.open) charger();
         citation.addEventListener('toggle', () => { if (citation.open) charger(); });
+        document.getElementById('wmCitationImages')?.addEventListener('click', function () {
+            const f = citation.querySelector('iframe[data-src]'); f.src = f.dataset.src + '?images=1'; this.parentElement.remove();
+        });
     }
 
     // ── Signature : aperçu de la signature choisie ────────
