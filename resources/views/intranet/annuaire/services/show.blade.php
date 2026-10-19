@@ -44,7 +44,7 @@
             @endif
             @if($peutRattacher)
             <button class="btn btn-intranet" style="background:{{ $color }};" data-bs-toggle="modal" data-bs-target="#modalAddMember">
-                <i class="fas fa-user-plus me-1"></i> Rattacher un collaborateur
+                <i class="fas fa-user-plus me-1"></i> Rattacher des collaborateurs
             </button>
             @endif
         </div>
@@ -92,7 +92,7 @@
                     @endforeach
                 </div>
                 @else
-                <p class="text-muted small mb-0">Aucun collaborateur rattaché à cette entité.@if($peutRattacher) Utilisez « Rattacher un collaborateur ».@endif</p>
+                <p class="text-muted small mb-0">Aucun collaborateur rattaché à cette entité.@if($peutRattacher) Utilisez « Rattacher des collaborateurs ».@endif</p>
                 @endif
             </div>
 
@@ -137,41 +137,156 @@
 </div>
 
 @if($peutRattacher)
-{{-- Modale : rattacher un collaborateur --}}
-<div class="modal fade" id="modalAddMember" tabindex="-1">
-    <div class="modal-dialog">
-        <form method="POST" class="modal-content" action="{{ route('intranet.annuaire.services.membres.attach', $service) }}">
+{{-- Modale : rattacher un ou plusieurs collaborateurs, chacun avec sa fonction (référentiel RH des postes) --}}
+@php
+    $palette = ['#7C3AED', '#059669', '#D97706', '#0891B2', '#0D9488', '#4F46E5', '#DC2626', '#16A34A'];
+    $donneesCandidats = $candidats->map(fn($u) => [
+        'id' => $u->id,
+        'nom' => trim($u->prenoms.' '.$u->name),
+        'poste' => $u->poste,
+        'entite' => ($u->entites->firstWhere('pivot.est_principal', true) ?? $u->entites->first())?->label,
+        'email' => $u->email,
+        'initiales' => mb_strtoupper(mb_substr($u->prenoms ?: $u->name, 0, 1).mb_substr($u->name, 0, 1)),
+        'couleur' => $palette[$u->id % count($palette)],
+    ])->values();
+@endphp
+<div class="modal fade" id="modalAddMember" tabindex="-1" aria-labelledby="amTitre">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <form method="POST" class="modal-content" id="amForm" action="{{ route('intranet.annuaire.services.membres.attach', $service) }}">
             @csrf
-            <div class="modal-header"><h5 class="modal-title">Rattacher un collaborateur à « {{ $service->label }} »</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
+            <div class="modal-header"><h5 class="modal-title" id="amTitre">Rattacher des collaborateurs à « {{ $service->label }} »</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
             <div class="modal-body">
-                <div class="mb-3">
-                    <label class="form-label" for="amUser">Collaborateur <span class="text-danger">*</span></label>
-                    <select name="user_id" id="amUser" class="form-select" required>
-                        <option value="">— Choisir —</option>
-                        @foreach($candidats as $u)
-                            <option value="{{ $u->id }}">{{ $u->prenoms }} {{ $u->name }}</option>
-                        @endforeach
-                    </select>
+                <label class="form-label" for="amUsers">Collaborateurs <span class="text-danger">*</span></label>
+                <select id="amUsers" multiple placeholder="Tapez un prénom, un nom, un poste…" aria-describedby="amAideUsers"></select>
+                <div class="form-text" id="amAideUsers">Un ou plusieurs collaborateurs, classés par prénom. Les personnes déjà rattachées ne sont pas proposées.</div>
+
+                <div id="amLignes" class="am-lignes mt-3" aria-live="polite"></div>
+
+                <div class="row g-3 mt-1">
+                    <div class="col-md-6">
+                        <label class="form-label" for="amDate">Date d'arrivée</label>
+                        <input type="date" name="date_arrivee" id="amDate" class="form-control" value="{{ now()->toDateString() }}">
+                    </div>
+                    <div class="col-md-6 d-flex align-items-end">
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" name="est_principal" id="estPrincipal" value="1" checked>
+                            <label class="form-check-label" for="estPrincipal">Entité principale des collaborateurs</label>
+                        </div>
+                    </div>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label" for="amPoste">Fonction dans l'entité</label>
-                    <input type="text" name="poste" id="amPoste" class="form-control" placeholder="Laissez vide pour reprendre le poste du collaborateur">
-                </div>
-                <div class="mb-3">
-                    <label class="form-label" for="amDate">Date d'arrivée</label>
-                    <input type="date" name="date_arrivee" id="amDate" class="form-control" value="{{ now()->toDateString() }}">
-                </div>
-                <div class="form-check form-switch">
-                    <input class="form-check-input" type="checkbox" name="est_principal" id="estPrincipal" value="1" checked>
-                    <label class="form-check-label" for="estPrincipal">Entité principale du collaborateur</label>
-                </div>
+                <div id="amCaches"></div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button>
-                <button type="submit" class="btn btn-intranet" style="background:{{ $color }};"><i class="fas fa-user-plus me-2"></i>Rattacher</button>
+                <button type="submit" class="btn btn-intranet" id="amValider" style="background:{{ $color }};" disabled><i class="fas fa-user-plus me-2"></i><span id="amTexte">Rattacher</span></button>
             </div>
         </form>
     </div>
 </div>
+<script type="application/json" id="amCandidats">@json($donneesCandidats)</script>
+<script type="application/json" id="amFonctions">@json($fonctions->values())</script>
 @endif
 @endsection
+
+@if($peutRattacher)
+@push('styles')
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
+<style>
+.am-av { width:30px; height:30px; border-radius:50%; color:#fff; display:inline-grid; place-items:center; font-size:.68rem; font-weight:700; flex-shrink:0; }
+.am-opt { display:flex; align-items:center; gap:.6rem; }
+.am-opt .n { font-weight:600; font-size:.86rem; color:#0F172A; }
+.am-opt .s { font-size:.74rem; color:#64748B; }
+.ts-wrapper.multi .ts-control > .item { display:inline-flex; align-items:center; gap:.35rem; border-radius:999px; padding:.15rem .35rem .15rem .2rem; }
+.ts-wrapper.multi .ts-control > .item .am-av { width:20px; height:20px; font-size:.55rem; }
+.am-lignes:empty { display:none; }
+.am-ligne { display:flex; align-items:center; gap:.75rem; padding:.55rem .65rem; border:1px solid #E2E8F0; border-radius:12px; margin-bottom:.45rem; background:#FAFBFC; }
+.am-ligne .qui { width:210px; min-width:0; }
+.am-ligne .qui .n { font-weight:600; font-size:.86rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.am-ligne .qui .s { font-size:.72rem; color:#64748B; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.am-ligne .fonction { flex:1; min-width:0; }
+.am-ligne .retirer { border:0; background:none; color:#94A3B8; width:32px; height:32px; border-radius:8px; }
+.am-ligne .retirer:hover { background:#FEE2E2; color:#DC2626; }
+.am-entete { display:flex; justify-content:space-between; font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; color:#94A3B8; font-weight:600; margin:0 .2rem .35rem; }
+@media (max-width: 575.98px) { .am-ligne { flex-wrap:wrap; } .am-ligne .qui { width:calc(100% - 80px); } .am-ligne .fonction { flex-basis:100%; order:3; } }
+</style>
+@endpush
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+<script>
+(function () {
+    const modale = document.getElementById('modalAddMember');
+    if (!modale) return;
+    const CANDIDATS = JSON.parse(document.getElementById('amCandidats').textContent);
+    const FONCTIONS = JSON.parse(document.getElementById('amFonctions').textContent);
+    const PAR_ID = new Map(CANDIDATS.map(c => [String(c.id), c]));
+    const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const esc = t => String(t ?? '').replace(/[&<>"']/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[x]));
+    const avatar = c => '<span class="am-av" style="background:' + esc(c.couleur) + '">' + esc(c.initiales) + '</span>';
+    const sous = c => [c.poste, c.entite].filter(Boolean).map(esc).join(' · ') || esc(c.email || '');
+    const lignes = document.getElementById('amLignes'), btn = document.getElementById('amValider'), texte = document.getElementById('amTexte');
+    const fonctionsChoisies = new Map();   // id → fonction
+    let ts = null, listesFonction = [];
+
+    // Fonction proposée par défaut : le poste RH du collaborateur s'il figure au référentiel
+    const fonctionParDefaut = c => FONCTIONS.find(f => norm(f) === norm(c.poste)) || '';
+
+    function rendreLignes() {
+        listesFonction.forEach(l => l.destroy()); listesFonction = [];
+        const ids = ts.getValue();
+        lignes.innerHTML = ids.length ? '<div class="am-entete"><span>Collaborateur</span><span>Fonction dans l\'entité</span></div>' : '';
+        ids.forEach(function (id) {
+            const c = PAR_ID.get(id); if (!c) return;
+            if (!fonctionsChoisies.has(id)) fonctionsChoisies.set(id, fonctionParDefaut(c));
+            const ligne = document.createElement('div'); ligne.className = 'am-ligne';
+            ligne.innerHTML = avatar(c) + '<div class="qui"><div class="n">' + esc(c.nom) + '</div><div class="s">' + sous(c) + '</div></div>'
+                + '<div class="fonction"><select aria-label="Fonction de ' + esc(c.nom) + ' dans l\'entité" placeholder="Fonction (référentiel RH)…"></select></div>'
+                + '<button type="button" class="retirer" aria-label="Retirer ' + esc(c.nom) + '"><i class="fas fa-xmark"></i></button>';
+            lignes.append(ligne);
+            const choix = new TomSelect(ligne.querySelector('select'), {
+                options: [{ v: '', t: '— Reprendre son poste RH —' }, ...FONCTIONS.map(f => ({ v: f, t: f }))],
+                valueField: 'v', labelField: 't', searchField: ['t'], items: [fonctionsChoisies.get(id)],
+                allowEmptyOption: true, maxOptions: 500, dropdownParent: modale, plugins: ['dropdown_input'],
+                onChange: v => fonctionsChoisies.set(id, v || ''),
+            });
+            listesFonction.push(choix);
+            ligne.querySelector('.retirer').addEventListener('click', () => ts.removeItem(id));
+        });
+        const n = ids.length;
+        btn.disabled = n === 0;
+        texte.textContent = n ? 'Rattacher ' + n + ' collaborateur' + (n > 1 ? 's' : '') : 'Rattacher';
+    }
+
+    modale.addEventListener('shown.bs.modal', function () {
+        if (ts) return;
+        ts = new TomSelect('#amUsers', {
+            options: CANDIDATS.map((c, i) => ({ ...c, id: String(c.id), ordre: i })),
+            valueField: 'id', labelField: 'nom', searchField: ['nom', 'poste', 'entite', 'email'],
+            sortField: [{ field: '$score' }, { field: 'ordre' }],   // ordre alphabétique des prénoms, puis pertinence en recherche
+            maxOptions: 1000, dropdownParent: modale, plugins: ['remove_button', 'clear_button'], closeAfterSelect: false, hidePlaceholder: true,
+            render: {
+                option: c => '<div class="am-opt">' + avatar(c) + '<div><div class="n">' + esc(c.nom) + '</div><div class="s">' + sous(c) + '</div></div></div>',
+                item: c => '<div>' + avatar(c) + esc(c.nom) + '</div>',
+                no_results: () => '<div class="no-results">Aucun collaborateur trouvé</div>',
+            },
+            onItemAdd() { this.setTextboxValue(''); this.refreshOptions(); },   // on tape le nom suivant
+            onChange: () => { [...fonctionsChoisies.keys()].forEach(k => { if (!ts.getValue().includes(k)) fonctionsChoisies.delete(k); }); rendreLignes(); },
+        });
+        // Pas de mise au point automatique : la liste ouverte d'office se refermerait au premier clic dans le champ
+    });
+
+    // Envoi : un couple (collaborateur, fonction) par personne
+    document.getElementById('amForm').addEventListener('submit', function (e) {
+        const ids = ts ? ts.getValue() : [];
+        if (!ids.length) { e.preventDefault(); return; }
+        const caches = document.getElementById('amCaches'); caches.innerHTML = '';
+        ids.forEach((id, i) => {
+            caches.insertAdjacentHTML('beforeend', '<input type="hidden" name="membres[' + i + '][id]" value="' + esc(id) + '">'
+                + '<input type="hidden" name="membres[' + i + '][poste]" value="' + esc(fonctionsChoisies.get(id) || '') + '">');
+        });
+        btn.disabled = true;
+    });
+})();
+</script>
+@endpush
+@endif
