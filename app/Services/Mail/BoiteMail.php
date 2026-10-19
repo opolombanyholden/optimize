@@ -4,6 +4,7 @@ namespace App\Services\Mail;
 
 use App\Models\Intranet\MailCompte;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Webklex\PHPIMAP\Client;
 use Webklex\PHPIMAP\ClientManager;
 use Webklex\PHPIMAP\Folder;
@@ -245,7 +246,26 @@ class BoiteMail
     }
 
     /** Lit un message complet et le marque comme lu côté serveur. */
+    /**
+     * Message complet. Gardé 10 minutes : l'afficher (page + aperçu du corps) puis y répondre ne le
+     * télécharge qu'une fois depuis le serveur IMAP (un uid ne change pas de contenu).
+     */
     public function lire(string $dossier, int $uid): array
+    {
+        $cle = $this->cleLecture($dossier, $uid);
+        if (is_array($enCache = Cache::get($cle))) return $enCache;
+        $mail = $this->lireServeur($dossier, $uid);
+        // Messages très lourds (images intégrées) : pas de mise en cache
+        if (strlen((string) $mail['html']) + strlen((string) $mail['texte']) < 6_000_000) Cache::put($cle, $mail, now()->addMinutes(10));
+        return $mail;
+    }
+
+    private function cleLecture(string $dossier, int $uid): string
+    {
+        return 'mail_lu:'.$this->compte->id.':'.md5($dossier).':'.$uid;
+    }
+
+    protected function lireServeur(string $dossier, int $uid): array
     {
         return $this->imap(function () use ($dossier, $uid) {
             $m = $this->message($dossier, $uid);
@@ -308,6 +328,7 @@ class BoiteMail
 
     public function marquerLu(string $dossier, int $uid, bool $lu): void
     {
+        Cache::forget($this->cleLecture($dossier, $uid));   // la prochaine ouverture repasse par le serveur (et remet « lu »)
         $this->imap(function () use ($dossier, $uid, $lu) {
             $m = $this->message($dossier, $uid, false);
             $lu ? $m->setFlag('Seen') : $m->unsetFlag('Seen');
@@ -316,6 +337,7 @@ class BoiteMail
 
     public function marquerSuivi(string $dossier, int $uid, bool $suivi): void
     {
+        Cache::forget($this->cleLecture($dossier, $uid));
         $this->imap(function () use ($dossier, $uid, $suivi) {
             $m = $this->message($dossier, $uid, false);
             $suivi ? $m->setFlag('Flagged') : $m->unsetFlag('Flagged');
@@ -325,6 +347,7 @@ class BoiteMail
     /** Déplace vers la corbeille ; supprime définitivement si on est déjà dans la corbeille. */
     public function supprimer(string $dossier, int $uid): void
     {
+        Cache::forget($this->cleLecture($dossier, $uid));
         $this->imap(function () use ($dossier, $uid) {
             $m = $this->message($dossier, $uid, false);
             $corbeille = $this->dossierParRole('trash');

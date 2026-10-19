@@ -118,7 +118,13 @@
 <form action="{{ route('intranet.mails.store') }}" method="POST" enctype="multipart/form-data" class="wm-compose" id="wmForm">
     @csrf
     <input type="hidden" name="html" id="wmHtml">
-    <input type="hidden" name="citation" value="{{ old('citation', $brouillon['citation']) }}">
+    {{-- Message cité gardé côté serveur (clé) ; l'ancien champ ne sert que s'il n'y a pas de clé --}}
+    @php $citationCle = old('citation_cle', $brouillon['citation_cle'] ?? null); @endphp
+    @if($citationCle)
+        <input type="hidden" name="citation_cle" value="{{ $citationCle }}">
+    @else
+        <input type="hidden" name="citation" value="{{ old('citation', $brouillon['citation']) }}">
+    @endif
     <input type="hidden" name="en_reponse_a" value="{{ old('en_reponse_a', $brouillon['en_reponse_a']) }}">
     <input type="hidden" name="references" value="{{ old('references', $brouillon['references']) }}">
     @if($origine)
@@ -183,11 +189,15 @@
             @endforeach
         </div>
 
-        @if($brouillon['citation'])
-            <details class="wm-citation" {{ $mode === 'transferer' ? 'open' : '' }}>
+        @if($citationCle || $brouillon['citation'])
+            <details class="wm-citation" id="wmCitation" {{ $mode === 'transferer' ? 'open' : '' }}>
                 <summary><i class="fas fa-quote-left me-1"></i>{{ $mode === 'transferer' ? 'Message transféré' : 'Message d\'origine cité' }} (ajouté sous votre signature)</summary>
-                {{-- Aperçu isolé : contenu externe, aucun script exécuté --}}
-                <iframe sandbox srcdoc="{{ $brouillon['citation'] }}" title="Message cité"></iframe>
+                {{-- Aperçu isolé (aucun script) chargé à l'ouverture : le message cité peut être lourd (fil, images) --}}
+                @if($citationCle)
+                    <iframe sandbox data-src="{{ route('intranet.mails.citation', $citationCle) }}" title="Message cité" loading="lazy"></iframe>
+                @else
+                    <iframe sandbox srcdoc="{{ $brouillon['citation'] }}" title="Message cité"></iframe>
+                @endif
             </details>
         @endif
 
@@ -317,6 +327,14 @@
     if (window.MentionsErp) MentionsErp.quill(quill, { url: document.getElementById('mentionsErpScript')?.dataset.mentionUrl });
     const ancien = @json(old('html')) || @json($brouillon['corps_html'] ?? null);
     if (ancien) quill.clipboard.dangerouslyPasteHTML(ancien);
+
+    // ── Message cité : aperçu chargé à la première ouverture (ou tout de suite pour un transfert) ──
+    const citation = document.getElementById('wmCitation');
+    if (citation) {
+        const charger = () => { const f = citation.querySelector('iframe[data-src]'); if (f && !f.src) f.src = f.dataset.src; };
+        if (citation.open) charger();
+        citation.addEventListener('toggle', () => { if (citation.open) charger(); });
+    }
 
     // ── Signature : aperçu de la signature choisie ────────
     document.getElementById('wmSignature').addEventListener('change', function () {

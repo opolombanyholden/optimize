@@ -1215,6 +1215,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/',                                   [$ml, 'index'])->name('index');
             Route::get('non-lus',                             [$ml, 'nonLus'])->name('non-lus');
             Route::get('nouveau',                             [$ml, 'create'])->name('create');
+            Route::get('citation/{cle}',                      [$ml, 'citation'])->whereUuid('cle')->name('citation');
             Route::post('/',                                  [$ml, 'store'])->middleware('throttle:20,1')->name('store');
             Route::post('pieces',                             [$ml, 'storePiece'])->middleware('throttle:60,1')->name('pieces.store');
             Route::delete('pieces/{id}',                      [$ml, 'destroyPiece'])->name('pieces.destroy');

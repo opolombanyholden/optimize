@@ -157,6 +157,26 @@ class MailController extends Controller
         }
 
         $html = $mail['html'] ?? '<pre style="white-space:pre-wrap;font-family:inherit;">'.e($mail['texte'] ?? '').'</pre>';
+        return self::documentIsole($html, $images);
+    }
+
+    /** Message cité d'une réponse / d'un transfert (gardé côté serveur), pour l'aperçu de la rédaction. */
+    public function citation(Request $request, string $cle)
+    {
+        $html = Cache::get(self::cleCitation($request->user()->id, $cle));
+        abort_if($html === null, 404, 'Citation expirée : rouvrez la réponse depuis le mail.');
+        return self::documentIsole($html, $request->boolean('images'));
+    }
+
+    /** Clé de cache de la citation : propre à l'utilisateur. */
+    private static function cleCitation(int $userId, string $cle): string
+    {
+        return "mail_citation:{$userId}:{$cle}";
+    }
+
+    /** HTML externe servi dans une iframe sandboxée : aucun script, CSP stricte. */
+    private static function documentIsole(string $html, bool $images)
+    {
         $doc = '<!doctype html><html><head><meta charset="utf-8"><base target="_blank">'
             .'<style>body{font-family:Inter,Arial,sans-serif;font-size:14px;color:#1E293B;margin:0;padding:4px 2px;word-wrap:break-word;}img{max-width:100%;height:auto;}blockquote{border-left:3px solid #CBD5E1;margin:0 0 0 .5rem;padding-left:.75rem;color:#475569;}</style>'
             .'</head><body>'.$html.'</body></html>';
@@ -201,7 +221,7 @@ class MailController extends Controller
 
         $compte = $this->compteDemande($request, $comptes);
         $mode   = (string) $request->query('mode', 'nouveau');
-        $brouillon = ['a' => (string) $request->query('a', ''), 'cc' => '', 'sujet' => mb_substr((string) $request->query('sujet', ''), 0, 255), 'citation' => '', 'en_reponse_a' => null, 'references' => null, 'pieces_origine' => []];
+        $brouillon = ['a' => (string) $request->query('a', ''), 'cc' => '', 'sujet' => mb_substr((string) $request->query('sujet', ''), 0, 255), 'citation' => '', 'citation_cle' => null, 'en_reponse_a' => null, 'references' => null, 'pieces_origine' => []];
         // Brouillon proposé par OKULA : texte simple, échappé ligne par ligne
         $corps = mb_substr((string) $request->query('corps', ''), 0, 5000);
         $brouillon['corps_html'] = $corps !== '' ? collect(preg_split('/\R/u', $corps))->map(fn($l) => trim($l) === '' ? '<p><br></p>' : '<p>'.e($l).'</p>')->implode('') : null;
@@ -214,6 +234,12 @@ class MailController extends Controller
                 return back()->with('error', $e->getMessage());
             }
             $brouillon = array_merge($brouillon, $this->preremplir($mode, $origine, $compte));
+            // Message cité (souvent volumineux : fil de discussion, images intégrées) gardé côté serveur :
+            // la page ne transporte qu'une clé, l'aperçu se charge à la demande, l'envoi le reprend du cache
+            if ($brouillon['citation'] !== '') {
+                $brouillon['citation_cle'] = (string) Str::uuid();
+                Cache::put(self::cleCitation($request->user()->id, $brouillon['citation_cle']), $brouillon['citation'], now()->addDay());
+            }
         }
 
         // Ouverture depuis une fiche CRM : cible pré-cochée pour l'historique
@@ -261,6 +287,7 @@ class MailController extends Controller
             'sujet'          => 'nullable|string|max:255',
             'html'           => 'nullable|string|max:500000',
             'citation'       => 'nullable|string|max:5000000',
+            'citation_cle'   => 'nullable|uuid',
             'en_reponse_a'   => 'nullable|string|max:500',
             'references'     => 'nullable|string|max:5000',
             'origine_uid'    => 'nullable|integer',
@@ -283,6 +310,15 @@ class MailController extends Controller
 
         $compte = MailCompte::findOrFail($data['compte_id']);
         $this->autoriser($request, $compte);
+
+        // Message cité : gardé côté serveur à l'ouverture de la réponse (clé), ou transmis tel quel (ancien formulaire)
+        $citation = $data['citation'] ?? '';
+        if (!empty($data['citation_cle'])) {
+            $citation = Cache::get(self::cleCitation($request->user()->id, $data['citation_cle']));
+            if ($citation === null) {
+                return back()->withInput()->with('error', "Le message d'origine à citer a expiré (plus de 24 h) : rouvrez la réponse depuis le mail, votre texte sera à recoller.");
+            }
+        }
 
         // Adresses saisies + groupes (listes de diffusion, entités, équipes) développés en adresses.
         // Une même adresse n'est gardée qu'une fois, dans le premier champ où elle apparaît (À, puis Cc, puis Cci).
@@ -364,7 +400,7 @@ class MailController extends Controller
                 'cci'          => $destinataires['cci'],
                 'sujet'        => trim((string) ($data['sujet'] ?? '')) ?: '(sans objet)',
                 // Texte saisi (Quill) + message cité conservé tel quel (réponse / transfert)
-                'html'         => ($data['html'] ?: '<p></p>').$signature.($data['citation'] ?? ''),
+                'html'         => ($data['html'] ?: '<p></p>').$signature.$citation,
                 'en_reponse_a' => $data['en_reponse_a'] ?? null,
                 'references'   => $data['references'] ?? null,
                 'priorite'     => $data['priorite'] ?? null,
@@ -413,6 +449,7 @@ class MailController extends Controller
             $copie = $boite->ajouterAuxEnvoyes($mime);
         } catch (MailException) {}
 
+        if (!empty($data['citation_cle'])) Cache::forget(self::cleCitation($request->user()->id, $data['citation_cle']));
         return redirect()->route('intranet.mails.index', ['compte' => $compte->id])
             ->with('success', 'Mail envoyé.'.$liesMsg.($contactsCrees ? " {$contactsCrees} contact(s) ajouté(s) au CRM." : '').($journalises ? " Ajouté à l'historique CRM ({$journalises} fiche(s))." : '').($copie ? '' : ' (Copie non enregistrée dans « Envoyés » : dossier introuvable.)'));
     }
