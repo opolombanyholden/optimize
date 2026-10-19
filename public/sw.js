@@ -6,7 +6,7 @@
  *  - notifications push : affichage et ouverture de la bonne page au clic
  *  - partage depuis le téléphone (share_target) : reçu ici, puis remis à la page /partager
  */
-const VERSION = 'v1';
+const VERSION = 'v2';   // v2 : purge des copies CDN « opaques » mises en cache par la v1
 const STATIQUE = 'optimize-statique-' + VERSION;
 const PARTAGE = 'optimize-partage';
 const HORS_LIGNE = '/hors-ligne.html';
@@ -46,12 +46,17 @@ self.addEventListener('fetch', function (e) {
         }));
         return;
     }
-    // Bibliothèques des CDN (adresses versionnées) : cache d'abord
+    // Bibliothèques des CDN (adresses versionnées) : cache d'abord.
+    // Une même adresse peut être chargée en mode simple sur une page et avec contrôle d'intégrité (CORS) sur une autre :
+    // on ne garde que les réponses CORS, et on ne ressert jamais une copie « opaque » à une demande CORS.
     if (CDN.test(req.url)) {
-        e.respondWith(caches.open(STATIQUE).then(c => c.match(req).then(enCache => enCache || fetch(req).then(function (r) {
-            if (r.ok || r.type === 'opaque') c.put(req, r.clone());
-            return r;
-        }))));
+        e.respondWith(caches.open(STATIQUE).then(c => c.match(req).then(function (enCache) {
+            if (enCache && !(req.mode === 'cors' && enCache.type === 'opaque')) return enCache;
+            return fetch(req).then(function (r) {
+                if (r.ok && r.type === 'cors') c.put(req, r.clone());
+                return r;
+            });
+        })));
     }
 });
 
