@@ -1234,6 +1234,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('nouveau',                             [$ml, 'create'])->name('create');
             Route::get('citation/{cle}',                      [$ml, 'citation'])->whereUuid('cle')->name('citation');
             Route::post('/',                                  [$ml, 'store'])->middleware('throttle:20,1')->name('store');
+            Route::post('brouillon',                          [$ml, 'brouillon'])->middleware('throttle:30,1')->name('brouillon');
             Route::post('pieces',                             [$ml, 'storePiece'])->middleware('throttle:60,1')->name('pieces.store');
             Route::delete('pieces/{id}',                      [$ml, 'destroyPiece'])->name('pieces.destroy');
             Route::get('destinataires',                       [$ml, 'destinataires'])->name('destinataires');

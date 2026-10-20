@@ -303,6 +303,7 @@ class BoiteMail
                 'date'        => self::date($m),
                 'message_id'  => ($id = trim((string) $m->getMessageId(), '<> ')) !== '' ? '<'.$id.'>' : '',
                 'references'  => self::references($m) ?: null,
+                'en_reponse_a'=> ($irt = trim((string) $m->getInReplyTo(), '<> ')) !== '' ? '<'.$irt.'>' : null,
                 'html'        => $html,
                 'texte'       => $texte,
                 'pieces'      => $pieces,
@@ -360,6 +361,37 @@ class BoiteMail
             } else {
                 $m->delete(true);
             }
+        });
+    }
+
+    /**
+     * Enregistre un brouillon dans le dossier « Brouillons » et supprime la version précédente.
+     * @return array{uid:int, dossier:string}
+     */
+    public function enregistrerBrouillon(string $mime, string $messageId, ?int $ancienUid = null): array
+    {
+        $dossier = $this->dossierParRole('drafts');
+        if (!$dossier) throw new MailException('Dossier « Brouillons » introuvable sur le serveur de messagerie.');
+        return $this->imap(function () use ($dossier, $mime, $messageId, $ancienUid) {
+            $f = $this->dossierImap($dossier);
+            $f->appendMessage($mime, ['\\Seen', '\\Draft']);
+            $nouveau = $f->query()->whereMessageId('<'.trim($messageId, '<>').'>')->setFetchBody(false)->leaveUnread()->get()->first();
+            if ($ancienUid && (int) $nouveau?->getUid() !== $ancienUid) {
+                try { $this->supprimerBrouillon($ancienUid); } catch (MailException) {}   // déjà supprimé ailleurs : sans importance
+            }
+            return ['uid' => (int) $nouveau?->getUid(), 'dossier' => $dossier];
+        });
+    }
+
+    /** Supprime définitivement un brouillon (sans passer par la corbeille). */
+    public function supprimerBrouillon(int $uid): void
+    {
+        $dossier = $this->dossierParRole('drafts');
+        if (!$dossier || !$uid) return;
+        Cache::forget($this->cleLecture($dossier, $uid));
+        $this->imap(function () use ($dossier, $uid) {
+            $m = $this->dossierImap($dossier)->query()->setFetchBody(false)->leaveUnread()->getMessageByUid($uid);
+            $m?->delete(true);
         });
     }
 

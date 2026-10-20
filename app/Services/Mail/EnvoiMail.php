@@ -88,6 +88,41 @@ class EnvoiMail
         return $envoye?->toString() ?? $email->toString();
     }
 
+    /**
+     * MIME d'un brouillon (non envoyé), pour le dossier « Brouillons ». Contrairement à un envoi,
+     * les destinataires peuvent manquer : le message est assemblé sans les contrôles de Symfony.
+     *
+     * @param array{a?:array, cc?:array, cci?:array, sujet:string, html:string, message_id:string,
+     *              en_reponse_a?:?string, references?:?string} $data
+     */
+    public function brouillon(array $data, array $pieces = []): string
+    {
+        $h = new \Symfony\Component\Mime\Header\Headers();
+        $h->addMailboxListHeader('From', [new Address($this->compte->email, (string) $this->compte->expediteur)]);
+        foreach (['a' => 'To', 'cc' => 'Cc', 'cci' => 'Bcc'] as $champ => $entete) {
+            if (!empty($data[$champ])) $h->addMailboxListHeader($entete, $data[$champ]);
+        }
+        $h->addTextHeader('Subject', $data['sujet']);
+        $h->addDateHeader('Date', new \DateTimeImmutable());
+        $h->addIdHeader('Message-ID', $data['message_id']);
+        if (!empty($data['en_reponse_a'])) {
+            $id = trim($data['en_reponse_a'], '<> ');
+            $h->addIdHeader('In-Reply-To', $id);
+            $refs = preg_split('/\s+/', trim(($data['references'] ?? '').' <'.$id.'>'));
+            $h->addIdHeader('References', array_values(array_filter(array_map(fn($r) => trim($r, '<> '), $refs))));
+        }
+
+        $corps = new \Symfony\Component\Mime\Part\Multipart\AlternativePart(
+            new \Symfony\Component\Mime\Part\TextPart(self::texteDepuisHtml($data['html'])),
+            new \Symfony\Component\Mime\Part\TextPart($data['html'], 'utf-8', 'html'),
+        );
+        if ($pieces) {
+            $corps = new \Symfony\Component\Mime\Part\Multipart\MixedPart($corps, ...array_map(
+                fn($p) => new \Symfony\Component\Mime\Part\DataPart($p['data'], $p['nom'], $p['mime']), $pieces));
+        }
+        return (new \Symfony\Component\Mime\Message($h, $corps))->toString();
+    }
+
     /** Remplace chaque image data:image/…;base64 par une pièce intégrée référencée en cid:. */
     public static function integrerImages(Email $email, string $html): string
     {

@@ -4,6 +4,7 @@
     $dossierCourant = collect($dossiers)->firstWhere('nom', $dossier);
     $titre = $dossierCourant['libelle'] ?? $dossier;
     $estEnvoyes = ($dossierCourant['role'] ?? null) === 'sent' || ($dossierCourant['role'] ?? null) === 'drafts';
+    $estBrouillons = ($dossierCourant['role'] ?? null) === 'drafts';   // un brouillon s'ouvre dans la rédaction
 @endphp
 
 @section('title', $titre.' — Mails')
@@ -54,7 +55,7 @@
                     $sv = $m['message_id'] ? ($suivis[$m['message_id']] ?? null) : null;
                     $pr = $sv && $sv->priorite !== 'normale' ? \App\Models\Intranet\MailSuivi::PRIORITES[$sv->priorite] : null;
                 @endphp
-                <a href="{{ route('intranet.mails.show', [$compte, $m['uid'], 'dossier' => $dossier]) }}" class="wm-row {{ $m['vu'] ? '' : 'unread' }}">
+                <a href="{{ $estBrouillons ? route('intranet.mails.create', ['compte' => $compte->id, 'mode' => 'brouillon', 'uid' => $m['uid'], 'dossier' => $dossier]) : route('intranet.mails.show', [$compte, $m['uid'], 'dossier' => $dossier]) }}" class="wm-row {{ $m['vu'] ? '' : 'unread' }}">
                     <i class="fas fa-star wm-flag {{ $m['suivi'] ? 'on' : '' }}"></i>
                     <span class="wm-from" title="{{ $personne['email'] }}">{{ $estEnvoyes ? 'À : ' : '' }}{{ $personne['nom'] ?: $personne['email'] }}</span>
                     <span class="wm-subject">

@@ -34,7 +34,8 @@
 
     const valeurs = s => [...s.options].filter(o => o.value !== '').length;
     const eligible = s => s.tagName === 'SELECT' && !s.tomselect && !s.hasAttribute('data-natif') && !s.classList.contains('tomselected')
-        && !(s.size > 1 && !s.multiple) && !s.closest('template, .ts-wrapper, [data-natif]') && valeurs(s) >= MIN_VALEURS;
+        && !(s.size > 1 && !s.multiple) && !s.closest('template, .ts-wrapper, [data-natif], .ql-toolbar') && !/(^|\s)ql-/.test(s.className)   // listes internes de l'éditeur Quill (couleurs…)
+        && valeurs(s) >= MIN_VALEURS;
 
     function ameliorer(s) {
         if (!eligible(s)) return;

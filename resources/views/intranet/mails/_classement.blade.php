@@ -98,6 +98,8 @@
 .mcl-retirer:hover { background:#C7D2FE; color:#B91C1C; }
 .mcl-recherche { display:flex; gap:.4rem; }
 .mcl-recherche .form-select { width:auto; max-width:210px; }
+.mcl-recherche .ts-wrapper { width:230px; flex-shrink:0; }
+.mcl-recherche .ts-wrapper.has-items .ts-control > input { position:absolute; opacity:0; }   /* pas de « Tous les modules » sous le module choisi */
 .mcl-resultats { position:absolute; top:calc(100% + 4px); left:0; right:0; z-index:1060; background:#fff; border:1px solid #E2E8F0; border-radius:8px; box-shadow:0 8px 24px rgba(15,23,42,.12); max-height:300px; overflow-y:auto; }
 .mcl-res { display:flex; gap:.6rem; align-items:flex-start; padding:.5rem .7rem; cursor:pointer; font-size:.82rem; border-bottom:1px solid #F1F5F9; }
 .mcl-res:hover, .mcl-res.actif { background:#F8FAFC; }

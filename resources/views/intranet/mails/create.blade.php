@@ -1,17 +1,17 @@
 @extends('layouts.app')
 
 @php
-    $titres = ['nouveau' => 'Nouveau message', 'repondre' => 'Répondre', 'repondre-tous' => 'Répondre à tous', 'transferer' => 'Transférer'];
+    $titres = ['nouveau' => 'Nouveau message', 'repondre' => 'Répondre', 'repondre-tous' => 'Répondre à tous', 'transferer' => 'Transférer', 'brouillon' => 'Brouillon'];
     $titre = $titres[$mode] ?? 'Nouveau message';
     $sigDefaut = $signatures->firstWhere('par_defaut', true);
-    $sigChoisie = old('signature_id', $sigDefaut?->id);
+    $sigChoisie = old('signature_id', array_key_exists('signature_id', $brouillon) ? $brouillon['signature_id'] : $sigDefaut?->id);
     $peutCrm = auth()->user()->can('read:contact');
     $peutCreerContact = auth()->user()->can('create:contact');
     // Destinataires déjà présents (réponse, réponse à tous, lien « Écrire », retour après erreur) : chacun doit exister
     // comme option, sinon la liste de destinataires l'efface à l'ouverture. Groupes avec leur libellé, adresses avec leur nom.
     // Valeur des champs À / Cc / Cci : « x,y » sans espace, sinon la liste de destinataires ne retrouve pas « ␣y »
     $listeDest = fn(?string $v) => collect(preg_split('/[,;]+/', (string) $v))->map(fn($x) => trim($x))->filter()->implode(',');
-    $groupesInitiaux = collect(preg_split('/[,;]+/', old('a', $brouillon['a']).','.old('cc', $brouillon['cc']).','.old('cci')))
+    $groupesInitiaux = collect(preg_split('/[,;]+/', old('a', $brouillon['a']).','.old('cc', $brouillon['cc']).','.old('cci', $brouillon['cci'] ?? '')))
         ->map(fn($v) => trim($v))->filter()->unique()
         ->map(function ($v) {
             if (\App\Services\Mail\Diffusion::estJeton($v)) {
@@ -84,6 +84,12 @@
 .wm-pj .progress { height:4px; margin-top:.25rem; }
 .wm-pj-retirer { border:0; background:transparent; color:#94A3B8; padding:0 .2rem; }
 .wm-pj-retirer:hover { color:#DC2626; }
+.wm-brouillon-etat { font-size:.75rem; color:#64748B; white-space:nowrap; }
+.wm-brouillon-etat.erreur { color:#B45309; }
+/* Destinataires : croix de suppression sur chaque adresse */
+.wm-compose .ts-wrapper.plugin-remove_button .item { padding-right:0 !important; }
+.wm-compose .ts-wrapper.plugin-remove_button .item .remove { border-left:1px solid rgba(0,0,0,.08); margin-left:.3rem; padding:0 .4rem; color:#64748B; font-size:1rem; line-height:1; text-decoration:none; border-radius:0 4px 4px 0; }
+.wm-compose .ts-wrapper.plugin-remove_button .item .remove:hover { background:#FEE2E2; color:#B91C1C; }
 
 /* CRM */
 .wm-classement { margin:0 1rem 1rem; border:1px solid #E2E8F0; border-radius:10px; padding:.6rem .85rem; }
@@ -127,6 +133,8 @@
     @endif
     <input type="hidden" name="en_reponse_a" value="{{ old('en_reponse_a', $brouillon['en_reponse_a']) }}">
     <input type="hidden" name="references" value="{{ old('references', $brouillon['references']) }}">
+    {{-- Brouillon enregistré (dossier « Brouillons ») : remplacé à chaque enregistrement, supprimé à l'envoi --}}
+    <input type="hidden" name="brouillon_uid" id="wmBrouillonUid" value="{{ old('brouillon_uid', $brouillon['uid'] ?? '') }}">
     @if($origine)
         <input type="hidden" name="origine_uid" value="{{ $origine['uid'] }}">
         <input type="hidden" name="origine_dossier" value="{{ $dossier }}">
@@ -136,6 +144,8 @@
     <div class="card data-card">
         <div class="card-header d-flex align-items-center gap-2">
             <h5 class="mb-0 me-auto"><i class="fas fa-pen me-2 text-muted"></i>{{ $titre }}</h5>
+            <span class="wm-brouillon-etat" id="wmBrouillonEtat" aria-live="polite"></span>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="wmBrouillonBtn" title="Enregistré aussi automatiquement toutes les 3 minutes"><i class="fas fa-floppy-disk me-1"></i>Brouillon</button>
             <a href="{{ url()->previous() !== url()->current() ? url()->previous() : route('intranet.mails.index', ['compte' => $compte->id]) }}" class="btn btn-sm btn-outline-secondary">Annuler</a>
             <button class="btn btn-sm btn-primary" id="wmSend"><i class="fas fa-paper-plane me-1"></i>Envoyer</button>
         </div>
@@ -156,13 +166,13 @@
                 <button type="button" class="btn btn-sm btn-link text-decoration-none text-nowrap" id="wmToggleCc">Cc / Cci</button>
             </div>
         </div>
-        <div class="wm-field {{ old('cc', $brouillon['cc']) || old('cci') ? '' : 'd-none' }}" data-cc>
+        <div class="wm-field {{ old('cc', $brouillon['cc']) || old('cci', $brouillon['cci'] ?? '') ? '' : 'd-none' }}" data-cc>
             <label for="wmCc">Cc</label>
             <input type="text" name="cc" id="wmCc" class="form-control" value="{{ $listeDest(old('cc', $brouillon['cc'])) }}" autocomplete="off">
         </div>
-        <div class="wm-field {{ old('cc', $brouillon['cc']) || old('cci') ? '' : 'd-none' }}" data-cc>
+        <div class="wm-field {{ old('cc', $brouillon['cc']) || old('cci', $brouillon['cci'] ?? '') ? '' : 'd-none' }}" data-cc>
             <label for="wmCci">Cci</label>
-            <input type="text" name="cci" id="wmCci" class="form-control" value="{{ $listeDest(old('cci')) }}" autocomplete="off">
+            <input type="text" name="cci" id="wmCci" class="form-control" value="{{ $listeDest(old('cci', $brouillon['cci'] ?? '')) }}" autocomplete="off">
         </div>
         <div class="wm-field">
             <label for="wmSujet">Objet</label>
@@ -312,6 +322,7 @@
         destinataires: @json(route('intranet.mails.destinataires')),
         crm: @json(route('intranet.mails.crm-correspondants')),
         inconnus: @json(route('intranet.mails.inconnus')),
+        brouillon: @json(route('intranet.mails.brouillon')),
     };
     const form = document.getElementById('wmForm');
     const btnEnvoyer = document.getElementById('wmSend');
@@ -354,6 +365,7 @@
     const champs = ['wmA', 'wmCc', 'wmCci'].map(function (id) {
         return new TomSelect('#' + id, {
             delimiter: ',', persist: false, create: true, createOnBlur: true, maxOptions: 20,
+            plugins: { remove_button: { title: 'Retirer ce destinataire' } },
             valueField: 'valeur', labelField: 'valeur', searchField: ['nom', 'email', 'valeur', 'info'],
             dropdownParent: 'body', loadThrottle: 250,
             createFilter: v => estEmail(v),
@@ -635,17 +647,71 @@
         majQuota();
     }
 
+    // Pièces d'un brouillon repris : déjà téléversées (pièces temporaires)
+    (@json($brouillon['pieces_tmp'] ?? [])).forEach(function (pt) {
+        const p = { id: pt.id, taille: pt.taille, xhr: null, statut: 'ok' };
+        const el = document.createElement('div'); el.className = 'wm-pj';
+        const vig = document.createElement('div'); vig.className = 'wm-pj-vignette';
+        const i = document.createElement('i'); i.className = 'fas ' + icone(pt.mime || ''); vig.appendChild(i);
+        const corps = document.createElement('div'); corps.className = 'wm-pj-corps';
+        const nom = document.createElement('div'); nom.className = 'wm-pj-nom'; nom.textContent = pt.nom; nom.title = pt.nom;
+        const etat = document.createElement('div'); etat.className = 'wm-pj-etat'; etat.textContent = taille(pt.taille) + ' · prêt';
+        corps.append(nom, etat);
+        const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'wm-pj-retirer'; rm.title = 'Retirer'; rm.innerHTML = '<i class="fas fa-xmark"></i>';
+        rm.addEventListener('click', function () {
+            fetch(URLS.piece + '/' + p.id, { method: 'DELETE', headers: { 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' } }).catch(() => {});
+            champTmp.querySelector('[value="' + p.id + '"]')?.remove();
+            pieces.splice(pieces.indexOf(p), 1); el.remove(); majQuota();
+        });
+        el.append(vig, corps, rm); liste.appendChild(el);
+        const h = document.createElement('input'); h.type = 'hidden'; h.name = 'pieces_tmp[]'; h.value = pt.id; champTmp.appendChild(h);
+        p.el = el; pieces.push(p);
+    });
+
     document.getElementById('wmFiles').addEventListener('change', function () { [...this.files].forEach(ajouter); this.value = ''; });
     ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.add('survol'); }));
     ['dragleave', 'drop'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.remove('survol'); }));
     zone.addEventListener('drop', e => [...(e.dataTransfer?.files || [])].forEach(ajouter));
     majQuota();
 
+    // ── Brouillon : enregistré toutes les 3 minutes s'il a changé, ou à la demande ──
+    const brEtat = document.getElementById('wmBrouillonEtat');
+    const brUid = document.getElementById('wmBrouillonUid');
+    const brBtn = document.getElementById('wmBrouillonBtn');
+    let brDernier = null, brEnCours = false, envoiEnCours = false;
+    const corpsHtml = () => quill.getLength() > 1 ? quill.getSemanticHTML() : '';
+    const instantane = () => JSON.stringify([champs.map(ts => ts.items.join(',')), document.getElementById('wmSujet').value, corpsHtml(),
+        [...champTmp.querySelectorAll('input')].map(h => h.value), document.getElementById('wmSignature').value]);
+    const aContenu = () => champs.some(ts => ts.items.length) || document.getElementById('wmSujet').value.trim() !== '' || quill.getLength() > 1;
+    function enregistrerBrouillon(manuel) {
+        if (brEnCours || envoiEnCours || pieces.some(p => p.statut === 'envoi')) return;
+        const etat = instantane();
+        if (!manuel && (etat === brDernier || !aContenu())) return;
+        brEnCours = true; brBtn.disabled = true;
+        brEtat.classList.remove('erreur'); brEtat.textContent = 'Enregistrement du brouillon…';
+        document.getElementById('wmHtml').value = corpsHtml();
+        fetch(URLS.brouillon, { method: 'POST', body: new FormData(form), headers: { 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' }, credentials: 'same-origin' })
+            .then(r => r.json().catch(() => ({})).then(d => ({ ok: r.ok, d })))
+            .then(function ({ ok, d }) {
+                if (!ok) throw new Error(d.message || (d.errors && Object.values(d.errors)[0][0]) || 'Brouillon non enregistré.');
+                if (d.uid) brUid.value = d.uid;
+                brDernier = etat;
+                brEtat.textContent = 'Brouillon enregistré à ' + d.heure; brEtat.title = '';
+            })
+            .catch(function (e) { brEtat.classList.add('erreur'); brEtat.textContent = 'Brouillon non enregistré'; brEtat.title = e.message; })
+            .finally(function () { brEnCours = false; brBtn.disabled = false; });
+    }
+    brBtn.addEventListener('click', () => enregistrerBrouillon(true));
+    setInterval(() => enregistrerBrouillon(false), 3 * 60 * 1000);
+    // État de départ (réponse préremplie, brouillon repris) : rien à enregistrer tant qu'il n'est pas modifié
+    setTimeout(() => { brDernier = instantane(); }, 0);
+
     // ── Envoi ─────────────────────────────────────────────
     form.addEventListener('submit', function (e) {
         if (pieces.some(p => p.statut === 'envoi')) { e.preventDefault(); return; }
         if (!champs[0].items.length) { e.preventDefault(); alert('Indiquez au moins un destinataire.'); champs[0].focus(); return; }
         document.getElementById('wmHtml').value = quill.getLength() > 1 ? quill.getSemanticHTML() : '';
+        envoiEnCours = true;
         btnEnvoyer.disabled = true; btnEnvoyer.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Envoi…';
     });
 

@@ -248,7 +248,15 @@ class MailController extends Controller
         $brouillon['corps_html'] = $corps !== '' ? collect(preg_split('/\R/u', $corps))->map(fn($l) => trim($l) === '' ? '<p><br></p>' : '<p>'.e($l).'</p>')->implode('') : null;
         $origine = null;
 
-        if (in_array($mode, ['repondre', 'repondre-tous', 'transferer'], true) && $request->filled('uid')) {
+        if ($mode === 'brouillon' && $request->filled('uid')) {
+            try {
+                $boite = app(BoiteMail::class, ['compte' => $compte]);
+                $mail = $boite->lire((string) $request->query('dossier', 'INBOX'), (int) $request->query('uid'));
+            } catch (MailException $e) {
+                return back()->with('error', $e->getMessage());
+            }
+            $brouillon = array_merge($brouillon, $this->reprendreBrouillon($request, $mail, $compte, $boite));
+        } elseif (in_array($mode, ['repondre', 'repondre-tous', 'transferer'], true) && $request->filled('uid')) {
             try {
                 $origine = app(BoiteMail::class, ['compte' => $compte])->lire((string) $request->query('dossier', 'INBOX'), (int) $request->query('uid'));
             } catch (MailException $e) {
@@ -298,6 +306,132 @@ class MailController extends Controller
         ]);
     }
 
+    /** Repères du corps HTML d'un brouillon : réglages de rédaction, puis début du message cité. */
+    private const BROUILLON_META = '<!--optimize-brouillon:';
+    private const BROUILLON_CITATION = '<!--optimize-citation-->';
+
+    /**
+     * Enregistrement d'un brouillon (automatique toutes les 3 min, ou à la demande) dans le dossier
+     * « Brouillons » du compte. La version précédente (brouillon_uid) est remplacée.
+     */
+    public function brouillon(Request $request)
+    {
+        $data = $request->validate([
+            'compte_id'      => 'required|integer',
+            'a'              => 'nullable|string|max:2000',
+            'cc'             => 'nullable|string|max:2000',
+            'cci'            => 'nullable|string|max:2000',
+            'sujet'          => 'nullable|string|max:255',
+            'html'           => 'nullable|string|max:500000',
+            'citation'       => 'nullable|string|max:5000000',
+            'citation_cle'   => 'nullable|uuid',
+            'en_reponse_a'   => 'nullable|string|max:500',
+            'references'     => 'nullable|string|max:5000',
+            'origine_uid'    => 'nullable|integer',
+            'origine_dossier'=> 'nullable|string|max:255',
+            'pieces_origine' => 'nullable|array',
+            'pieces_origine.*' => ['string', 'regex:/^\d+(\.\d+)*$/'],
+            'pieces_tmp'     => 'nullable|array|max:'.self::QUOTA_NOMBRE,
+            'pieces_tmp.*'   => 'uuid',
+            'signature_id'   => 'nullable|integer',
+            'priorite'       => 'nullable|in:basse,normale,haute,urgente',
+            'brouillon_uid'  => 'nullable|integer',
+        ]);
+        $compte = MailCompte::findOrFail($data['compte_id']);
+        $this->autoriser($request, $compte);
+
+        $citation = $data['citation'] ?? '';
+        if (!empty($data['citation_cle'])) $citation = (string) Cache::get(self::cleCitation($request->user()->id, $data['citation_cle']), '');
+
+        // En-têtes : adresses valides seulement (les groupes et la saisie en cours restent dans les réglages)
+        $entetes = [];
+        foreach (['a', 'cc', 'cci'] as $champ) {
+            $saisies = array_filter(preg_split('/[,;\n]+/', (string) ($data[$champ] ?? '')), fn($m) => !Diffusion::estJeton($m));
+            $entetes[$champ] = self::adresses(implode(',', $saisies))[0];
+        }
+
+        $boite = app(BoiteMail::class, ['compte' => $compte]);
+        try {
+            $pieces = [];
+            foreach ($data['pieces_tmp'] ?? [] as $id) {
+                if ($tmp = $this->pieceTemporaire($request, $id)) $pieces[] = $tmp;
+            }
+            if (!empty($data['pieces_origine']) && !empty($data['origine_uid'])) {
+                foreach ($data['pieces_origine'] as $partie) {
+                    [$nom, $mime, $contenu] = $boite->piece($data['origine_dossier'] ?? 'INBOX', (int) $data['origine_uid'], $partie);
+                    $pieces[] = ['nom' => $nom, 'mime' => $mime, 'data' => $contenu];
+                }
+            }
+            if (array_sum(array_map(fn($p) => strlen($p['data']), $pieces)) > self::QUOTA_TOTAL) {
+                return response()->json(['message' => 'Brouillon non enregistré : pièces jointes trop volumineuses.'], 422);
+            }
+
+            $reglages = ['a' => $data['a'] ?? '', 'cc' => $data['cc'] ?? '', 'cci' => $data['cci'] ?? '', 'signature_id' => $data['signature_id'] ?? null, 'priorite' => $data['priorite'] ?? null];
+            $html = self::BROUILLON_META.base64_encode(json_encode($reglages)).'-->'
+                .($data['html'] ?? '')
+                .($citation !== '' ? self::BROUILLON_CITATION.$citation : '');
+
+            $messageId = Str::uuid().'@'.(Str::after($compte->email, '@') ?: 'optimize.local');
+            $mime = app(EnvoiMail::class, ['compte' => $compte])->brouillon([
+                'a' => $entetes['a'], 'cc' => $entetes['cc'], 'cci' => $entetes['cci'],
+                'sujet' => trim((string) ($data['sujet'] ?? '')),
+                'html' => $html, 'message_id' => $messageId,
+                'en_reponse_a' => $data['en_reponse_a'] ?? null, 'references' => $data['references'] ?? null,
+            ], $pieces);
+            $r = $boite->enregistrerBrouillon($mime, $messageId, isset($data['brouillon_uid']) ? (int) $data['brouillon_uid'] : null);
+        } catch (MailException $e) {
+            return response()->json(['message' => 'Brouillon non enregistré : '.$e->getMessage()], 422);
+        }
+
+        return response()->json($r + ['heure' => now()->format('H:i')]);
+    }
+
+    /** Reprise d'un brouillon : champs, réglages, message cité et pièces jointes (copiées en pièces temporaires). */
+    private function reprendreBrouillon(Request $request, array $mail, MailCompte $compte, BoiteMail $boite): array
+    {
+        $html = (string) ($mail['html'] ?? '');
+        $reglages = [];
+        if (preg_match('/^\s*'.preg_quote(self::BROUILLON_META, '/').'([A-Za-z0-9+\/=]*)-->/', $html, $m)) {
+            $reglages = json_decode((string) base64_decode($m[1]), true) ?: [];
+            $html = substr($html, strpos($html, $m[0]) + strlen($m[0]));
+        }
+        [$texte, $citation] = array_pad(explode(self::BROUILLON_CITATION, $html, 2), 2, '');
+        $fmt = fn(array $l) => implode(',', array_map(fn($a) => $a['nom'] !== '' ? $a['nom'].' <'.$a['email'].'>' : $a['email'], $l));
+
+        $b = [
+            'a'            => $reglages['a'] ?? $fmt($mail['a']),
+            'cc'           => $reglages['cc'] ?? $fmt($mail['cc']),
+            'cci'          => $reglages['cci'] ?? '',
+            'sujet'        => $mail['sujet'] === '(sans objet)' ? '' : $mail['sujet'],
+            'corps_html'   => $mail['html'] !== null ? $texte : ($mail['texte'] ? nl2br(e($mail['texte'])) : null),
+            'citation'     => $citation,
+            'citation_cle' => null,
+            'en_reponse_a' => $mail['en_reponse_a'] ?? null,
+            'references'   => $mail['references'] ?? null,
+            'pieces_origine' => [],
+            'signature_id' => $reglages['signature_id'] ?? null,
+            'uid'          => $mail['uid'],
+        ];
+        if ($citation !== '') {
+            $b['citation_cle'] = (string) Str::uuid();
+            Cache::put(self::cleCitation($request->user()->id, $b['citation_cle']), $citation, now()->addDay());
+        }
+
+        // Pièces du brouillon → pièces temporaires (comme si elles venaient d'être jointes)
+        $dir = $this->dossierTemporaire($request);
+        $b['pieces_tmp'] = [];
+        foreach ($mail['pieces'] as $p) {
+            try {
+                [$nom, $mime, $contenu] = $boite->piece($mail['dossier'], $mail['uid'], $p['partie']);
+            } catch (MailException) { continue; }
+            $id = (string) Str::uuid();
+            Storage::disk('local')->put("{$dir}/{$id}", $contenu);
+            Storage::disk('local')->put("{$dir}/{$id}.json", json_encode(['nom' => mb_substr($nom, 0, 200), 'mime' => $mime]));
+            $b['pieces_tmp'][] = ['id' => $id, 'nom' => $nom, 'taille' => strlen($contenu), 'mime' => $mime];
+        }
+        return $b;
+    }
+
     public function store(Request $request)
     {
         $data = $request->validate([
@@ -321,6 +455,7 @@ class MailController extends Controller
             'pieces_tmp.*'   => 'uuid',
             'signature_id'   => 'nullable|integer',
             'accuse_lecture' => 'nullable|boolean',
+            'brouillon_uid'  => 'nullable|integer',
             ...self::reglesClassement(),
             'crm_cibles'     => 'nullable|array|max:20',
             'crm_cibles.*'   => ['string', 'regex:/^(contact|organisation|opportunite):\d+$/'],
@@ -432,6 +567,10 @@ class MailController extends Controller
         }
 
         foreach ($data['pieces_tmp'] ?? [] as $id) $this->supprimerTemporaire($request, $id);
+        // Mail parti : son brouillon n'a plus lieu d'être
+        if (!empty($data['brouillon_uid'])) {
+            try { $boite->supprimerBrouillon((int) $data['brouillon_uid']); } catch (MailException) {}
+        }
 
         // Destinataires inconnus que l'utilisateur a choisi d'enregistrer comme contacts CRM
         // (avant l'historique CRM, pour que le mail y soit aussi journalisé)
