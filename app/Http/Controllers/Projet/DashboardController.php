@@ -150,52 +150,35 @@ class DashboardController extends Controller
     public function tachesAlertesCheck()
     {
         $user = auth()->user();
-        if (!$user) return response()->json(['count' => 0, 'retard' => [], 'non_demarrees' => []]);
+        if (!$user) return response()->json(['count' => 0, 'taches' => []]);
 
         $today = now()->startOfDay();
-
-        // Toutes les tâches assignées à l'user (responsable OU assigné)
-        $mesTaches = Tache::with(['statut:id,libelle', 'projet:id,nom'])
-            ->assigneesA($user->id);
-
-        // En retard
-        $retard = (clone $mesTaches)
-            ->whereNotNull('date_fin')
-            ->whereDate('date_fin', '<', $today)
-            ->whereHas('statut', fn($s) => $s->whereNotIn('libelle', ['Terminé', 'Annulé']))
-            ->orderBy('date_fin')
-            ->take(15)
-            ->get()
+        // Tâches de l'utilisateur (responsable ou assigné) en retard ou pas encore démarrées : une seule liste, sans doublon
+        $taches = Tache::with(['priorite:id,libelle,couleur'])
+            ->assigneesA($user->id)
+            ->where(function ($q) use ($today) {
+                $q->where(fn($r) => $r->whereNotNull('date_fin')->whereDate('date_fin', '<', $today)
+                        ->whereHas('statut', fn($s) => $s->whereNotIn('libelle', ['Terminé', 'Annulé'])))
+                  ->orWhereHas('statut', fn($s) => $s->where('libelle', 'Non démarré'));
+            })
+            ->get(['id', 'titre', 'slug', 'date_fin', 'priorite_id'])
             ->map(fn($t) => [
-                'id'      => $t->id,
-                'label'   => $t->label,
-                'projet'  => $t->projet?->nom,
-                'statut'  => $t->statut?->libelle,
-                'date_fin'=> $t->date_fin?->format('d/m/Y'),
-                'jours'   => (int) $t->date_fin?->diffInDays(now(), false),
-                'url'     => route('intranet.taches.show', $t),
-            ]);
-
-        // Non démarrées
-        $nonDem = (clone $mesTaches)
-            ->whereHas('statut', fn($s) => $s->where('libelle', 'Non démarré'))
-            ->orderBy('date_debut')
-            ->take(15)
-            ->get()
-            ->map(fn($t) => [
-                'id'         => $t->id,
-                'label'      => $t->label,
-                'projet'     => $t->projet?->nom,
-                'date_debut' => $t->date_debut?->format('d/m/Y'),
-                'date_fin'   => $t->date_fin?->format('d/m/Y'),
-                'url'        => route('intranet.taches.show', $t),
-            ]);
+                'id'        => $t->id,
+                'titre'     => $t->titre,
+                'echeance'  => $t->date_fin?->format('d/m/Y'),
+                'en_retard' => $t->date_fin && $t->date_fin->lt($today),
+                'priorite'  => $t->priorite ? ['libelle' => $t->priorite->libelle, 'couleur' => $t->priorite->couleur, 'rang' => $t->priorite_id] : null,
+                'tri_date'  => $t->date_fin?->timestamp ?? PHP_INT_MAX,
+                'url'       => route('intranet.taches.show', $t),
+            ])
+            // En retard d'abord, puis priorité la plus haute, puis échéance la plus proche
+            ->sortBy([['en_retard', 'desc'], [fn($a, $b) => ($b['priorite']['rang'] ?? 0) <=> ($a['priorite']['rang'] ?? 0)], ['tri_date', 'asc']])
+            ->values();
 
         return response()->json([
-            'count'          => $retard->count() + $nonDem->count(),
-            'retard'         => $retard,
-            'non_demarrees'  => $nonDem,
-            'checked_at'     => now()->toIso8601String(),
+            'count'      => $taches->count(),
+            'taches'     => $taches->take(20)->map(fn($t) => collect($t)->except('tri_date'))->values(),
+            'checked_at' => now()->toIso8601String(),
         ]);
     }
 }

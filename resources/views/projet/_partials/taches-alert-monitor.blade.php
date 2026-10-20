@@ -1,185 +1,114 @@
 {{-- ═══════════════════════════════════════════════════════════════
-     Alerte tâches personnelles — moniteur toutes les 2 min
-     Affiche : tâches en retard + tâches non démarrées assignées à l'user.
+     Alerte tâches personnelles (vérifiée toutes les 2 min) : tâches en retard ou non démarrées
+     assignées à l'utilisateur. Liste compacte : libellé, échéance, priorité.
+     Ne se rouvre que si une nouvelle tâche apparaît, ou au plus une fois par heure.
 ═══════════════════════════════════════════════════════════════ --}}
 <div class="modal fade" id="prTachesAlertModal" tabindex="-1" aria-labelledby="prTachesAlertLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-scrollable modal-lg">
-        <div class="modal-content" style="border:1px solid #E5E7EB; border-radius:8px; overflow:hidden;">
-            <div class="modal-header" style="background:#EEF4F3; border-bottom:1px solid #99F6E4; padding:1rem 1.5rem;">
-                <div>
-                    <h5 class="modal-title" id="prTachesAlertLabel" style="color:#0D9488; font-weight:800; margin:0;">
-                        <i class="fas fa-list-check me-2"></i>
-                        Alerte tâches — <span id="prTachesCount">0</span> action(s) requise(s)
-                    </h5>
-                    <p style="margin:.3rem 0 0; font-size:.78rem; color:#64748B;">
-                        Vérification automatique toutes les 2 minutes.
-                        <span id="prTachesTimestamp" style="opacity:.7;"></span>
-                    </p>
-                </div>
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content ta-modale">
+            <div class="modal-header">
+                <h5 class="modal-title" id="prTachesAlertLabel">
+                    <i class="fas fa-list-check me-2"></i><span id="prTachesTitre">Tâches à traiter</span>
+                </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
             </div>
             <div class="modal-body p-0">
-                {{-- Section 1 : Tâches en retard --}}
-                <div id="prTachesRetardSection" style="display:none;">
-                    <div style="padding:.65rem 1.25rem; background:#FEF2F2; border-bottom:1px solid #FECACA; font-weight:700; color:#DC2626; font-size:.85rem;">
-                        <i class="fas fa-clock-rotate-left me-1"></i> En dépassement (<span id="prTachesRetardCount">0</span>)
-                    </div>
-                    <table class="table table-sm mb-0" style="font-size:.82rem;">
-                        <thead style="background:#F1F5F9;">
-                            <tr>
-                                <th class="ps-3">Tâche</th>
-                                <th>Projet</th>
-                                <th class="text-end">Échéance</th>
-                                <th class="text-end pe-3">Retard</th>
-                            </tr>
-                        </thead>
-                        <tbody id="prTachesRetardTbody"></tbody>
-                    </table>
-                </div>
-
-                {{-- Section 2 : Tâches non démarrées --}}
-                <div id="prTachesNonDemSection" style="display:none;">
-                    <div style="padding:.65rem 1.25rem; background:#FEF3C7; border-bottom:1px solid #FDE68A; font-weight:700; color:#B45309; font-size:.85rem;">
-                        <i class="fas fa-hourglass-start me-1"></i> Non démarrées (<span id="prTachesNonDemCount">0</span>)
-                    </div>
-                    <table class="table table-sm mb-0" style="font-size:.82rem;">
-                        <thead style="background:#F1F5F9;">
-                            <tr>
-                                <th class="ps-3">Tâche</th>
-                                <th>Projet</th>
-                                <th class="text-end">Début prévu</th>
-                                <th class="text-end pe-3">Échéance</th>
-                            </tr>
-                        </thead>
-                        <tbody id="prTachesNonDemTbody"></tbody>
-                    </table>
-                </div>
+                <div class="ta-entete"><span>Tâche</span><span>Échéance</span><span>Priorité</span></div>
+                <ul class="ta-liste" id="prTachesListe"></ul>
             </div>
-            <div class="modal-footer" style="background:#EEF4F3; border-top:1px solid #99F6E4; padding:.85rem 1.5rem; justify-content:space-between;">
-                <a href="{{ route('intranet.taches.index', ['scopes' => ['mes']]) }}" class="btn btn-sm" style="background:#0D9488; color:#fff; font-weight:600; padding:.5rem .85rem;">
-                    <i class="fas fa-list-check me-1"></i>Voir toutes mes tâches
-                </a>
+            <div class="modal-footer">
+                <a href="{{ route('intranet.taches.index', ['scopes' => ['mes']]) }}" class="btn btn-sm ta-voir"><i class="fas fa-list-check me-1"></i>Voir toutes mes tâches</a>
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Plus tard</button>
             </div>
         </div>
     </div>
 </div>
 
+<style>
+.ta-modale { border:1px solid #E5E7EB; border-radius:12px; overflow:hidden; }
+.ta-modale .modal-header { background:#EEF4F3; border-bottom:1px solid #99F6E4; padding:.85rem 1.1rem; }
+.ta-modale .modal-title { color:#0D9488; font-weight:800; font-size:1rem; margin:0; }
+.ta-modale .modal-footer { background:#F8FAFC; border-top:1px solid #E2E8F0; padding:.7rem 1.1rem; justify-content:space-between; }
+.ta-voir { background:#0D9488; color:#fff; font-weight:600; }
+.ta-voir:hover { background:#0F766E; color:#fff; }
+.ta-entete, .ta-ligne { display:grid; grid-template-columns:minmax(0, 1fr) 96px 92px; gap:.6rem; align-items:center; padding:.55rem 1.1rem; }
+.ta-entete { font-size:.68rem; text-transform:uppercase; letter-spacing:.05em; color:#94A3B8; font-weight:700; border-bottom:1px solid #F1F5F9; }
+.ta-entete span:not(:first-child), .ta-ligne > span { text-align:right; }
+.ta-liste { list-style:none; margin:0; padding:0; }
+.ta-ligne { border-bottom:1px solid #F1F5F9; font-size:.86rem; }
+.ta-ligne:last-child { border-bottom:0; }
+.ta-ligne a { color:#0F172A; font-weight:600; text-decoration:none; line-height:1.3; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }   /* libellé lisible : 2 lignes avant de couper */
+.ta-ligne a:hover { color:#0D9488; text-decoration:underline; }
+.ta-echeance { color:#475569; font-variant-numeric:tabular-nums; }
+.ta-echeance.retard { color:#DC2626; font-weight:700; }
+.ta-prio { display:inline-flex; align-items:center; gap:.3rem; font-size:.74rem; font-weight:600; }
+.ta-prio i { width:8px; height:8px; border-radius:50%; display:inline-block; }
+@media (max-width: 575.98px) { .ta-entete, .ta-ligne { grid-template-columns:minmax(0, 1fr) 84px 76px; padding:.5rem .8rem; } }
+</style>
+
 <script>
 (function () {
     const CHECK_URL   = @json(route('projet.alertes.taches-check'));
-    const INTERVAL_MS = 2 * 60 * 1000;
-    const STORAGE_KEY = 'prTachesAlertLastShown';
+    const INTERVAL_MS = 2 * 60 * 1000;      // vérification
+    const RAPPEL_MS   = 60 * 60 * 1000;     // même liste : au plus une fois par heure
+    const CLE         = 'prTachesAlerte';   // { quand, ids }
 
-    let modalEl, retardTbody, retardSection, retardCount,
-        nonDemTbody, nonDemSection, nonDemCount, countEl, tsEl, modal = null;
-
-    function safeUrl(u) {
-        const s = String(u ?? '');
-        return /^(https?:|\/|#|mailto:)/i.test(s) ? s : '#';
-    }
-    function el(tag, attrs, text) {
+    let modal = null, liste, titre;
+    const safeUrl = u => /^(https?:|\/)/i.test(String(u ?? '')) ? String(u) : '#';
+    function el(tag, attrs, texte) {
         const n = document.createElement(tag);
-        if (attrs) for (const k in attrs) n.setAttribute(k, attrs[k]);
-        if (text !== undefined && text !== null) n.textContent = String(text);
+        for (const k in (attrs || {})) n.setAttribute(k, attrs[k]);
+        if (texte !== undefined && texte !== null) n.textContent = String(texte);
         return n;
     }
 
-    function renderRetard(items) {
-        while (retardTbody.firstChild) retardTbody.removeChild(retardTbody.firstChild);
-        items.forEach(t => {
-            const tr = document.createElement('tr');
-            const td1 = el('td', { class: 'ps-3' });
-            td1.appendChild(el('a', { href: safeUrl(t.url), style: 'color:#0F172A;text-decoration:none;font-weight:600;' }, t.label));
-            tr.appendChild(td1);
-            tr.appendChild(el('td', { style: 'color:#64748B; font-size:.78rem;' }, t.projet || '—'));
-            tr.appendChild(el('td', { class: 'text-end', style: 'color:#DC2626; font-weight:600;' }, t.date_fin || '—'));
-            const jrs = Math.abs(parseInt(t.jours, 10) || 0);
-            const badge = el('span', { style: 'background:#FEE2E2;color:#DC2626;font-size:.7rem;font-weight:700;padding:.15rem .45rem;border-radius:4px;' }, jrs + ' j');
-            const td4 = el('td', { class: 'text-end pe-3' });
-            td4.appendChild(badge);
-            tr.appendChild(td4);
-            retardTbody.appendChild(tr);
-        });
-    }
-
-    function renderNonDem(items) {
-        while (nonDemTbody.firstChild) nonDemTbody.removeChild(nonDemTbody.firstChild);
-        items.forEach(t => {
-            const tr = document.createElement('tr');
-            const td1 = el('td', { class: 'ps-3' });
-            td1.appendChild(el('a', { href: safeUrl(t.url), style: 'color:#0F172A;text-decoration:none;font-weight:600;' }, t.label));
-            tr.appendChild(td1);
-            tr.appendChild(el('td', { style: 'color:#64748B; font-size:.78rem;' }, t.projet || '—'));
-            tr.appendChild(el('td', { class: 'text-end', style: 'color:#64748B;' }, t.date_debut || '—'));
-            tr.appendChild(el('td', { class: 'text-end pe-3', style: 'color:#64748B;' }, t.date_fin || '—'));
-            nonDemTbody.appendChild(tr);
-        });
-    }
-
     function render(data) {
-        countEl.textContent = data.count;
-        tsEl.textContent = data.checked_at ? '· Vérifié à ' + new Date(data.checked_at).toLocaleTimeString('fr-FR') : '';
-
-        const retard = data.retard || [];
-        const nonDem = data.non_demarrees || [];
-
-        retardSection.style.display = retard.length > 0 ? '' : 'none';
-        retardCount.textContent = retard.length;
-        if (retard.length) renderRetard(retard);
-
-        nonDemSection.style.display = nonDem.length > 0 ? '' : 'none';
-        nonDemCount.textContent = nonDem.length;
-        if (nonDem.length) renderNonDem(nonDem);
+        titre.textContent = data.count + (data.count > 1 ? ' tâches à traiter' : ' tâche à traiter');
+        liste.replaceChildren(...data.taches.map(function (t) {
+            const li = el('li', { class: 'ta-ligne' });
+            li.appendChild(el('a', { href: safeUrl(t.url), title: t.titre }, t.titre || '(sans titre)'));
+            li.appendChild(el('span', { class: 'ta-echeance' + (t.en_retard ? ' retard' : ''), title: t.en_retard ? 'Échéance dépassée' : '' }, t.echeance || '—'));
+            const p = el('span');
+            if (t.priorite) {
+                const b = el('span', { class: 'ta-prio', style: 'color:' + (/^#[0-9a-f]{3,8}$/i.test(t.priorite.couleur) ? t.priorite.couleur : '#64748B') });
+                b.appendChild(el('i', { style: 'background:currentColor' }));
+                b.appendChild(document.createTextNode(t.priorite.libelle));
+                p.appendChild(b);
+            } else p.textContent = '—';
+            li.appendChild(p);
+            return li;
+        }));
     }
 
-    async function check(force = false) {
+    async function check() {
         if (!modal) return;
         try {
-            const r = await fetch(CHECK_URL, {
-                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                credentials: 'same-origin',
-                cache: 'no-store',
-            });
+            const r = await fetch(CHECK_URL, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', cache: 'no-store' });
             if (!r.ok) return;
             const data = await r.json();
-            if (!data || data.count === 0) return;
-
-            const last = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10);
-            const elapsed = Date.now() - last;
-            if (!force && last > 0 && elapsed < INTERVAL_MS) return;
-
+            if (!data || !data.count) return;
+            // Rouvre seulement si une nouvelle tâche est apparue, ou si le dernier affichage date de plus d'une heure
+            let dernier = {};
+            try { dernier = JSON.parse(localStorage.getItem(CLE) || '{}'); } catch (e) {}
+            const ids = data.taches.map(t => t.id);
+            const nouvelle = ids.some(id => !(dernier.ids || []).includes(id));
+            if (!nouvelle && Date.now() - (dernier.quand || 0) < RAPPEL_MS) return;
+            if (document.querySelector('.modal.show')) return;   // ne pas couvrir une autre fenêtre ouverte
             render(data);
             modal.show();
-            localStorage.setItem(STORAGE_KEY, Date.now().toString());
+            try { localStorage.setItem(CLE, JSON.stringify({ quand: Date.now(), ids })); } catch (e) {}
         } catch (e) { /* silencieux */ }
     }
 
-    function onReady(fn) {
-        if (document.readyState !== 'loading') return fn();
-        document.addEventListener('DOMContentLoaded', fn);
+    function demarrer() {
+        const m = document.getElementById('prTachesAlertModal');
+        liste = document.getElementById('prTachesListe');
+        titre = document.getElementById('prTachesTitre');
+        if (!m || !liste || typeof bootstrap === 'undefined') return;
+        modal = new bootstrap.Modal(m);
+        check();
+        setInterval(check, INTERVAL_MS);
     }
-    function whenBootstrap(fn, retries = 40) {
-        if (typeof bootstrap !== 'undefined' && bootstrap.Modal) return fn();
-        if (retries <= 0) return;
-        setTimeout(function () { whenBootstrap(fn, retries - 1); }, 100);
-    }
-    function boot() {
-        modalEl        = document.getElementById('prTachesAlertModal');
-        retardSection  = document.getElementById('prTachesRetardSection');
-        retardTbody    = document.getElementById('prTachesRetardTbody');
-        retardCount    = document.getElementById('prTachesRetardCount');
-        nonDemSection  = document.getElementById('prTachesNonDemSection');
-        nonDemTbody    = document.getElementById('prTachesNonDemTbody');
-        nonDemCount    = document.getElementById('prTachesNonDemCount');
-        countEl        = document.getElementById('prTachesCount');
-        tsEl           = document.getElementById('prTachesTimestamp');
-        if (!modalEl || !retardTbody || !nonDemTbody) return;
-
-        modal = new bootstrap.Modal(modalEl, { backdrop: 'static', keyboard: true });
-        check(false);
-        setInterval(function () { check(false); }, INTERVAL_MS);
-    }
-    onReady(function () { whenBootstrap(boot); });
+    if (document.readyState === 'complete') demarrer(); else window.addEventListener('load', demarrer);
 })();
 </script>
