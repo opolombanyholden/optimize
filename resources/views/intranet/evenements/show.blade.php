@@ -113,7 +113,7 @@
             </div>
         </div>
 
-        @if($evenement->lieu || $evenement->est_visio)
+        {{-- Lieu : toujours affiché ; « non précisé » invite le créateur à compléter --}}
         <div class="evt-info-card">
             <div class="evt-info-icon">
                 <i class="fas {{ $evenement->est_visio ? 'fa-video' : 'fa-location-dot' }}"></i>
@@ -133,9 +133,21 @@
                         <i class="fas fa-video"></i> Rejoindre la visio
                     </a>
                 @endif
+                @if(!$evenement->lieu && !$evenement->est_visio)
+                    <div class="evt-info-value evt-non-renseigne">Non précisé</div>
+                    @can('update:evenement', $evenement)<a href="{{ route('intranet.evenements.edit', $evenement) }}" class="evt-info-link"><i class="fas fa-pen"></i> Compléter</a>@endcan
+                @endif
             </div>
         </div>
-        @endif
+
+        <div class="evt-info-card">
+            <div class="evt-info-icon"><i class="fas fa-user-tie"></i></div>
+            <div>
+                <div class="evt-info-label">Organisateur</div>
+                <div class="evt-info-value">{{ $evenement->auteur ? trim($evenement->auteur->prenoms.' '.$evenement->auteur->name) : '—' }}</div>
+                <div class="evt-info-sub">{{ $evenement->is_public ? 'Événement public' : 'Événement privé' }}@if($evenement->type) · {{ $evenement->type->nom }}@endif</div>
+            </div>
+        </div>
 
         <div class="evt-info-card">
             <div class="evt-info-icon"><i class="fas fa-users"></i></div>
@@ -184,14 +196,26 @@
     @endif
     @endauth
 
-    {{-- Description --}}
-    @if($evenement->description)
-    <div class="annonce-content evt-description">
-        {!! $evenement->description !!}
-    </div>
-    @endif
+    {{-- Description (toujours présente : invite le créateur à la rédiger si elle manque) --}}
+    @php $sansDescription = trim(strip_tags((string) $evenement->description)) === ''; @endphp
+    <section class="evt-bloc">
+        <h3 class="annonce-section-title"><i class="fas fa-align-left"></i> Description</h3>
+        @if(!$sansDescription)
+            <div class="annonce-content evt-description">{!! $evenement->description !!}</div>
+        @else
+            <p class="evt-non-renseigne mb-0">Aucune description (ordre du jour, objectifs, informations pratiques).
+                @can('update:evenement', $evenement)<a href="{{ route('intranet.evenements.edit', $evenement) }}" class="ms-1"><i class="fas fa-pen me-1"></i>Ajouter une description</a>@endcan</p>
+        @endif
+    </section>
 
     {{-- Pièces jointes --}}
+    @if($evenement->piecesJointes->isEmpty())
+    <section class="evt-bloc">
+        <h3 class="annonce-section-title"><i class="fas fa-paperclip"></i> Documents</h3>
+        <p class="evt-non-renseigne mb-0">Aucun document joint.
+            @can('update:evenement', $evenement)<a href="{{ route('intranet.evenements.edit', $evenement) }}" class="ms-1"><i class="fas fa-plus me-1"></i>Ajouter des documents</a>@endcan</p>
+    </section>
+    @endif
     @if($evenement->piecesJointes->count())
     <section class="annonce-attachments">
         <h3 class="annonce-section-title"><i class="fas fa-paperclip"></i> Documents</h3>
@@ -392,6 +416,11 @@
 
 @push('styles')
 <style>
+.evt-non-renseigne { color:#94A3B8 !important; font-style:italic; font-weight:400 !important; }
+.evt-non-renseigne a { font-style:normal; font-weight:600; }
+.evt-bloc { background:#fff; border:1px solid #E2E8F0; border-radius:14px; padding:1rem 1.2rem; margin:1rem 0; }
+.evt-bloc .annonce-section-title { margin-top:0; }
+.evt-bloc .evt-description { margin:0; padding:0; border:0; box-shadow:none; }
 .evt-badge-suivi { color:#fff; font-size:.75rem; font-weight:700; padding:.25rem .6rem; border-radius:999px; }
 .evt-suivi-bandeau { display:flex; gap:.75rem; align-items:flex-start; margin:1rem 0; padding:.85rem 1rem; border-radius:12px; border:1px solid color-mix(in srgb, var(--c) 35%, transparent); background:color-mix(in srgb, var(--c) 8%, #fff); color:#1E293B; font-size:.9rem; }
 .evt-suivi-bandeau > i { color:var(--c); font-size:1.2rem; margin-top:.1rem; }

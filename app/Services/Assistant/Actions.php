@@ -116,7 +116,7 @@ class Actions
         if (!$this->u->can('create:evenement')) return $this->refus('planifier des réunions dans l\'agenda');
         $d = Dates::extraire($n);
         $duree = 60;
-        if (preg_match('/\b(\d{1,2}) ?h ?(\d{2})?\b(?=.*\b(?:pendant|duree|de duree)\b)|\bpendant (\d{1,2}) ?(?:h|heures?)(?: ?(\d{2}))?\b/', $n, $m)) $duree = ((int) ($m[3] ?? $m[1])) * 60 + (int) ($m[4] ?? $m[2] ?? 0);
+        if (preg_match('/\bpendant (\d{1,2}) ?(?:h|heures?)(?: ?(\d{2}))?\b|\b(\d{1,2}) ?h ?(\d{2})? de duree\b/', $n, $m)) $duree = ((int) (($m[1] ?? '') !== '' ? $m[1] : $m[3])) * 60 + (int) (($m[1] ?? '') !== '' ? ($m[2] ?? 0) : ($m[4] ?? 0));
         elseif (preg_match('/\b(?:pendant |de )?(\d{2,3}) ?min(?:utes?)?\b/', $n, $m)) $duree = (int) $m[1];
         elseif (preg_match('/\b(?:pendant )?une demi heure\b/', $n)) $duree = 30;
         elseif (preg_match('/\b(?:pendant |d )?une heure et demie\b/', $n)) $duree = 90;
@@ -125,7 +125,7 @@ class Actions
 
         // Participants : « avec Paul et Marie »
         $participants = []; $inconnus = [];
-        if (preg_match("/\\bavec\\s+(.+?)(?=\\s+(?:sur|pour|au sujet|[àa] propos|concernant|afin|demain|apr[èe]s|aujourd|ce\\s|cette|la semaine|le\\s+\\d|le\\s+(?:".self::JOURS.")|(?:".self::JOURS.")|[àa]\\s+\\d|vers|dans\\s+\\d|pendant|d'une|de\\s+\\d)|[,.;!?]|$)/iu", $o, $m)) {
+        if (preg_match("/\\bavec\\s+(.+?)(?=\\s+(?:(?:en|par|via|sur)\\s+(?:visio|teams|zoom|meet|skype|webex)|dans\\s+(?:la|le|l'|les)\\b|au\\s+bureau|en\\s+salle|sur|pour|au sujet|[àa] propos|concernant|afin|demain|apr[èe]s|aujourd|ce\\s|cette|la semaine|le\\s+\\d|le\\s+(?:".self::JOURS.")|(?:".self::JOURS.")|[àa]\\s+\\d|vers|dans\\s+\\d|pendant|d'une|de\\s+\\d)|[,.;!?]|$)/iu", $o, $m)) {
             foreach (preg_split('/\s*(?:,|\bet\b|&)\s*/iu', $m[1]) as $nom) {
                 $nom = trim(preg_replace('/^(?:moi|toi|lui|elle|eux|les|l\'|la|le)\s*/iu', '', $nom));
                 if ($nom === '' || mb_strlen($nom) < 2) continue;
@@ -134,16 +134,25 @@ class Actions
                 else $inconnus[] = is_int($u) && $u > 1 ? '« '.$nom.' » (plusieurs personnes portent ce nom, précisez le nom complet)' : '« '.$nom.' »';
             }
         }
-        // Sujet : « sur le budget », « pour parler du forum »
+        // Lieu : « dans la salle du conseil », « au bureau du DG » ; visio : « en visio », « sur Teams », « via Zoom »
+        $visio = (bool) preg_match('/\\b(?:en|par|sur|via) (?:visio(?:conference)?|teams|zoom|google meet|meet|skype|webex)\\b/', $n);
+        $lieu = null;
+        if (preg_match("/\\b(?:dans|[àa]|au|en)\\s+((?:la\\s+|le\\s+|l')?(?:salle|bureau|amphith[ée][âa]tre|amphi|auditorium|locaux|si[èe]ge|agence|cafeteria|caf[ée]t[ée]ria|terrasse|h[ôo]tel)\\b.*?)(?=\\s+(?:avec|sur|pour|au sujet|[àa] propos|concernant|afin|demain|apr[èe]s|aujourd|ce\\s|cette|la semaine|le\\s+\\d|le\\s+(?:".self::JOURS.")|(?:".self::JOURS.")|[àa]\\s+\\d|vers|dans\\s+\\d|pendant|d'une|de\\s+\\d)\\b|[,.;!?]|$)/iu", $o, $ml)) {
+            $lieu = Str::limit($this->propre(preg_replace("/^(?:la|le|l')\\s*/iu", '', $ml[1])), 200, '');
+        }
+
+        // Sujet : « sur le budget », « pour parler du forum » (lieu et visio retirés pour ne pas s'y mêler)
         $sujet = null;
         $sansDates = preg_replace("/\\s*\\bpendant\\s+[^,.;]+?(?=\\s+(?:avec|sur|pour|au sujet|concernant)\\b|[,.;]|$)/iu", '', $this->sansDates($o));
+        if ($lieu !== null) $sansDates = str_ireplace(trim($ml[0]), '', $sansDates);
+        $sansDates = preg_replace('/\\s*\\b(?:en|par|sur|via) (?:visio(?:conf[ée]rence)?|teams|zoom|google meet|meet|skype|webex)\\b/iu', '', $sansDates);
         if (preg_match("/\\bpour\\s+((?:pr[ée]parer|valider|lancer|organiser|finaliser|r[ée]viser|[ée]tudier|pr[ée]senter|faire le point)\\b.+)$/iu", $sansDates, $m)
             || preg_match("/\\b(?:sur|au sujet d[eu']|[àa] propos d[eu']|concernant|pour (?:parler|discuter) (?:d[eu']|sur)|pour)\\s+(.+)$/iu", $sansDates, $m)) {
             $sujet = $this->propre(preg_replace(["/\\s*\\bavec\\s+.+$/iu", "/^(?:le|la|les|l')\\s*/iu"], '', $m[1]));
         }
         $titre = $sujet ? 'Réunion : '.$sujet : ($participants ? 'Point avec '.implode(', ', array_slice($participants, 0, 3)) : 'Réunion');
 
-        $champs = ['titre' => Str::limit($titre, 250, ''), 'date' => $d['date']?->toDateString(), 'heure' => $d['heure'], 'duree' => $duree,
+        $champs = ['titre' => Str::limit($titre, 250, ''), 'date' => $d['date']?->toDateString(), 'heure' => $d['heure'], 'duree' => $duree, 'lieu' => $lieu, 'visio' => $visio,
                    'participants' => array_keys($participants), 'participants_noms' => array_values($participants), 'inconnus' => $inconnus];
         if (!$d['date']) {
             return ['type' => 'reunion', 'champs' => $champs, 'manque' => 'date', 'recap' => [],
@@ -164,6 +173,7 @@ class Actions
             'recap' => array_filter([
                 'Réunion' => $c['titre'],
                 'Quand' => Str::ucfirst(Dates::libelle($debut, $c['heure'])).' – '.Dates::heureLibelle($fin->format('H:i')),
+                'Lieu' => ($c['lieu'] ?? null) ?: (!empty($c['visio']) ? 'Visioconférence' : null),
                 'Participants' => $c['participants_noms'] ? implode(', ', $c['participants_noms']) : $this->v->t('Vous seul', 'Toi seul'),
             ]),
             'note' => $c['inconnus'] ? 'Non ajouté'.(count($c['inconnus']) > 1 ? 's' : '').' : '.implode(', ', $c['inconnus']).'.' : null,
@@ -263,6 +273,7 @@ class Actions
             $e = Evenement::create([
                 'titre' => $c['titre'], 'date_debut' => $debut, 'date_fin' => $debut->copy()->addMinutes($c['duree']),
                 'type_evenement_id' => $type, 'created_by' => $this->u->id, 'statut' => 'prevu', 'is_public' => false,
+                'lieu' => $c['lieu'] ?? null, 'est_visio' => !empty($c['visio']),
             ]);
             $sync = [$this->u->id => ['statut' => 'confirme']];
             foreach ($c['participants'] as $id) $sync[$id] = ['statut' => 'invite'];
@@ -272,7 +283,9 @@ class Actions
         });
         $qui = $c['participants_noms'] ? ' avec '.implode(', ', $c['participants_noms']) : '';
         return ['texte' => 'C\'est planifié : « '.$ev->titre.' » '.Dates::libelle($debut, $c['heure']).$qui.'.'
-            .($c['participants'] ? ' Les participants verront l\'invitation dans leur agenda.' : ''), 'url' => route('intranet.evenements.show', $ev), 'libelle' => 'Voir dans l\'agenda'];
+            .($c['participants'] ? ' Les participants verront l\'invitation dans leur agenda.' : '')
+            .' '.$this->v->t('Vous pouvez', 'Tu peux').' y ajouter '.(($c['lieu'] ?? null) || !empty($c['visio']) ? '' : 'le lieu, ').'l\'ordre du jour et des documents.',
+            'url' => route('intranet.evenements.show', $ev), 'libelle' => 'Voir dans l\'agenda'];
     }
 
     private function creerNote(array $c): array
