@@ -90,6 +90,10 @@ Les anciennes tables ERP (`absences`, `commande_fournisseurs`, `dysfonctionnemen
 - Nouvelle entité : ajouter les permissions au `RolePermissionSeeder` et, si elle a un propriétaire, une ligne dans `config/proprietes.php` puis `php artisan db:seed --class=PermissionsPropresSeeder`.
 - Dans les vues, passer le modèle : `@can('update:affilie', $affilie)` accepte le propriétaire.
 
+### Filtre par collaborateur et supervision
+- `App\Support\FiltreCollaborateur` : super-admin (tous) et responsables d'entité (`organisations.chefs`, entités + sous-entités) choisissent un collaborateur (session). Les pages `*.index|feed|calendrier` des modules intranet/rh/projet dont la route a **une seule** permission `read:x` sont réduites via la portée `ScopeCollaborateur` (règles de `config/proprietes.php` + `FiltreCollaborateur::CONCERNE`). Ne donne aucun droit supplémentaire.
+- Le super-admin voit toutes les publications privées. Supervision messagerie/mails (`supervision.*`) : super-admin seul, lecture seule, journalisée (`activity_log`, log `supervision`).
+
 ### Corbeille et unicité
 - Les suppressions passent par SoftDeletes ; `App\Support\Corbeille` + `corbeille_journal` (qui a supprimé quoi). Écran **Administration → Corbeille**, super-admin uniquement : restaurer / supprimer définitivement.
 - Les contraintes d'unicité des tables à corbeille sont des index partiels `WHERE deleted_at IS NULL`, et les règles `unique` / `exists` ignorent la corbeille (`App\Support\VerificateurPresence`). Un email ou un code d'un élément supprimé est donc réutilisable ; une restauration en conflit est refusée.

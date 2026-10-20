@@ -58,6 +58,7 @@
                     </div>
                 @endif
             @endauth
+            @auth @include('layouts.partials.filtre-collaborateur') @endauth
             {{-- Flash Messages --}}
             @if(session('success'))
                 <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -98,6 +99,9 @@
     @auth
     {{-- Workspace picker global — dispo partout, ouvrable via window.openWorkspacePicker() --}}
     @include('layouts.partials.workspace-picker')
+    @if(\App\Support\FiltreCollaborateur::peutFiltrer(auth()->user()))
+        @include('layouts.partials.filtre-collaborateur-modale')
+    @endif
 
     {{-- Moniteur d'alerte rupture de stock — visible pour les gestionnaires
          Achats/MG + admins, uniquement dans l'espace Achats & Moyens Généraux --}}

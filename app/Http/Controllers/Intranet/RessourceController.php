@@ -19,13 +19,13 @@ class RessourceController extends Controller
     public function index(Request $request)
     {
         $parentId = $request->input('dossier');
-        $parent   = $parentId ? Ressource::findOrFail($parentId) : null;
+        $parent   = $parentId ? Ressource::withoutGlobalScope('collaborateur')->findOrFail($parentId) : null;
 
-        // Si recherche, chercher partout
-        if ($request->filled('q')) {
+        // Si recherche, ou filtre par collaborateur (ses éléments, où qu'ils soient), chercher partout
+        if ($request->filled('q') || \App\Support\FiltreCollaborateur::actif()) {
             $items = Ressource::with(['auteur', 'enfants'])
                 ->withCount('enfants')
-                ->recherche($request->input('q'))
+                ->when($request->filled('q'), fn($q) => $q->recherche($request->input('q')))
                 ->when($request->filled('categorie'), fn($q) => $q->where('categorie', $request->categorie))
                 ->orderByDesc('type')
                 ->orderBy('titre')

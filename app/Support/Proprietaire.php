@@ -97,14 +97,14 @@ class Proprietaire
         return true;
     }
 
-    /** Restreint la requête aux enregistrements de l'utilisateur. */
-    public static function restreindreRequete(Builder $q, ?User $user, string $entite): void
+    /** Restreint la requête aux enregistrements de l'utilisateur ($plus : règles supplémentaires, même syntaxe). */
+    public static function restreindreRequete(Builder $q, ?User $user, string $entite, array $plus = []): void
     {
         if (!$user) { $q->whereRaw('1 = 0'); return; }
         $id = $user->getKey();
         $table = $q->getModel()->getTable();
-        $q->where(function (Builder $w) use ($entite, $id, $table) {
-            foreach (self::entites()[$entite][1] as $regle) {
+        $q->where(function (Builder $w) use ($entite, $id, $table, $plus) {
+            foreach ([...self::entites()[$entite][1], ...$plus] as $regle) {
                 [$type, $valeur] = array_pad(explode(':', $regle, 2), 2, null);
                 match ($type) {
                     'soi'     => $w->orWhere($w->getModel()->qualifyColumn($w->getModel()->getKeyName()), $id),

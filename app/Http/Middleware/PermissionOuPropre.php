@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\FiltreCollaborateur;
 use App\Support\Proprietaire;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
@@ -30,6 +31,9 @@ class PermissionOuPropre
         if ($action = self::actionRequise($request->route(), $request->method())) {
             $liste = array_map(fn($p) => str_starts_with($p, 'read:') ? $action.substr($p, 4) : $p, $liste);
         }
+
+        // Une seule permission = celle de la page : sa liste peut être filtrée par collaborateur
+        if (count($liste) === 1) FiltreCollaborateur::marquer($request, $liste[0]);
 
         foreach ($liste as $p) {
             if (Proprietaire::possede($user, $p)) return $next($request);

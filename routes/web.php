@@ -106,6 +106,19 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{slug}/pdf',    [$dc, 'pdf'])->name('pdf');
     });
 
+    // ═════════ FILTRE PAR COLLABORATEUR (super-admin, responsables d'entité) & SUPERVISION ═════════
+    $fc = \App\Http\Controllers\FiltreCollaborateurController::class;
+    Route::get('filtre-collaborateur/collaborateurs', [$fc, 'collaborateurs'])->name('filtre-collaborateur.collaborateurs');
+    Route::post('filtre-collaborateur',   [$fc, 'definir'])->name('filtre-collaborateur.definir');
+    Route::delete('filtre-collaborateur', [$fc, 'retirer'])->name('filtre-collaborateur.retirer');
+    // Messagerie et mails d'un collaborateur : super-admin seulement, lecture seule, journalisé
+    Route::prefix('supervision/{collaborateur}')->name('supervision.')->whereNumber('collaborateur')->middleware('role:super-admin')->group(function () use ($fc) {
+        Route::get('messagerie',               [$fc, 'messagerie'])->name('messagerie');
+        Route::get('mails',                    [$fc, 'mails'])->name('mails');
+        Route::get('mails/{compte}/{uid}',       [$fc, 'mail'])->whereNumber(['compte', 'uid'])->name('mail');
+        Route::get('mails/{compte}/{uid}/corps', [$fc, 'mailCorps'])->whereNumber(['compte', 'uid'])->name('mail.corps');
+    });
+
     // ═════════ MON PROFIL — informations personnelles, photo, contact d'urgence, expériences ═════════
     Route::prefix('mon-profil')->name('mon-profil.')->group(function () {
         $mp = \App\Http\Controllers\MonProfilController::class;

@@ -194,7 +194,7 @@ class MailController extends Controller
     }
 
     /** HTML externe servi dans une iframe sandboxée : aucun script, CSP stricte. */
-    private static function documentIsole(string $html, bool $images)
+    public static function documentIsole(string $html, bool $images)
     {
         // Images non chargées par défaut, intégrées comprises (légèreté, pixels de suivi) : un emplacement en marque la place
         if (!$images) $html = self::sansImages($html);

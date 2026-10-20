@@ -33,6 +33,10 @@ class SocialController extends Controller
             $query->where('created_by', $user->id);
         } elseif ($filter === 'liked' && $user) {
             $query->whereHas('likes', fn($q) => $q->where('user_id', $user->id));
+        } elseif (\App\Support\FiltreCollaborateur::estSuperviseur($user)) {
+            // Le super-admin voit toutes les publications (hors brouillons des autres)
+            $query->where(fn($q) => $q->where('created_by', $user->id)
+                ->orWhereHas('publication', fn($p) => $p->where('visibilite', '!=', 'brouillon')));
         } else {
             // Feed principal : publications visibles = public OU auteur = user
             // OU publication privée ciblant le user (direct / groupe / entité)
@@ -57,6 +61,11 @@ class SocialController extends Controller
                     });
                 }
             });
+        }
+
+        // Filtre par collaborateur : ses publications uniquement
+        if ($filter === 'feed' && ($cible = \App\Support\FiltreCollaborateur::cible())) {
+            $query->where('created_by', $cible->id);
         }
 
         $posts = $query->paginate(15);

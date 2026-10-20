@@ -15,6 +15,7 @@ class Publication extends Model {
     public function estVisible(User $user): bool {
         if ($this->visibilite === 'public') return true;
         if ($this->visibilite === 'brouillon') return false;
+        if (\App\Support\FiltreCollaborateur::estSuperviseur($user)) return true;   // le super-admin voit tout
         // vérifier si user est dans les cibles
         if ($this->cibles()->where('cible_type','user')->where('cible_id',$user->id)->exists()) return true;
         // vérifier ses groupes

@@ -240,6 +240,12 @@
                     <span class="navbar-dropdown-icon" style="background:#F1F5F9; color:#475569;"><i class="fas fa-at"></i></span>
                     <div><div class="navbar-dropdown-item-title">Mes comptes mail</div></div>
                 </a>
+                @if(\App\Support\FiltreCollaborateur::peutFiltrer(auth()->user()))
+                    <a class="navbar-dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#fcModale">
+                        <span class="navbar-dropdown-icon" style="background:#F0FDFA; color:#0D9488;"><i class="fas fa-user-check"></i></span>
+                        <div><div class="navbar-dropdown-item-title">Filtrer par collaborateur</div></div>
+                    </a>
+                @endif
                 <a class="navbar-dropdown-item d-none" href="#" data-pwa-installer>
                     <span class="navbar-dropdown-icon" style="background:#EEF2FF; color:#4F46E5;"><i class="fas fa-download"></i></span>
                     <div><div class="navbar-dropdown-item-title">Installer l'application</div></div>

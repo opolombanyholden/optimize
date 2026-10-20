@@ -105,6 +105,10 @@ trait HasPublication
     // ── Scope : contenus visibles pour un utilisateur ────────
     public function scopeVisiblePar(Builder $query, User $user): Builder
     {
+        // Le super-admin voit tout ce qui est publié (public ou privé), pas les brouillons
+        if (\App\Support\FiltreCollaborateur::estSuperviseur($user)) {
+            return $query->whereHas('publication', fn($q) => $q->where('visibilite', '!=', 'brouillon'));
+        }
         return $query->whereHas('publication', function ($q) use ($user) {
             $q->where(function ($inner) use ($user) {
                 // Publics

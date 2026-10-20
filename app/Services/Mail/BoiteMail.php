@@ -250,13 +250,14 @@ class BoiteMail
      * Message complet. Gardé 10 minutes : l'afficher (page + aperçu du corps) puis y répondre ne le
      * télécharge qu'une fois depuis le serveur IMAP (un uid ne change pas de contenu).
      */
-    public function lire(string $dossier, int $uid): array
+    public function lire(string $dossier, int $uid, bool $marquerLu = true): array
     {
         $cle = $this->cleLecture($dossier, $uid);
         if (is_array($enCache = Cache::get($cle))) return $enCache;
-        $mail = $this->lireServeur($dossier, $uid);
+        $mail = $this->lireServeur($dossier, $uid, $marquerLu);
         // Messages très lourds (images intégrées) : pas de mise en cache
-        if (strlen((string) $mail['html']) + strlen((string) $mail['texte']) < 6_000_000) Cache::put($cle, $mail, now()->addMinutes(10));
+        // (pas de cache sans marquage : la lecture suivante par le titulaire doit marquer le mail comme lu)
+        if ($marquerLu && strlen((string) $mail['html']) + strlen((string) $mail['texte']) < 6_000_000) Cache::put($cle, $mail, now()->addMinutes(10));
         return $mail;
     }
 
@@ -265,9 +266,9 @@ class BoiteMail
         return 'mail_lu:'.$this->compte->id.':'.md5($dossier).':'.$uid;
     }
 
-    protected function lireServeur(string $dossier, int $uid): array
+    protected function lireServeur(string $dossier, int $uid, bool $marquerLu = true): array
     {
-        return $this->imap(function () use ($dossier, $uid) {
+        return $this->imap(function () use ($dossier, $uid, $marquerLu) {
             $m = $this->message($dossier, $uid);
 
             $html  = $m->hasHTMLBody() ? $m->getHTMLBody() : null;
@@ -289,7 +290,7 @@ class BoiteMail
                 ];
             }
 
-            $m->setFlag('Seen');
+            if ($marquerLu) $m->setFlag('Seen');   // consultation par le super-admin : le mail reste non lu
 
             return [
                 'uid'         => $uid,

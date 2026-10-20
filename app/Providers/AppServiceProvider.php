@@ -89,6 +89,7 @@ class AppServiceProvider extends ServiceProvider
     {
         foreach (\App\Support\Proprietaire::entites() as $entite => [$classe]) {
             $classe::addGlobalScope('proprietaire', new \App\Support\ScopeProprietaire($entite));
+            if ($entite !== 'user') $classe::addGlobalScope('collaborateur', new \App\Support\ScopeCollaborateur($entite));
         }
 
         $actionsPolitique = ['view' => 'read', 'viewAny' => 'read', 'update' => 'update', 'delete' => 'delete', 'publish' => 'publish'];
