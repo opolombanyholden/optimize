@@ -38,7 +38,7 @@ class DossiersGed
             'organisation_id' => $o->id,
             'created_by' => $auteur,
         ]);
-        $dossier->publier('prive', [['type' => 'entite', 'id' => $o->id]], ['publie_le' => now()]);
+        $dossier->publier('prive', [['type' => 'entite', 'id' => $o->id]], ['publie_le' => now(), 'created_by' => $auteur]);   // auteur explicite : création possible sans utilisateur connecté (import)
         return $dossier;
     }
 
@@ -56,7 +56,7 @@ class DossiersGed
             'groupe_id' => $g->id,
             'created_by' => $auteur,
         ]);
-        $dossier->publier('prive', [['type' => 'groupe', 'id' => $g->id]], ['publie_le' => now()]);
+        $dossier->publier('prive', [['type' => 'groupe', 'id' => $g->id]], ['publie_le' => now(), 'created_by' => $auteur]);
         return $dossier;
     }
 

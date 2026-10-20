@@ -117,6 +117,24 @@ class User extends Authenticatable
         return preg_match('#^https?://#', $p) ? $p : asset('storage/'.$p);
     }
 
+    /**
+     * Entités dont l'utilisateur fait partie, avec toutes leurs entités parentes : une publication ciblant
+     * une direction est visible des membres de ses services. Calculé une fois par requête.
+     * @return int[]
+     */
+    public function idsEntitesVisibles(): array
+    {
+        if (isset($this->idsEntitesVisiblesCache)) return $this->idsEntitesVisiblesCache;
+        static $parents = null;
+        $parents ??= \App\Models\Organisation::whereNotNull('peres')->pluck('peres', 'id')->all();
+        $ids = \Illuminate\Support\Facades\DB::table('organisation_user')->where('user_id', $this->id)->whereNull('date_depart')->pluck('organisation_id')->all();
+        for ($i = 0; $i < count($ids) && $i < 500; $i++) {
+            $p = $parents[$ids[$i]] ?? null;
+            if ($p && !in_array($p, $ids)) $ids[] = (int) $p;
+        }
+        return $this->idsEntitesVisiblesCache = array_values(array_unique(array_map('intval', $ids)));
+    }
+
     /** Entités de l'organisation (Système → Organisations) auxquelles l'utilisateur est rattaché. */
     public function entites()
     {

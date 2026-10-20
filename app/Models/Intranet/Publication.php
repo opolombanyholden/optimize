@@ -20,8 +20,9 @@ class Publication extends Model {
         // vérifier ses groupes
         $groupeIds = $user->groupesIntranet->pluck('id');
         if ($this->cibles()->where('cible_type','groupe')->whereIn('cible_id',$groupeIds)->exists()) return true;
-        // vérifier son entité
-        if ($user->organisation_id && $this->cibles()->where('cible_type','entite')->where('cible_id',$user->organisation_id)->exists()) return true;
+        // vérifier ses entités (et leurs entités parentes : cibler une direction touche ses services)
+        $entites = $user->idsEntitesVisibles();
+        if ($entites && $this->cibles()->where('cible_type','entite')->whereIn('cible_id',$entites)->exists()) return true;
         return false;
     }
 }

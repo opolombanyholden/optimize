@@ -53,14 +53,17 @@ document.addEventListener('DOMContentLoaded', function () {
             plugins: ['remove_button', 'checkbox_options'],
             maxOptions: 500,
             dropdownParent: 'body',
+            searchField: ['text', 'sub'],
             render: {
-                option: (d, e) => `<div class="ts-opt"><span class="ts-opt-color" style="background:${e(d.color || '#7C3AED')};"></span><div class="ts-opt-body"><div class="ts-opt-name">${e(d.text)}</div></div></div>`,
-                item: (d, e) => `<div class="ts-item-group"><span class="ts-item-dot" style="background:${e(d.color || '#7C3AED')};"></span>${e(d.text)}</div>`,
+                option: (d, e) => `<div class="ts-opt"><span class="ts-opt-color" style="background:${e(d.color || '#7C3AED')};"></span><div class="ts-opt-body"><div class="ts-opt-name">${d.type === 'entite' ? '<i class="fas fa-sitemap me-1" style="color:#0D9488;font-size:.75em;"></i>' : ''}${e(d.text)}</div>${d.sub ? `<div class="ts-opt-sub" style="font-size:.72rem;color:#94A3B8;">${e(d.sub)}</div>` : ''}</div></div>`,
+                item: (d, e) => `<div class="ts-item-group"><span class="ts-item-dot" style="background:${e(d.color || '#7C3AED')};"></span>${d.type === 'entite' ? '<i class="fas fa-sitemap me-1" style="font-size:.75em;opacity:.7;"></i>' : ''}${e(d.text)}</div>`,
+                optgroup_header: (d, e) => `<div class="optgroup-header" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:#64748B;font-weight:700;padding:.45rem .6rem .2rem;">${e(d.label)}</div>`,
                 no_results: () => '<div class="no-results">Aucun résultat</div>',
             },
             onInitialize: function () {
                 Array.from(groupesEl.options).forEach(opt => {
-                    if (this.options[opt.value]) this.options[opt.value].color = opt.dataset.color || '#7C3AED';
+                    const o = this.options[opt.value];
+                    if (o) { o.color = opt.dataset.color || '#7C3AED'; o.type = opt.dataset.type || 'equipe'; o.sub = opt.dataset.sub || ''; }
                 });
             },
         });

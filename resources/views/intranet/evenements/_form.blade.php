@@ -206,13 +206,7 @@
                 <div class="mb-0">
                     <label class="form-label">Groupes ciblés</label>
                     <select name="cibles_groupes[]" id="select-cibles-groupes" multiple placeholder="Rechercher…">
-                        @foreach($groupes as $g)
-                            <option value="{{ $g->id }}"
-                                data-color="{{ $g->couleur ?? '#7C3AED' }}"
-                                @selected(in_array($g->id, old('cibles_groupes', $ciblesGroupes ?? [])))>
-                                {{ $g->nom }}
-                            </option>
-                        @endforeach
+                        @include('intranet._partials.groupes-cibles-options')
                     </select>
                 </div>
             </div>

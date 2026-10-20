@@ -45,17 +45,12 @@
             </select>
         </div>
         <div class="mb-0">
-            <label class="form-label">Groupes ciblés</label>
+            <label class="form-label">Groupes ciblés <span class="text-muted fw-normal">(entités et équipes)</span></label>
             <select name="cibles_groupes[]" id="select-cibles-groupes" multiple
-                    placeholder="Rechercher un groupe…">
-                @foreach($groupes as $g)
-                    <option value="{{ $g->id }}"
-                        data-color="{{ $g->couleur ?? '#7C3AED' }}"
-                        @selected(in_array($g->id, old('cibles_groupes', $ciblesGroupes ?? [])))>
-                        {{ $g->nom }}
-                    </option>
-                @endforeach
+                    placeholder="Rechercher une entité ou une équipe…">
+                @include('intranet._partials.groupes-cibles-options')
             </select>
+            <div class="form-text">Une entité inclut les collaborateurs de ses sous-entités.</div>
         </div>
     </div>
 </div>

@@ -30,6 +30,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('web', \App\Http\Middleware\RappelProfil::class);
         // Présence en ligne pour la messagerie instantanée
         $middleware->appendToGroup('web', \App\Http\Middleware\TouchLastSeen::class);
+        // « Groupes ciblés » : entités de l'organigramme (« entite:id ») mises à part avant la validation
+        $middleware->appendToGroup('web', \App\Http\Middleware\CiblesEntites::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Page expirée (419, jeton CSRF périmé) : pas de page d'erreur, retour au formulaire avec un message

@@ -37,20 +37,20 @@ class SocialController extends Controller
             // Feed principal : publications visibles = public OU auteur = user
             // OU publication privée ciblant le user (direct / groupe / entité)
             $groupeIds = $user?->groupesIntranet?->pluck('id') ?? collect();
-            $orgId = $user?->organisation_id;
-            $query->where(function ($q) use ($user, $groupeIds, $orgId) {
+            $orgIds = $user?->idsEntitesVisibles() ?? [];
+            $query->where(function ($q) use ($user, $groupeIds, $orgIds) {
                 $q->whereHas('publication', fn($p) => $p->where('visibilite', 'public'));
                 if ($user) {
                     $q->orWhere('created_by', $user->id);
-                    $q->orWhereHas('publication', function ($p) use ($user, $groupeIds, $orgId) {
-                        $p->where('visibilite', 'prive')->whereHas('cibles', function ($c) use ($user, $groupeIds, $orgId) {
-                            $c->where(function ($cw) use ($user, $groupeIds, $orgId) {
+                    $q->orWhereHas('publication', function ($p) use ($user, $groupeIds, $orgIds) {
+                        $p->where('visibilite', 'prive')->whereHas('cibles', function ($c) use ($user, $groupeIds, $orgIds) {
+                            $c->where(function ($cw) use ($user, $groupeIds, $orgIds) {
                                 $cw->where(fn($x) => $x->where('cible_type', 'user')->where('cible_id', $user->id));
                                 if ($groupeIds->isNotEmpty()) {
                                     $cw->orWhere(fn($x) => $x->where('cible_type', 'groupe')->whereIn('cible_id', $groupeIds));
                                 }
-                                if ($orgId) {
-                                    $cw->orWhere(fn($x) => $x->where('cible_type', 'entite')->where('cible_id', $orgId));
+                                if ($orgIds) {
+                                    $cw->orWhere(fn($x) => $x->where('cible_type', 'entite')->whereIn('cible_id', $orgIds));
                                 }
                             });
                         });

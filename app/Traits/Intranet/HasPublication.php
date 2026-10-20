@@ -51,6 +51,14 @@ trait HasPublication
             ], $options)
         );
 
+        // Entités de l'organigramme choisies dans « Groupes ciblés » (voir le middleware CiblesEntites)
+        if (app()->bound('request') && is_array($ids = request()->input('cibles_entites'))) {
+            $valides = \App\Models\Organisation::whereIn('id', array_map('intval', $ids))->pluck('id');
+            foreach ($valides as $id) {
+                if (!collect($cibles)->contains(fn($c) => $c['type'] === 'entite' && (int) $c['id'] === $id)) $cibles[] = ['type' => 'entite', 'id' => $id];
+            }
+        }
+
         // Remplacer les cibles
         PublicationCible::where('publication_id', $pub->id)->delete();
         foreach ($cibles as $cible) {
@@ -117,12 +125,10 @@ trait HasPublication
                               );
                       })
                       ->orWhere(function ($ent) use ($user) {
-                          // Privés + cible = entité de l'user
+                          // Privés + cible = une entité de l'user (ou une entité parente)
                           $ent->where('visibilite', 'prive')
-                              ->when($user->organisation_id, fn($q) =>
-                                  $q->whereHas('cibles', fn($c) =>
-                                      $c->where('cible_type', 'entite')->where('cible_id', $user->organisation_id)
-                                  )
+                              ->whereHas('cibles', fn($c) =>
+                                  $c->where('cible_type', 'entite')->whereIn('cible_id', $user->idsEntitesVisibles() ?: [0])
                               );
                       });
             });
