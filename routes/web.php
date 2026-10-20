@@ -971,6 +971,10 @@ Route::middleware(['auth'])->group(function () {
             ->middlewareFor(['edit', 'update'],  'permission:update:evenement')
             ->middlewareFor('destroy',           'permission:delete:evenement');
 
+        // Suivi par le créateur (a eu lieu, reporté, annulé) : autorisation vérifiée dans le contrôleur
+        Route::post('evenements/{evenement}/suivi', [EvenementController::class, 'suivi'])
+            ->middleware('permission:read:evenement')
+            ->name('evenements.suivi');
         Route::post('evenements/{evenement}/rsvp', [EvenementController::class, 'rsvp'])
             ->middleware('permission:read:evenement')
             ->name('evenements.rsvp');

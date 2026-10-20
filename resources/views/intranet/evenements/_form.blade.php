@@ -182,14 +182,7 @@
                     </select>
                 </div>
 
-                <div class="mb-0">
-                    <label class="form-label">Statut</label>
-                    <select name="statut" class="form-select">
-                        @foreach(['prevu'=>'Prévu','en_cours'=>'En cours','termine'=>'Terminé','annule'=>'Annulé'] as $k=>$v)
-                            <option value="{{ $k }}" @selected(old('statut', $evenement->statut ?? 'prevu') === $k)>{{ $v }}</option>
-                        @endforeach
-                    </select>
-                </div>
+                {{-- Le déroulement (a eu lieu, reporté, annulé) se renseigne depuis la fiche de l'événement --}}
             </div>
         </div>
 

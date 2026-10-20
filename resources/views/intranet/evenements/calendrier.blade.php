@@ -114,6 +114,7 @@
     .fc-theme-standard .fc-scrollgrid,
     .fc-theme-standard td,
     .fc-theme-standard th { border-color: #F1F5F9; }
+.fc .evt-annule .fc-event-title, .fc .evt-annule .fc-list-event-title { text-decoration:line-through; opacity:.75; }   /* événement annulé */
 </style>
 @endpush
 

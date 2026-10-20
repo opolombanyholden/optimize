@@ -30,7 +30,10 @@
                 @if($evenement->type)
                     <span class="evt-detail-type" style="background: rgba(255,255,255,.95); color: var(--accent);">{{ $evenement->type->nom }}</span>
                 @endif
-                @if($evenement->est_en_cours)
+                @if($evenement->statut !== 'prevu')
+                    @php [$sl, $sc, $si] = \App\Models\Intranet\Evenement::STATUTS[$evenement->statut]; @endphp
+                    <span class="evt-badge-suivi" style="background:{{ $sc }};"><i class="fas {{ $si }} me-1"></i>{{ $sl }}</span>
+                @elseif($evenement->est_en_cours)
                     <span class="evt-badge-live"><i class="fas fa-circle"></i> En cours</span>
                 @elseif($evenement->est_passe)
                     <span class="evt-badge-past">Événement passé</span>
@@ -42,6 +45,45 @@
             @endif
         </div>
     </header>
+
+    {{-- Déroulement : annulé, reporté, a eu lieu (visible de tous) --}}
+    @if($evenement->statut !== 'prevu')
+        @php [$sl, $sc, $si] = \App\Models\Intranet\Evenement::STATUTS[$evenement->statut]; @endphp
+        <div class="evt-suivi-bandeau" style="--c:{{ $sc }};">
+            <i class="fas {{ $si }}"></i>
+            <div>
+                <strong>{{ $evenement->statut === 'tenu' ? "L'événement a eu lieu" : ($evenement->statut === 'annule' ? 'Événement annulé' : 'Événement reporté') }}</strong>
+                @if($evenement->statut === 'reporte')
+                    — {{ $evenement->date_initiale ? 'initialement prévu le '.$evenement->date_initiale->translatedFormat('j F Y à H\hi').', ' : '' }}{{ $evenement->date_initiale ? 'nouvelle date : '.$evenement->date_debut->translatedFormat('l j F Y à H\hi') : 'nouvelle date à préciser' }}.
+                @endif
+                @if($evenement->statut_note)<div class="evt-suivi-note">{{ $evenement->statut_note }}</div>@endif
+                @if($evenement->statut_le)<div class="evt-suivi-qui">Indiqué le {{ $evenement->statut_le->translatedFormat('j F Y') }}@if($evenement->statutPar) par {{ trim($evenement->statutPar->prenoms.' '.$evenement->statutPar->name) }}@endif</div>@endif
+            </div>
+        </div>
+    @endif
+
+    {{-- Suivi par le créateur --}}
+    @if($evenement->peutSuivre(auth()->user()))
+        <div class="evt-suivi {{ $evenement->attend_suivi ? 'attente' : '' }}">
+            <div class="evt-suivi-texte">
+                @if($evenement->attend_suivi)
+                    <strong><i class="fas fa-circle-question me-1"></i>Cet événement est passé : a-t-il eu lieu ?</strong>
+                    <span>Indiquez son déroulement pour les participants et l'historique.</span>
+                @else
+                    <strong>Suivi de l'événement</strong>
+                    <span>Statut actuel : {{ $evenement->statut_libelle }}</span>
+                @endif
+            </div>
+            <div class="evt-suivi-actions">
+                @foreach(['tenu', 'reporte', 'annule', 'prevu'] as $st)
+                    @continue($st === $evenement->statut && $st !== 'reporte')
+                    @continue($st === 'prevu' && $evenement->statut === 'prevu')
+                    @php [$l, $c, $i] = \App\Models\Intranet\Evenement::STATUTS[$st]; @endphp
+                    <button type="button" class="btn btn-sm evt-suivi-btn" style="--c:{{ $c }};" data-suivi="{{ $st }}"><i class="fas {{ $i }} me-1"></i>{{ $st === 'prevu' ? 'Remettre à « prévu »' : ($st === 'reporte' && $evenement->statut === 'reporte' ? 'Modifier le report' : $l) }}</button>
+                @endforeach
+            </div>
+        </div>
+    @endif
 
     {{-- Infos clés --}}
     <div class="evt-info-grid">
@@ -112,7 +154,7 @@
 
     {{-- RSVP --}}
     @auth
-    @if($evenement->participants->contains('id', auth()->id()) || $evenement->inscription_requise || ! $evenement->est_passe)
+    @if($evenement->statut !== 'annule' && ($evenement->participants->contains('id', auth()->id()) || $evenement->inscription_requise || ! $evenement->est_passe))
     <div class="evt-rsvp">
         <div class="evt-rsvp-question">
             <strong>Allez-vous participer à cet événement ?</strong>
@@ -325,7 +367,72 @@
     <div class="lightbox-caption" id="lightboxCaption"></div>
 </div>
 
+@if($evenement->peutSuivre(auth()->user()))
+<div class="modal fade" id="modalSuivi" tabindex="-1" aria-labelledby="modalSuiviTitre">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="POST" action="{{ route('intranet.evenements.suivi', $evenement) }}">
+            @csrf
+            <input type="hidden" name="statut" id="suiviStatut">
+            <div class="modal-header"><h5 class="modal-title" id="modalSuiviTitre">Suivi de l'événement</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
+            <div class="modal-body">
+                <div data-pour="reporte" class="row g-2 mb-2">
+                    <div class="col-12 text-muted" style="font-size:.82rem;">Nouvelle date (laissez vide si elle n'est pas encore connue). La date d'origine est conservée.</div>
+                    <div class="col-md-6"><label class="form-label" for="suiviDebut">Nouveau début</label><input type="datetime-local" class="form-control" id="suiviDebut" name="nouvelle_date_debut"></div>
+                    <div class="col-md-6"><label class="form-label" for="suiviFin">Nouvelle fin</label><input type="datetime-local" class="form-control" id="suiviFin" name="nouvelle_date_fin"></div>
+                </div>
+                <label class="form-label" for="suiviNote" id="suiviNoteLib">Note</label>
+                <textarea class="form-control" id="suiviNote" name="note" rows="3" maxlength="3000"></textarea>
+                <div class="form-text" id="suiviAide"></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button><button class="btn btn-primary" id="suiviValider">Enregistrer</button></div>
+        </form>
+    </div>
+</div>
+@endif
+
+@push('styles')
+<style>
+.evt-badge-suivi { color:#fff; font-size:.75rem; font-weight:700; padding:.25rem .6rem; border-radius:999px; }
+.evt-suivi-bandeau { display:flex; gap:.75rem; align-items:flex-start; margin:1rem 0; padding:.85rem 1rem; border-radius:12px; border:1px solid color-mix(in srgb, var(--c) 35%, transparent); background:color-mix(in srgb, var(--c) 8%, #fff); color:#1E293B; font-size:.9rem; }
+.evt-suivi-bandeau > i { color:var(--c); font-size:1.2rem; margin-top:.1rem; }
+.evt-suivi-note { margin-top:.35rem; white-space:pre-line; color:#334155; }
+.evt-suivi-qui { margin-top:.25rem; font-size:.75rem; color:#64748B; }
+.evt-suivi { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; justify-content:space-between; margin:1rem 0; padding:.8rem 1rem; border:1px dashed #CBD5E1; border-radius:12px; background:#F8FAFC; }
+.evt-suivi.attente { border:1px solid #FCD34D; background:#FFFBEB; }
+.evt-suivi-texte { display:flex; flex-direction:column; font-size:.88rem; }
+.evt-suivi-texte span { color:#64748B; font-size:.8rem; }
+.evt-suivi-actions { display:flex; flex-wrap:wrap; gap:.4rem; }
+.evt-suivi-btn { border:1px solid var(--c); color:var(--c); background:#fff; font-weight:600; }
+.evt-suivi-btn:hover, .evt-suivi-btn:focus-visible { background:var(--c); color:#fff; }
+</style>
+@endpush
+
 @push('scripts')
+@if($evenement->peutSuivre(auth()->user()))
+<script>
+(function () {
+    const m = document.getElementById('modalSuivi'); if (!m) return;
+    const modale = new bootstrap.Modal(m), $ = id => document.getElementById(id);
+    // [titre, libellé du champ, exemple dans le champ, aide sous le champ, obligatoire]
+    const TEXTES = {
+        tenu:    ["L'événement a eu lieu", 'Compte rendu (facultatif)', 'Participation, décisions, suites à donner…', '', false],
+        reporte: ["Reporter l'événement", 'Motif du report (facultatif)', 'Ex. : salle indisponible, intervenant absent…', 'Le motif et la nouvelle date sont communiqués aux participants.', false],
+        annule:  ["Annuler l'événement", "Motif de l'annulation", 'Ex. : budget non validé, report sine die…', 'Obligatoire : il est communiqué aux participants.', true],
+        prevu:   ['Remettre à « prévu »', 'Note (facultative)', '', '', false],
+    };
+    document.querySelectorAll('[data-suivi]').forEach(b => b.addEventListener('click', function () {
+        const st = b.dataset.suivi, t = TEXTES[st];
+        $('suiviStatut').value = st; $('modalSuiviTitre').textContent = t[0]; $('suiviNoteLib').textContent = t[1];
+        $('suiviNote').placeholder = t[2]; $('suiviAide').textContent = t[3]; $('suiviNote').required = t[4];
+        $('suiviNote').value = @json($evenement->statut_note ?? '') && st === @json($evenement->statut) ? @json($evenement->statut_note ?? '') : '';
+        m.querySelectorAll('[data-pour]').forEach(el => { el.hidden = el.dataset.pour !== st; el.querySelectorAll('input').forEach(i => i.disabled = el.hidden); });
+        $('suiviValider').className = 'btn ' + (st === 'annule' ? 'btn-danger' : 'btn-primary');
+        modale.show();
+    }));
+})();
+</script>
+@endif
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const lightbox = document.getElementById('lightbox');

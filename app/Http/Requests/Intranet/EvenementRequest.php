@@ -29,7 +29,7 @@ class EvenementRequest extends FormRequest
             'inscription_requise' => ['nullable', 'boolean'],
             'rappel_minutes'    => ['nullable', 'integer', 'min:0'],
             'couleur'           => ['nullable', 'string', 'max:20'],
-            'statut'            => ['nullable', 'in:prevu,en_cours,termine,annule'],
+            'statut'            => ['nullable', 'in:prevu,tenu,reporte,annule'],   // suivi : voir EvenementController::suivi
             'recurrence'        => ['nullable', 'in:aucune,quotidienne,hebdomadaire,mensuelle,annuelle'],
             'recurrence_jusqu_au' => ['nullable', 'date', 'after:date_debut'],
 

@@ -9,6 +9,13 @@
 </ol>
 @endsection
 
+@push('styles')
+<style>
+.evt-badge-suivi { color:#fff; font-size:.68rem; font-weight:700; padding:.15rem .5rem; border-radius:999px; }
+.evt-card.annule .evt-title { text-decoration:line-through; opacity:.7; }
+</style>
+@endpush
+
 @section('content')
 <div class="page-intranet">
 
@@ -47,6 +54,10 @@
             <option value="">Tous</option>
             <option value="avenir" @selected(request('statut') === 'avenir')>À venir</option>
             <option value="passes" @selected(request('statut') === 'passes')>Passés</option>
+            <option value="tenu" @selected(request('statut') === 'tenu')>Ont eu lieu</option>
+            <option value="reporte" @selected(request('statut') === 'reporte')>Reportés</option>
+            <option value="annule" @selected(request('statut') === 'annule')>Annulés</option>
+            @if($aRenseigner)<option value="a_renseigner" @selected(request('statut') === 'a_renseigner')>Mes événements passés à renseigner ({{ $aRenseigner }})</option>@endif
         </select>
         @if(request('q') || request('type') || request('statut'))
         <a href="{{ route('intranet.evenements.index') }}" class="btn-reset">
@@ -55,10 +66,18 @@
         @endif
     </form>
 
+    @if($aRenseigner && request('statut') !== 'a_renseigner')
+        <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2 py-2" style="font-size:.86rem;">
+            <i class="fas fa-circle-question"></i>
+            <span class="flex-grow-1">{{ $aRenseigner }} de vos événements {{ $aRenseigner > 1 ? 'sont passés' : 'est passé' }} sans que son déroulement soit indiqué (a eu lieu, reporté, annulé).</span>
+            <a href="{{ route('intranet.evenements.index', ['statut' => 'a_renseigner']) }}" class="btn btn-sm btn-warning">Les renseigner</a>
+        </div>
+    @endif
+
     @if($evenements->count())
     <div class="evenements-grid">
         @foreach($evenements as $ev)
-        <article class="evt-card" style="--accent: {{ $ev->couleur_affichee }};">
+        <article class="evt-card {{ $ev->statut === 'annule' ? 'annule' : '' }}" style="--accent: {{ $ev->couleur_affichee }};">
 
             {{-- Date à gauche --}}
             <div class="evt-date">
@@ -73,10 +92,13 @@
                     @if($ev->type)
                         <span class="evt-type">{{ $ev->type->nom }}</span>
                     @endif
-                    @if($ev->est_en_cours)
+                    @if($ev->statut !== 'prevu')
+                        @php [$sl, $sc, $si] = \App\Models\Intranet\Evenement::STATUTS[$ev->statut]; @endphp
+                        <span class="evt-badge-suivi" style="background:{{ $sc }};"><i class="fas {{ $si }} me-1"></i>{{ $sl }}</span>
+                    @elseif($ev->est_en_cours)
                         <span class="evt-badge-live"><i class="fas fa-circle"></i> En cours</span>
                     @elseif($ev->est_passe)
-                        <span class="evt-badge-past">Passé</span>
+                        <span class="evt-badge-past">{{ $ev->created_by === auth()->id() ? 'Passé · à renseigner' : 'Passé' }}</span>
                     @endif
                 </div>
 

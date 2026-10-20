@@ -19,6 +19,7 @@ class Push
         'messages' => ['Messages', 'Messagerie instantanée et discussions de groupe'],
         'taches' => ['Tâches', 'Tâche assignée, tâche à valider'],
         'rh' => ['Ressources humaines', "Demandes d'absence à traiter"],
+        'agenda' => ['Agenda', 'Événement annulé ou reporté'],
     ];
 
     /** Texte d'un message pour une notification : mentions « @[Titre](type:id) » réduites à « @Titre », sans balises. */

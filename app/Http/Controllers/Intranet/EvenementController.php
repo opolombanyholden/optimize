@@ -12,6 +12,7 @@ use App\Models\Intranet\PieceJointe;
 use App\Models\Intranet\TypeEvenement;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -29,14 +30,18 @@ class EvenementController extends Controller
             ->when($request->filled('statut'), function ($q) use ($request) {
                 if ($request->statut === 'avenir') $q->aVenir();
                 if ($request->statut === 'passes') $q->passes();
+                if (in_array($request->statut, ['tenu', 'reporte', 'annule'], true)) $q->where('statut', $request->statut);
+                // Mes événements passés dont le déroulement n'est pas encore renseigné
+                if ($request->statut === 'a_renseigner') $q->where('created_by', auth()->id())->whereIn('statut', ['prevu', 'reporte'])->where('date_fin', '<', now());
             })
             ->orderByDesc('date_debut')
             ->paginate(12)
             ->withQueryString();
 
         $types = TypeEvenement::orderBy('nom')->get();
+        $aRenseigner = Evenement::where('created_by', auth()->id())->whereIn('statut', ['prevu', 'reporte'])->where('date_fin', '<', now())->count();
 
-        return view('intranet.evenements.index', compact('evenements', 'types'));
+        return view('intranet.evenements.index', compact('evenements', 'types', 'aRenseigner'));
     }
 
     // ──────────────────────────────────────────────────────
@@ -59,14 +64,16 @@ class EvenementController extends Controller
             ->when($start && $end, fn($q) => $q->entreDates($start, $end))
             ->get()
             ->map(function (Evenement $e) {
+                $suivi = ['annule' => 'Annulé · ', 'reporte' => 'Reporté · '][$e->statut] ?? '';
                 return [
                     'id'              => $e->id,
-                    'title'           => $e->titre,
+                    'title'           => $suivi.$e->titre,
+                    'classNames'      => $e->statut === 'annule' ? ['evt-annule'] : [],
                     'start'           => $e->date_debut->toIso8601String(),
                     'end'             => $e->date_fin->toIso8601String(),
                     'allDay'          => (bool) $e->journee_entiere,
-                    'backgroundColor' => $e->couleur_affichee,
-                    'borderColor'     => $e->couleur_affichee,
+                    'backgroundColor' => $e->statut === 'annule' ? '#94A3B8' : $e->couleur_affichee,
+                    'borderColor'     => $e->statut === 'annule' ? '#94A3B8' : $e->couleur_affichee,
                     'url'             => route('intranet.evenements.show', $e),
                     'extendedProps'   => [
                         'lieu'      => $e->lieu,
@@ -294,6 +301,55 @@ class EvenementController extends Controller
             'text'  => trim(($c->prenoms ?? '') . ' ' . $c->nom),
             'email' => $c->email,
         ]));
+    }
+
+    /**
+     * Suivi par le créateur : a eu lieu (compte rendu), reporté (nouvelle date ou « à préciser », motif), annulé (motif),
+     * ou retour à « prévu ». Les participants sont prévenus d'une annulation ou d'un report.
+     */
+    public function suivi(Request $request, Evenement $evenement)
+    {
+        abort_unless($evenement->peutSuivre($request->user()), 403, "Seul le créateur de l'événement peut indiquer son déroulement.");
+        $d = $request->validate([
+            'statut' => ['required', 'in:'.implode(',', array_keys(Evenement::STATUTS))],
+            'note' => ['nullable', 'string', 'max:3000', 'required_if:statut,annule'],
+            'nouvelle_date_debut' => ['nullable', 'date'],
+            'nouvelle_date_fin' => ['nullable', 'date', 'after_or_equal:nouvelle_date_debut'],
+        ], [
+            'note.required_if' => "Indiquez le motif de l'annulation : il est communiqué aux participants.",
+            'nouvelle_date_fin.after_or_equal' => 'La nouvelle fin doit suivre le nouveau début.',
+        ]);
+
+        $d['note'] = $d['note'] ?? null;
+        $avant = $evenement->statut;
+        $maj = ['statut' => $d['statut'], 'statut_note' => $d['note'] ?? null, 'statut_le' => now(), 'statut_par' => $request->user()->id];
+        if ($d['statut'] === 'reporte' && !empty($d['nouvelle_date_debut'])) {
+            // Nouvelle date : la durée est conservée si la fin n'est pas précisée ; la date d'origine est gardée
+            $debut = Carbon::parse($d['nouvelle_date_debut']);
+            $duree = $evenement->date_debut && $evenement->date_fin ? $evenement->date_debut->diffInMinutes($evenement->date_fin) : 60;
+            $maj['date_initiale'] = $evenement->date_initiale ?? $evenement->date_debut;
+            $maj['date_debut'] = $debut;
+            $maj['date_fin'] = !empty($d['nouvelle_date_fin']) ? Carbon::parse($d['nouvelle_date_fin']) : $debut->copy()->addMinutes((int) $duree);
+        }
+        $evenement->update($maj);
+
+        // Participants prévenus d'une annulation ou d'un report
+        if (in_array($d['statut'], ['annule', 'reporte'], true) && $avant !== $d['statut'] || ($d['statut'] === 'reporte' && isset($maj['date_debut']))) {
+            $ids = $evenement->participants()->wherePivotIn('statut', ['invite', 'confirme', 'peut_etre'])->pluck('users.id');
+            \App\Services\Push::envoyer($ids, 'agenda', [
+                'titre' => ($d['statut'] === 'annule' ? 'Événement annulé : ' : 'Événement reporté : ').$evenement->titre,
+                'corps' => $d['statut'] === 'reporte'
+                    ? (isset($maj['date_debut']) ? 'Nouvelle date : '.$evenement->date_debut->translatedFormat('l j F Y à H\hi').'.' : 'Nouvelle date à préciser.').($d['note'] ? ' '.$d['note'] : '')
+                    : (string) $d['note'],
+                'url' => route('intranet.evenements.show', $evenement),
+                'tag' => 'evenement-'.$evenement->id,
+            ]);
+        }
+
+        $messages = ['prevu' => 'Événement de nouveau prévu.', 'tenu' => 'Événement marqué comme ayant eu lieu.',
+                     'reporte' => isset($maj['date_debut']) ? 'Événement reporté au '.$evenement->date_debut->translatedFormat('j F Y à H\hi').'.' : 'Événement reporté (nouvelle date à préciser).',
+                     'annule' => 'Événement annulé.'];
+        return back()->with('success', $messages[$d['statut']].(in_array($d['statut'], ['annule', 'reporte'], true) ? ' Les participants sont prévenus.' : ''));
     }
 
     /**

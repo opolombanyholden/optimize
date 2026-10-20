@@ -27,6 +27,15 @@ class Evenement extends Model
         'statut', 'is_public', 'type_evenement_id', 'created_by',
         'recurrence', 'recurrence_jusqu_au', 'parent_recurrence_id',
         'capacite_max', 'inscription_requise', 'rappel_minutes', 'vues_count',
+        'statut_note', 'statut_le', 'statut_par', 'date_initiale',
+    ];
+
+    /** Suivi par le créateur : statut => [libellé, couleur, icône]. */
+    public const STATUTS = [
+        'prevu'   => ['Prévu', '#4F46E5', 'fa-calendar-day'],
+        'tenu'    => ['A eu lieu', '#059669', 'fa-circle-check'],
+        'reporte' => ['Reporté', '#D97706', 'fa-calendar-plus'],
+        'annule'  => ['Annulé', '#DC2626', 'fa-ban'],
     ];
 
     protected $casts = [
@@ -40,6 +49,8 @@ class Evenement extends Model
         'capacite_max'         => 'integer',
         'rappel_minutes'       => 'integer',
         'vues_count'           => 'integer',
+        'statut_le'            => 'datetime',
+        'date_initiale'        => 'datetime',
     ];
 
     protected $appends = ['media_url', 'couleur_affichee'];
@@ -119,6 +130,28 @@ class Evenement extends Model
     public function getCouleurAfficheeAttribute(): string
     {
         return $this->couleur ?: ($this->type?->couleur ?? '#7C3AED');
+    }
+
+    public function statutPar()
+    {
+        return $this->belongsTo(User::class, 'statut_par');
+    }
+
+    public function getStatutLibelleAttribute(): string
+    {
+        return self::STATUTS[$this->statut][0] ?? 'Prévu';
+    }
+
+    /** Le créateur (ou un super-administrateur) indique si l'événement a eu lieu, est reporté ou annulé. */
+    public function peutSuivre(?User $u): bool
+    {
+        return $u && ((int) $this->created_by === $u->id || $u->hasRole('super-admin'));
+    }
+
+    /** Événement passé dont on ne sait pas encore s'il a eu lieu. */
+    public function getAttendSuiviAttribute(): bool
+    {
+        return in_array($this->statut, ['prevu', 'reporte'], true) && $this->est_passe;
     }
 
     public function getEstPasseAttribute(): bool
