@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Concerns\ManipuleTableurs;
 use App\Http\Controllers\Controller;
 use App\Models\Referentiel\Poste;
+use App\Models\Employee;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +26,7 @@ class UserController extends Controller
 
     public function index(Request $request)
     {
-        $users = $this->buildQuery($request)
+        $users = $this->buildQuery($request)->with('employee:id,user_id')
             ->paginate(20)
             ->withQueryString();
 
@@ -34,6 +35,7 @@ class UserController extends Controller
             'total'   => User::count(),
             'actifs'  => User::where('statut', 1)->count(),
             'inactifs'=> User::where('statut', 0)->orWhereNull('statut')->count(),
+            'sans_fiche' => User::whereDoesntHave('employee')->count(),
         ];
 
         // Postes proposés : référentiel RH « Postes » (valeurs actives)
@@ -84,8 +86,9 @@ class UserController extends Controller
         if (!empty($data['roles'])) {
             $user->syncRoles($data['roles']);
         }
+        [, $fiche] = \App\Services\Profil::ficheEmploye($user);
 
-        $msg = "Utilisateur créé.";
+        $msg = "Utilisateur créé".($fiche === 'rattachee' ? ', rattaché à sa fiche employé existante.' : ' avec sa fiche employé.');
         if ($motDePasseGenere) $msg .= " Mot de passe temporaire : {$motDePasseGenere} (à communiquer au collaborateur).";
 
         return redirect()->route('admin.users.index')->with('success', $msg);
@@ -113,6 +116,54 @@ class UserController extends Controller
         }
 
         return back()->with('success', 'Utilisateur mis à jour.');
+    }
+
+    // ═══ Fiches employés (lien compte ↔ fiche RH) ═════════════
+
+    /** Crée (ou rattache) la fiche employé d'un compte qui n'en a pas. */
+    public function ficheEmploye(User $user)
+    {
+        [$e, $action] = \App\Services\Profil::ficheEmploye($user);
+        $nom = trim("{$user->prenoms} {$user->name}");
+        return back()->with('success', match ($action) {
+            'creee'     => "Fiche employé créée pour {$nom}.",
+            'rattachee' => "{$nom} est rattaché à la fiche employé existante (même email ou matricule).",
+            default     => "{$nom} a déjà une fiche employé.",
+        });
+    }
+
+    /** Comptes sans fiche employé, à créer ou rattacher en volume. */
+    public function fichesEmployes(Request $request)
+    {
+        $comptes = User::query()->whereDoesntHave('employee')
+            ->when($request->q, fn($q, $s) => $q->where(fn($w) => $w->where('name', 'ilike', "%{$s}%")
+                ->orWhere('prenoms', 'ilike', "%{$s}%")->orWhere('email', 'ilike', "%{$s}%")->orWhere('matricule', 'ilike', "%{$s}%")))
+            ->when($request->statut !== null && $request->statut !== '', fn($q) => $q->where('statut', (int) $request->statut))
+            ->orderByRaw("lower(coalesce(nullif(prenoms, ''), name))")->orderBy('name')
+            ->get(['id', 'name', 'prenoms', 'email', 'matricule', 'poste', 'statut']);
+
+        // Fiches sans compte qui correspondent (même email, sinon même matricule) : rattachées plutôt que dupliquées
+        $libres = Employee::query()->whereNull('user_id')->get(['id', 'noms', 'prenoms', 'email', 'matricule']);
+        $parEmail = $libres->filter(fn($e) => $e->email)->keyBy(fn($e) => mb_strtolower($e->email));
+        $parMatricule = $libres->filter(fn($e) => $e->matricule)->keyBy('matricule');
+        $comptes->each(fn(User $u) => $u->fiche_libre = $parEmail[mb_strtolower($u->email)] ?? ($u->matricule ? ($parMatricule[$u->matricule] ?? null) : null));
+
+        $stats = ['sans_fiche' => User::whereDoesntHave('employee')->count(), 'comptes' => User::count()];
+        return view('admin.users.fiches-employes', compact('comptes', 'stats'));
+    }
+
+    public function fichesEmployesStore(Request $request)
+    {
+        $ids = $request->validate(['users' => 'required|array|min:1|max:1000', 'users.*' => 'integer'])['users'];
+        $bilan = ['creee' => 0, 'rattachee' => 0, 'existante' => 0];
+        DB::transaction(function () use ($ids, &$bilan) {
+            foreach (User::whereIn('id', $ids)->orderBy('id')->get() as $u) {
+                $bilan[\App\Services\Profil::ficheEmploye($u)[1]]++;
+            }
+        });
+        return redirect()->route('admin.users.fiches-employes')->with('success',
+            "{$bilan['creee']} fiche(s) employé créée(s), {$bilan['rattachee']} compte(s) rattaché(s) à une fiche existante."
+            .($bilan['existante'] ? " {$bilan['existante']} avai(en)t déjà une fiche." : ''));
     }
 
     public function toggleActif(User $user)
@@ -346,13 +397,14 @@ class UserController extends Controller
                         'must_change_password' => $mustChange,
                     ]);
                     if (!$op['mdp']) $identifiants[] = ['email' => $user->email, 'nom' => trim("{$user->prenoms} {$user->name}"), 'mdp' => $mdp];
+                    \App\Services\Profil::ficheEmploye($user);   // fiche employé créée (ou rattachée) avec le compte
                     $crees++;
                 }
                 if ($op['roles'] !== null) $user->syncRoles($op['roles']);
             }
         });
 
-        $msg = "Import terminé : {$crees} créé(s), {$majs} mis à jour.";
+        $msg = "Import terminé : {$crees} créé(s) avec leur fiche employé, {$majs} mis à jour.";
         if ($erreurs) $msg .= ' '.count($erreurs).' ligne(s) ignorée(s).';
 
         return redirect()->route('admin.users.index')

@@ -16,20 +16,44 @@ class Profil
     /** Fiche RH du collaborateur : existante, rattachée (même email ou matricule), ou créée. */
     public static function employe(User $u, bool $creer = true): ?Employee
     {
-        if ($e = $u->employee) return $e;
-        $e = Employee::whereNull('user_id')->where(function ($q) use ($u) {
+        if ($u->employee) return $u->employee;
+        if (!$creer) {
+            $e = self::ficheCorrespondante($u);
+            if ($e) { $e->update(['user_id' => $u->id]); $u->setRelation('employee', $e); }
+            return $e;
+        }
+        return self::ficheEmploye($u)[0];
+    }
+
+    /** Fiche sans compte portant le même email ou le même matricule que le compte. */
+    public static function ficheCorrespondante(User $u): ?Employee
+    {
+        return Employee::query()->whereNull('user_id')->where(function ($q) use ($u) {
             $q->whereRaw('lower(email) = ?', [mb_strtolower($u->email)]);
             if ($u->matricule) $q->orWhere('matricule', $u->matricule);
-        })->first();
-        if ($e) { $e->update(['user_id' => $u->id]); return $u->setRelation('employee', $e)->employee; }
-        if (!$creer) return null;
+        })->orderBy('id')->first();
+    }
+
+    /**
+     * Lie le compte à sa fiche employé : la fiche déjà liée, sinon une fiche sans compte au même email
+     * ou matricule, sinon une fiche créée à partir du compte.
+     * @return array{0: Employee, 1: 'existante'|'rattachee'|'creee'}
+     */
+    public static function ficheEmploye(User $u): array
+    {
+        if ($e = $u->employee()->first()) return [$u->setRelation('employee', $e)->employee, 'existante'];
+        if ($e = self::ficheCorrespondante($u)) {
+            $e->update(['user_id' => $u->id]);
+            return [$u->setRelation('employee', $e)->employee, 'rattachee'];
+        }
+        // Matricule déjà porté par une autre fiche (liée à un autre compte) : fiche créée sans matricule
+        $matricule = $u->matricule && !Employee::query()->where('matricule', $u->matricule)->exists() ? $u->matricule : null;
         $e = Employee::create([
             'user_id' => $u->id, 'noms' => $u->name, 'prenoms' => $u->prenoms ?: '-', 'email' => $u->email,
-            'contact' => $u->contact ?: null, 'matricule' => $u->matricule, 'poste' => $u->poste,
+            'contact' => $u->contact ?: null, 'matricule' => $matricule, 'poste' => $u->poste,
             'date_naissance' => $u->date_naissance, 'date_embauche' => $u->date_embauche, 'statut' => 1,
         ]);
-        $u->setRelation('employee', $e);
-        return $e;
+        return [$u->setRelation('employee', $e)->employee, 'creee'];
     }
 
     /** Contacts d'urgence du collaborateur (affiliés RH marqués). */

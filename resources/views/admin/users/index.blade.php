@@ -21,6 +21,10 @@
                 <li><span class="dropdown-item-text text-muted" style="font-size:.72rem;">Les filtres actifs sont appliqués</span></li>
             </ul>
         </div>
+        <a href="{{ route('admin.users.fiches-employes') }}" class="btn btn-outline-secondary" title="Comptes sans fiche employé : création en volume">
+            <i class="fas fa-id-card me-1"></i> Fiches employés
+            @if($stats['sans_fiche'])<span class="badge rounded-pill bg-warning text-dark ms-1">{{ $stats['sans_fiche'] }}</span>@endif
+        </a>
         <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#importUserModal"><i class="fas fa-file-import me-1"></i> Importer</button>
         <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createUserModal"><i class="fas fa-user-plus me-1"></i> Nouvel utilisateur</button>
     </div>
@@ -90,7 +94,7 @@ document.getElementById('btnDownloadIdentifiants').addEventListener('click', fun
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0" style="font-size:.85rem;">
             <thead style="background:#F8FAFC;"><tr>
-                <th class="ps-3">Utilisateur</th><th>Email</th><th>Matricule</th><th>Rôles</th>
+                <th class="ps-3">Utilisateur</th><th>Email</th><th>Matricule</th><th>Rôles</th><th>Fiche employé</th>
                 <th class="text-center">Statut</th><th class="text-end pe-3">Actions</th>
             </tr></thead>
             <tbody>
@@ -108,6 +112,15 @@ document.getElementById('btnDownloadIdentifiants').addEventListener('click', fun
                         @empty
                             <span class="text-muted" style="font-size:.75rem;">Aucun</span>
                         @endforelse
+                    </td>
+                    <td>
+                        @if($u->employee)
+                            <a href="{{ route('rh.employees.show', $u->employee->id) }}" class="text-decoration-none" style="font-size:.78rem;"><i class="fas fa-id-card me-1"></i>Voir la fiche</a>
+                        @else
+                            <form action="{{ route('admin.users.fiche-employe', $u) }}" method="POST" class="d-inline">@csrf
+                                <button class="btn btn-sm btn-outline-success py-0 text-nowrap" title="Créer la fiche RH de ce compte (ou le rattacher à une fiche existante au même email / matricule)"><i class="fas fa-plus me-1"></i>Créer la fiche</button>
+                            </form>
+                        @endif
                     </td>
                     <td class="text-center">
                         @if($u->statut)<span class="badge bg-success">Actif</span>
@@ -130,7 +143,7 @@ document.getElementById('btnDownloadIdentifiants').addEventListener('click', fun
                     </td>
                 </tr>
                 @empty
-                <tr><td colspan="6" class="text-center text-muted py-4">Aucun utilisateur trouvé.</td></tr>
+                <tr><td colspan="7" class="text-center text-muted py-4">Aucun utilisateur trouvé.</td></tr>
                 @endforelse
             </tbody>
         </table>

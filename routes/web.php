@@ -1431,6 +1431,9 @@ Route::middleware(['auth'])->group(function () {
         Route::get   ('users/export',          [$uc, 'export'])->name('users.export');
         Route::get   ('users/import/modele',   [$uc, 'importTemplate'])->name('users.import.template');
         Route::post  ('users/import',          [$uc, 'import'])->name('users.import');
+        Route::get   ('users/fiches-employes', [$uc, 'fichesEmployes'])->name('users.fiches-employes');
+        Route::post  ('users/fiches-employes', [$uc, 'fichesEmployesStore'])->name('users.fiches-employes.store');
+        Route::post  ('users/{user}/fiche-employe', [$uc, 'ficheEmploye'])->name('users.fiche-employe');
         Route::put   ('users/{user}',          [$uc, 'update'])->name('users.update');
         Route::delete('users/{user}',          [$uc, 'destroy'])->name('users.destroy');
         Route::post  ('users/{user}/toggle',   [$uc, 'toggleActif'])->name('users.toggle');
