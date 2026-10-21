@@ -106,7 +106,13 @@ class MonProfilController extends Controller
         $chemin = \App\Support\ImageLegere::stockerAvatar($request->file('photo'));   // 400 px, 100 Ko au plus
         $u->update(['profile_photo_path' => $chemin, 'photo_statut' => 'en_attente', 'photo_motif' => null, 'photo_controle_par' => null, 'photo_controle_le' => null]);
         if ($ancien && !preg_match('#^https?://#', $ancien)) Storage::disk('public')->delete($ancien);
-        return $this->retour('photo', 'Photo enregistrée : elle sera visible de tous après validation par les RH.');
+        $message = 'Photo enregistrée : elle sera visible de tous après validation par les RH.';
+        if ($request->wantsJson()) {   // envoi depuis le recadrage : la page se recharge et affiche le message
+            Profil::oublier($u);
+            session()->flash('success', $message);
+            return response()->json(['ok' => true]);
+        }
+        return $this->retour('photo', $message);
     }
 
     // ── Contact en cas d'urgence (affilié RH) ──

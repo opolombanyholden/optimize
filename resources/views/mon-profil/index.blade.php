@@ -517,9 +517,20 @@
         const b = this; b.disabled = true;
         canvas.toBlob(function (blob) {
             const fd = new FormData(); fd.append('_token', CSRF); fd.append('photo', blob, 'photo.jpg');
-            fetch(@json(route('mon-profil.photo')), { method: 'POST', body: fd, headers: { Accept: 'text/html' } })
-                .then(r => { if (!r.ok) return Promise.reject(); location.hash = 'photo'; location.reload(); })
-                .catch(() => { b.disabled = false; alert("La photo n'a pas pu être enregistrée. Réessayez."); });
+            fetch(@json(route('mon-profil.photo')), { method: 'POST', body: fd, headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+                .then(async function (r) {
+                    if (r.ok) { location.hash = 'photo'; location.reload(); return; }
+                    // Cause précise plutôt qu'un message générique
+                    let d = {}; try { d = await r.json(); } catch (e) {}
+                    const erreurs = d.errors ? Object.values(d.errors).flat().join(' ') : '';
+                    throw new Error({
+                        419: 'Votre session a expiré : rechargez la page (F5), puis recommencez.',
+                        413: 'Photo trop lourde pour le serveur : choisissez une image plus légère.',
+                        429: 'Trop d\'essais en peu de temps : patientez une minute, puis recommencez.',
+                        422: erreurs || 'La photo a été refusée.',
+                    }[r.status] || ('Erreur du serveur (code ' + r.status + ')' + (d.message ? ' : ' + d.message : '') + '. Prévenez l\'administrateur si elle persiste.'));
+                })
+                .catch(function (e) { b.disabled = false; alert("La photo n'a pas pu être enregistrée.\n\n" + (e && e.message && !/fetch|network/i.test(e.message) ? e.message : 'Connexion au serveur impossible : vérifiez votre réseau, puis réessayez.')); });
         }, 'image/jpeg', 0.9);
     });
     dessiner();
