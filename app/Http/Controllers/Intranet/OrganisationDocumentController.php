@@ -17,7 +17,7 @@ class OrganisationDocumentController extends Controller
     {
         $data = $request->validate([
             'type_document_id' => ['required', 'exists:intranet_types_documents,id'],
-            'fichier'          => ['required', 'file', 'max:20480', 'mimes:pdf,jpg,jpeg,png,doc,docx,xls,xlsx'],
+            'fichier'          => ['required', ...\App\Support\Fichiers::regles('piece', 20480)],
             'date_expiration'  => ['nullable', 'date'],
             'notes'            => ['nullable', 'string'],
         ]);

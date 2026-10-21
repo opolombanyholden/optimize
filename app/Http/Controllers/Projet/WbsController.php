@@ -65,6 +65,8 @@ class WbsController extends Controller
             $rules['date_fin'] .= '|before_or_equal:' . $projet->date_fin->format('Y-m-d');
         }
 
+        $rules['pieces_jointes'] = 'nullable|array|max:20';
+        $rules['pieces_jointes.*'] = \App\Support\Fichiers::regles('ged', 51200);
         $request->validate($rules, [
             'date_debut.after_or_equal' => 'La date de début ne peut pas être antérieure à celle du projet (' . $projet->date_debut?->format('d/m/Y') . ').',
             'date_fin.before_or_equal'  => 'La date de fin ne peut pas dépasser celle du projet (' . $projet->date_fin?->format('d/m/Y') . ').',
@@ -139,6 +141,8 @@ class WbsController extends Controller
             $rules['date_fin'] .= '|before_or_equal:' . $projet->date_fin->format('Y-m-d');
         }
 
+        $rules['pieces_jointes'] = 'nullable|array|max:20';
+        $rules['pieces_jointes.*'] = \App\Support\Fichiers::regles('ged', 51200);
         $request->validate($rules, [
             'date_debut.after_or_equal' => 'La date de début ne peut pas être antérieure à celle du projet (' . $projet->date_debut?->format('d/m/Y') . ').',
             'date_fin.before_or_equal'  => 'La date de fin ne peut pas dépasser celle du projet (' . $projet->date_fin?->format('d/m/Y') . ').',

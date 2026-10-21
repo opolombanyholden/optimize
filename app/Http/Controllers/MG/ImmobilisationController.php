@@ -149,7 +149,7 @@ class ImmobilisationController extends Controller
             'affecte_a' => 'nullable|exists:employees,id',
             'entite_id' => 'nullable|exists:entites,id',
             'statut' => 'nullable|integer|in:0,1',
-            'pieces_jointes.*' => 'nullable|file|max:20480',
+            'pieces_jointes.*' => ['nullable', ...\App\Support\Fichiers::regles('piece', 20480)],
         ]);
     }
 }

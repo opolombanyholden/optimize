@@ -216,6 +216,7 @@ class TacheController extends Controller
     public function soumettre(Request $request, Tache $tache)
     {
         // Justificatifs lors de la soumission
+        $request->validate(['justificatifs' => 'nullable|array|max:20', 'justificatifs.*' => \App\Support\Fichiers::regles('piece', 51200)]);
         if ($request->hasFile('justificatifs')) {
             $tache->attacherFichiers($request->file('justificatifs'), self::FOLDER . '/' . $tache->id . '/justificatifs');
             $tache->ajouterHistorique('piece_jointe_ajoutee', 'Pièces justificatives ajoutées lors de la soumission');

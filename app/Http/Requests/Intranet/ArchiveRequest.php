@@ -26,9 +26,9 @@ class ArchiveRequest extends FormRequest
             'dossier_id'               => ['nullable', 'exists:intranet_archive_dossiers,id'],
             'is_confidentiel'          => ['nullable', 'boolean'],
 
-            'fichier'       => [$this->isMethod('POST') ? 'required' : 'nullable', 'file', 'max:102400'],
+            'fichier'       => [$this->isMethod('POST') ? 'required' : 'nullable', ...\App\Support\Fichiers::regles('ged', 102400)],
             'pieces_jointes'   => ['nullable', 'array'],
-            'pieces_jointes.*' => ['file', 'max:51200'],
+            'pieces_jointes.*' => [...\App\Support\Fichiers::regles('ged', 51200)],
 
             'visibilite'         => ['nullable', 'in:public,prive,brouillon'],
             'likes_actifs'       => ['nullable', 'boolean'],

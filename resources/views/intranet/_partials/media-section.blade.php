@@ -24,7 +24,7 @@
             </div>
         @endif
         <input type="file" name="media_principal" class="form-control"
-               accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx">
+               accept="{{ \App\Support\Fichiers::accept('image', 'video', 'document') }}">
         <small class="form-hint">Image, vidéo ou document. Maximum 50 Mo.</small>
     </div>
 </div>
@@ -49,7 +49,7 @@
                 @endforeach
             </div>
         @endif
-        <input type="file" name="pieces_jointes[]" class="form-control" multiple>
+        <input type="file" accept="{{ \App\Support\Fichiers::accept('ged') }}" name="pieces_jointes[]" class="form-control" multiple>
         <small class="form-hint">Plusieurs fichiers possibles. Maximum 50 Mo par fichier.</small>
     </div>
 </div>

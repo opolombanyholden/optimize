@@ -88,7 +88,7 @@
                 </div>
                 <div class="col-12">
                     <label class="form-label">Pièces jointes (BL scanné, photos, PV…)</label>
-                    <input type="file" name="pieces_jointes[]" class="form-control" multiple>
+                    <input type="file" accept="{{ \App\Support\Fichiers::accept('piece') }}" name="pieces_jointes[]" class="form-control" multiple>
                 </div>
             </div></div>
         </div>

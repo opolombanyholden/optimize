@@ -117,7 +117,7 @@
                 <div class="mb-3">
                     <label class="form-label">Fichier <span class="text-danger">*</span></label>
                     <input type="file" name="fichier" class="form-control" required
-                           accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx">
+                           accept="{{ \App\Support\Fichiers::accept('piece') }}">
                     <small class="text-muted">PDF, image, DOC ou XLS — 20 Mo max.</small>
                 </div>
                 <div class="mb-3" id="mdl-expiration-wrap" style="display:none">

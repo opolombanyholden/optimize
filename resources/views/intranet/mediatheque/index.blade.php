@@ -65,7 +65,7 @@
                     <div class="row g-3">
                         <div class="col-md-7">
                             <label class="form-label">Fichiers <span class="text-danger">*</span></label>
-                            <input type="file" name="fichiers[]" class="form-control" multiple required accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx">
+                            <input type="file" name="fichiers[]" class="form-control" multiple required accept="{{ \App\Support\Fichiers::accept('media', 'document') }}">
                             <small class="form-hint">100 Mo par fichier · Ctrl/Cmd+clic pour sélection multiple</small>
                         </div>
                         <div class="col-md-5">
@@ -340,7 +340,7 @@
                 </div>
                 <div class="mt-3">
                     <label class="form-label">Image de couverture</label>
-                    <input type="file" name="couverture" class="form-control" accept="image/*">
+                    <input type="file" name="couverture" class="form-control" accept="{{ \App\Support\Fichiers::accept('image') }}">
                 </div>
             </div>
             <div class="modal-footer">

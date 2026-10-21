@@ -263,7 +263,7 @@
                 <div class="sc-composer-actions">
                     <div>
                         <label for="scMedias" class="sc-file-label"><i class="fas fa-image"></i> Ajouter photos/vidéos</label>
-                        <input type="file" name="medias[]" id="scMedias" hidden multiple accept="image/*,video/*">
+                        <input type="file" name="medias[]" id="scMedias" hidden multiple accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.mov,.webm">
                         <span class="sc-file-name text-muted">jusqu'à 10 fichiers · 20 Mo/fichier</span>
                     </div>
                     <button class="sc-btn-primary"><i class="fas fa-paper-plane me-1"></i>Publier</button>
@@ -625,7 +625,7 @@
                     <input type="hidden" name="contenu" value="{{ $editPost->contenu }}">
                     <div class="mt-3">
                         <label class="form-label small text-muted">Ajouter d'autres médias (facultatif)</label>
-                        <input type="file" name="medias[]" multiple accept="image/*,video/*" class="form-control form-control-sm">
+                        <input type="file" name="medias[]" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.mov,.webm" class="form-control form-control-sm">
                     </div>
                     <div class="mt-3">
                         @php $vis = $editPost->publication?->visibilite ?? 'public'; @endphp

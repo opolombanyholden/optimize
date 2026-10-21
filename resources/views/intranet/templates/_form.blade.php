@@ -46,7 +46,7 @@
                     </div>
                     @endif
                     <input type="file" name="fichier_modele" class="form-control"
-                           accept=".doc,.docx,.xls,.xlsx,.ppt,.pptx,.pdf,.odt,.ods,.odp">
+                           accept="{{ \App\Support\Fichiers::accept('document') }}">
                     <small class="form-hint">DOCX, XLSX, PPTX, PDF, ODT… Maximum 50 Mo.</small>
                 </div>
             </div>

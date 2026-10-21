@@ -158,7 +158,7 @@
         <div class="form-card">
             <div class="form-card-header"><i class="fas fa-paperclip"></i> Pièces jointes</div>
             <div class="form-card-body">
-                <input type="file" name="pieces_jointes[]" class="form-control" multiple accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx">
+                <input type="file" name="pieces_jointes[]" class="form-control" multiple accept="{{ \App\Support\Fichiers::accept('ged') }}">
                 <small class="form-hint mt-1 d-block">Images, vidéos, documents — max 50 Mo par fichier</small>
 
                 @if($isEdit && $projet->piecesJointes && $projet->piecesJointes->count())

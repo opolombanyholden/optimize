@@ -38,7 +38,7 @@
                         <span class="pj-size">{{ $ressource->taille_humaine }} · v{{ $ressource->version }}</span>
                     </div>
                     @endif
-                    <input type="file" name="fichier" class="form-control" {{ $isEdit ? '' : 'required' }}>
+                    <input type="file" accept="{{ \App\Support\Fichiers::accept('ged') }}" name="fichier" class="form-control" {{ $isEdit ? '' : 'required' }}>
                     <small class="form-hint">Maximum 100 Mo. Tout format accepté.</small>
                 </div>
                 @else
@@ -50,7 +50,7 @@
                         <img src="{{ asset('storage/' . $ressource->chemin) }}" alt="" style="max-height:120px;border-radius:9px;">
                     </div>
                     @endif
-                    <input type="file" name="apercu" class="form-control" accept="image/*">
+                    <input type="file" name="apercu" class="form-control" accept="{{ \App\Support\Fichiers::accept('image') }}">
                     <small class="form-hint">Image JPG/PNG pour personnaliser l'aperçu du dossier.</small>
                 </div>
                 <div class="mb-3">

@@ -20,8 +20,7 @@ class TemplateRequest extends FormRequest
             'is_public'    => ['nullable', 'boolean'],
             'variables'    => ['nullable', 'string'], // comma-separated
 
-            'fichier_modele' => ['nullable', 'file', 'max:51200',
-                'mimes:doc,docx,xls,xlsx,ppt,pptx,pdf,odt,ods,odp'],
+            'fichier_modele' => ['nullable', ...\App\Support\Fichiers::regles('document', 51200)],
 
             'visibilite'         => ['nullable', 'in:public,prive,brouillon'],
             'likes_actifs'       => ['nullable', 'boolean'],

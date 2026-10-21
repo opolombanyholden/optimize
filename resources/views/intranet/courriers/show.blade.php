@@ -320,7 +320,7 @@
                 </div>
                 <div class="mb-0">
                     <label class="form-label">Scan de l'accusé (optionnel)</label>
-                    <input type="file" name="scan" class="form-control" accept="image/*,.pdf">
+                    <input type="file" name="scan" class="form-control" accept="{{ \App\Support\Fichiers::accept('image', 'pdf') }}">
                 </div>
             </div>
             <div class="modal-footer">
@@ -350,7 +350,7 @@
                 </div>
                 <div class="mb-3">
                     <label class="form-label">Fichiers <span class="text-danger">*</span></label>
-                    <input type="file" name="pieces_jointes[]" class="form-control" multiple required>
+                    <input type="file" accept="{{ \App\Support\Fichiers::accept('ged') }}" name="pieces_jointes[]" class="form-control" multiple required>
                     <small class="form-hint">50 Mo par fichier · Ctrl+clic pour sélection multiple</small>
                 </div>
             </div>

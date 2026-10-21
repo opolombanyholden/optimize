@@ -20,7 +20,7 @@ class MediaRequest extends FormRequest
             'tags'        => ['nullable', 'string'],
             'is_public'   => ['nullable', 'boolean'],
 
-            'fichier'      => [$fichierRequired ? 'required' : 'nullable', 'file', 'max:102400'],
+            'fichier'      => [$fichierRequired ? 'required' : 'nullable', ...\App\Support\Fichiers::regles(['media', 'document'], 102400)],
             'url_externe'  => ['nullable', 'url', 'max:500'],
 
             'visibilite'         => ['nullable', 'in:public,prive,brouillon'],

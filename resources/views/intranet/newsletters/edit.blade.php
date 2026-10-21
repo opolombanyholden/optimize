@@ -375,7 +375,7 @@ body.nl-sans-defilement { overflow:hidden; }
         } else if (bloc.type === 'image') {
             const apercu = document.createElement('img'); apercu.style.cssText = 'max-width:100%;max-height:160px;border-radius:8px;display:' + (bloc.chemin ? 'block' : 'none') + ';margin-bottom:.5rem;';
             if (bloc.chemin) apercu.src = URLS.stockage + '/' + bloc.chemin;
-            const fichier = document.createElement('input'); fichier.type = 'file'; fichier.accept = 'image/*'; fichier.className = 'form-control form-control-sm mb-2';
+            const fichier = document.createElement('input'); fichier.type = 'file'; fichier.accept = '.jpg,.jpeg,.png,.gif,.webp'; fichier.className = 'form-control form-control-sm mb-2';
             fichier.setAttribute('aria-label', 'Choisir une image');
             fichier.addEventListener('change', function () {
                 if (!fichier.files[0]) return;

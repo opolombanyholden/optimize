@@ -1,0 +1,33 @@
+# Fichiers déposés par les utilisateurs (servis via public/storage) : jamais exécutés.
+# Voir aussi App\Rules\FichierSur et App\Http\Middleware\FichiersSurs (contrôle à l'envoi).
+
+Options -Indexes -ExecCGI
+
+# Aucun moteur de script dans ce dossier
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php8.c>
+    php_flag engine off
+</IfModule>
+RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .php8 .phar .pht .phps .cgi .pl .py .sh .asp .aspx .jsp .shtml
+RemoveType .php .phtml .php3 .php4 .php5 .php7 .php8 .phar .pht .phps
+
+# Code, script, page web ou configuration : accès refusé
+<FilesMatch "(?i)\.(php\d?|phtml|phar|pht|phps|inc|cgi|pl|py|sh|bash|asp|aspx|jsp|shtml|html?|xhtml|js|mjs|svgz?|xml|htaccess|htpasswd|ini|env|sql|exe|bat|cmd|ps1|vbs)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Le navigateur ne doit pas deviner un autre type que celui annoncé
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

@@ -25,14 +25,11 @@ class AnnonceRequest extends FormRequest
             'couleur'      => ['nullable', 'string', 'max:20'],
 
             // Média principal (image / vidéo / document)
-            'media_principal' => [
-                'nullable', 'file', 'max:51200', // 50 Mo
-                'mimes:jpg,jpeg,png,gif,webp,mp4,mov,avi,pdf,doc,docx,xls,xlsx,ppt,pptx',
-            ],
+            'media_principal' => ['nullable', ...\App\Support\Fichiers::regles(['image', 'video', 'document'], 51200)],
 
             // Pièces jointes additionnelles
             'pieces_jointes'   => ['nullable', 'array'],
-            'pieces_jointes.*' => ['file', 'max:51200'],
+            'pieces_jointes.*' => [...\App\Support\Fichiers::regles('ged', 51200)],
 
             // Publication
             'visibilite'         => ['nullable', 'in:public,prive,brouillon'],

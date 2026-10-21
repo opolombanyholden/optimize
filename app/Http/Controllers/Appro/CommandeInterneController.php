@@ -283,7 +283,7 @@ class CommandeInterneController extends Controller
             'lignes.*.produit_id' => 'required|exists:produits,id',
             'lignes.*.quantite_demandee' => 'required|numeric|min:0.001',
             'lignes.*.commentaire' => 'nullable|string|max:500',
-            'pieces_jointes.*' => 'nullable|file|max:20480',
+            'pieces_jointes.*' => ['nullable', ...\App\Support\Fichiers::regles('piece', 20480)],
         ], [
             'lignes.*.produit_id.required' => 'Chaque ligne doit référencer un article du catalogue.',
             'lignes.*.produit_id.exists'   => 'Article catalogue introuvable.',

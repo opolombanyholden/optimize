@@ -34,7 +34,7 @@
         @foreach(['recto' => 'Recto', 'verso' => 'Verso (facultatif)'] as $face => $lib)
             <label class="cv-face" data-face="{{ $face }}">
                 <i class="fas fa-camera fa-lg"></i><span>{{ $lib }}</span><small>Photo ou image</small>
-                <input type="file" name="carte_visite[]" accept="image/jpeg,image/png,image/webp" aria-label="Carte de visite : {{ strtolower($lib) }}">
+                <input type="file" name="carte_visite[]" accept="{{ \App\Support\Fichiers::accept('image') }}" aria-label="Carte de visite : {{ strtolower($lib) }}">
             </label>
         @endforeach
         <div class="d-flex flex-column justify-content-center gap-2">

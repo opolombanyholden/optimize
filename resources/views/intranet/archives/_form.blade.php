@@ -24,7 +24,7 @@
                         <span class="pj-size">{{ $archive->taille_humaine }}</span>
                     </div>
                     @endif
-                    <input type="file" name="fichier" class="form-control" {{ $isEdit ? '' : 'required' }}>
+                    <input type="file" accept="{{ \App\Support\Fichiers::accept('ged') }}" name="fichier" class="form-control" {{ $isEdit ? '' : 'required' }}>
                     <small class="form-hint">Maximum 100 Mo.</small>
                 </div>
 

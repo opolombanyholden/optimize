@@ -263,7 +263,7 @@
                 @if($isEdit && $organisation->logo_url)
                     <img src="{{ $organisation->logo_url }}" alt="" class="contact-photo-preview mb-3">
                 @endif
-                <input type="file" name="logo" class="form-control" accept="image/*">
+                <input type="file" name="logo" class="form-control" accept="{{ \App\Support\Fichiers::accept('image') }}">
                 <small class="form-hint">Max 5 Mo · JPG, PNG</small>
             </div>
         </div>

@@ -200,7 +200,7 @@
                     <div class="col-md-6"><label class="form-label">Icône</label><input type="text" name="icone" id="dossierIcone" class="form-control" placeholder="fa-box-archive…"></div>
                     <div class="col-md-6"><label class="form-label">Couleur</label><input type="color" name="couleur" id="dossierCouleur" class="form-control form-control-color" value="#64748B"></div>
                 </div>
-                <div class="mt-3"><label class="form-label">Couverture</label><input type="file" name="couverture" class="form-control" accept="image/*"></div>
+                <div class="mt-3"><label class="form-label">Couverture</label><input type="file" name="couverture" class="form-control" accept="{{ \App\Support\Fichiers::accept('image') }}"></div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button>

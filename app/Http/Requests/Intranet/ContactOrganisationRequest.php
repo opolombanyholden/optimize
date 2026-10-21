@@ -32,7 +32,7 @@ class ContactOrganisationRequest extends FormRequest
             'est_client'       => ['nullable', 'boolean'],
             'est_prospect'     => ['nullable', 'boolean'],
             'notes'            => ['nullable', 'string'],
-            'logo'             => ['nullable', 'image', 'max:5120'],
+            'logo'             => ['nullable', ...\App\Support\Fichiers::regles('image', 5120)],
 
             // ── Fusion : type + champs B2B ─────────────────
             'type'             => ['nullable', 'in:client,fournisseur,investisseur,administration,partenaire,autre'],
@@ -50,12 +50,9 @@ class ContactOrganisationRequest extends FormRequest
             'contact_principal_email'     => ['nullable', 'email', 'max:255'],
 
             // Média principal + pièces jointes
-            'media_principal' => [
-                'nullable', 'file', 'max:51200',
-                'mimes:jpg,jpeg,png,gif,webp,mp4,mov,avi,pdf,doc,docx,xls,xlsx,ppt,pptx',
-            ],
+            'media_principal' => ['nullable', ...\App\Support\Fichiers::regles(['image', 'video', 'document'], 51200)],
             'pieces_jointes'   => ['nullable', 'array'],
-            'pieces_jointes.*' => ['file', 'max:51200'],
+            'pieces_jointes.*' => [...\App\Support\Fichiers::regles('ged', 51200)],
 
             // Publication
             'visibilite'         => ['nullable', 'in:public,prive,brouillon'],

@@ -291,7 +291,7 @@
                     <button type="button" class="sc-outil" id="gcVideoBtn" title="Note vidéo (1 min max)"><i class="fas fa-video"></i><span>Vidéo</span></button>
                 </div>
                 <input type="file" name="pieces_jointes[]" id="gcFiles" multiple hidden
-                       accept="image/*,video/*,audio/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx">
+                       accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.mp4,.mov,.webm,.mp3,.m4a,.ogg,.wav">
                 <input type="hidden" name="shared_type" id="gcSharedType">
                 <input type="hidden" name="shared_id" id="gcSharedId">
                 <div class="gc-composer-input-wrap">

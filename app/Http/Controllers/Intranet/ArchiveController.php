@@ -185,7 +185,7 @@ class ArchiveController extends Controller
     public function storeDossier(Request $request)
     {
         $request->validate(['nom' => 'required|string|max:255', 'parent_id' => 'nullable|exists:intranet_archive_dossiers,id',
-            'couleur' => 'nullable|string|max:20', 'icone' => 'nullable|string|max:50', 'couverture' => 'nullable|image|max:5120']);
+            'couleur' => 'nullable|string|max:20', 'icone' => 'nullable|string|max:50', 'couverture' => ['nullable', ...\App\Support\Fichiers::regles('image', 5120)]]);
 
         $data = $request->only(['nom', 'description', 'parent_id', 'couleur', 'icone']);
         $data['created_by'] = auth()->id();
@@ -197,7 +197,7 @@ class ArchiveController extends Controller
 
     public function updateDossier(Request $request, ArchiveDossier $dossier)
     {
-        $request->validate(['nom' => 'required|string|max:255', 'couleur' => 'nullable|string|max:20', 'icone' => 'nullable|string|max:50', 'couverture' => 'nullable|image|max:5120']);
+        $request->validate(['nom' => 'required|string|max:255', 'couleur' => 'nullable|string|max:20', 'icone' => 'nullable|string|max:50', 'couverture' => ['nullable', ...\App\Support\Fichiers::regles('image', 5120)]]);
         $data = $request->only(['nom', 'description', 'parent_id', 'couleur', 'icone']);
         if ($request->hasFile('couverture')) {
             if ($dossier->couverture) Storage::disk('public')->delete($dossier->couverture);

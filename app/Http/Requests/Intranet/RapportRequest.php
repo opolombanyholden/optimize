@@ -28,9 +28,9 @@ class RapportRequest extends FormRequest
             'participants' => ['nullable', 'array'],
             'participants.*' => ['integer', 'exists:users,id'],
 
-            'media_principal'  => ['nullable', 'file', 'max:51200', 'mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx,xls,xlsx,ppt,pptx'],
+            'media_principal'  => ['nullable', ...\App\Support\Fichiers::regles(['image', 'document'], 51200)],
             'pieces_jointes'   => ['nullable', 'array'],
-            'pieces_jointes.*' => ['file', 'max:51200'],
+            'pieces_jointes.*' => [...\App\Support\Fichiers::regles('ged', 51200)],
 
             'visibilite'         => ['nullable', 'in:public,prive,brouillon'],
             'likes_actifs'       => ['nullable', 'boolean'],

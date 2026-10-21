@@ -62,8 +62,9 @@ class WikiController extends Controller
             'parent_id'    => 'nullable|exists:intranet_wiki_articles,id',
             'tags'         => 'nullable|string',
             'is_epingle'   => 'nullable|boolean',
-            'media_principal' => 'nullable|file|max:51200',
+            'media_principal' => ['nullable', ...\App\Support\Fichiers::regles(['image', 'video', 'document'], 51200)],
             'pieces_jointes'  => 'nullable|array',
+            'pieces_jointes.*' => \App\Support\Fichiers::regles('ged', 51200),
             'visibilite'      => 'nullable|in:public,prive,brouillon',
             'likes_actifs'    => 'nullable|boolean',
             'commentaires_actifs' => 'nullable|boolean',
@@ -132,8 +133,9 @@ class WikiController extends Controller
             'parent_id'    => 'nullable|exists:intranet_wiki_articles,id',
             'tags'         => 'nullable|string',
             'is_epingle'   => 'nullable|boolean',
-            'media_principal' => 'nullable|file|max:51200',
+            'media_principal' => ['nullable', ...\App\Support\Fichiers::regles(['image', 'video', 'document'], 51200)],
             'pieces_jointes'  => 'nullable|array',
+            'pieces_jointes.*' => \App\Support\Fichiers::regles('ged', 51200),
             'visibilite'      => 'nullable|in:public,prive,brouillon',
         ]);
 

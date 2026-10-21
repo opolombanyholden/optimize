@@ -274,7 +274,7 @@
                 <div class="mt-3">
                     <label class="form-label"><i class="fas fa-paperclip me-1"></i> Pièces jointes</label>
                     <input type="file" name="pieces_jointes[]" class="form-control" multiple
-                           accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx">
+                           accept="{{ \App\Support\Fichiers::accept('ged') }}">
                     <small class="form-hint">Images, vidéos, documents — max 50 Mo par fichier</small>
                 </div>
 

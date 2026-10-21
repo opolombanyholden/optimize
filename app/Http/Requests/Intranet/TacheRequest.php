@@ -40,11 +40,11 @@ class TacheRequest extends FormRequest
             'valideurs_groupes'  => ['nullable', 'array'],
             'valideurs_groupes.*'=> ['integer', 'exists:intranet_groupes,id'],
 
-            'media_principal'    => ['nullable', 'file', 'max:51200'],
+            'media_principal'    => ['nullable', ...\App\Support\Fichiers::regles(['image', 'video', 'document'], 51200)],
             'pieces_jointes'     => ['nullable', 'array'],
-            'pieces_jointes.*'   => ['file', 'max:51200'],
+            'pieces_jointes.*'   => [...\App\Support\Fichiers::regles('ged', 51200)],
             'justificatifs'      => ['nullable', 'array'],
-            'justificatifs.*'    => ['file', 'max:51200'],
+            'justificatifs.*'    => [...\App\Support\Fichiers::regles('piece', 51200)],
 
             'visibilite'         => ['nullable', 'in:public,prive,brouillon'],
             'likes_actifs'       => ['nullable', 'boolean'],

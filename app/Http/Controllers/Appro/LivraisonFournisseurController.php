@@ -69,7 +69,7 @@ class LivraisonFournisseurController extends Controller
             'lignes.*.quantite'       => 'required|numeric|min:0',
             'lignes.*.emplacement_id' => 'nullable|exists:emplacements,id',
             'lignes.*.observation'    => 'nullable|string|max:500',
-            'pieces_jointes.*'        => 'nullable|file|max:20480',
+            'pieces_jointes.*'        => ['nullable', ...\App\Support\Fichiers::regles('piece', 20480)],
         ]);
 
         $commande = CommandeFournisseur::with('lignes')->findOrFail($data['commande_fournisseur_id']);

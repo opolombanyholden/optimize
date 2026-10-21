@@ -26,12 +26,9 @@ class NewsRequest extends FormRequest
             'a_la_une'         => ['nullable', 'boolean'],
             'couleur'          => ['nullable', 'string', 'max:20'],
 
-            'media_principal'  => [
-                'nullable', 'file', 'max:51200',
-                'mimes:jpg,jpeg,png,gif,webp,mp4,mov,avi,pdf,doc,docx,xls,xlsx,ppt,pptx',
-            ],
+            'media_principal'  => ['nullable', ...\App\Support\Fichiers::regles(['image', 'video', 'document'], 51200)],
             'pieces_jointes'   => ['nullable', 'array'],
-            'pieces_jointes.*' => ['file', 'max:51200'],
+            'pieces_jointes.*' => [...\App\Support\Fichiers::regles('ged', 51200)],
 
             'visibilite'         => ['nullable', 'in:public,prive,brouillon'],
             'likes_actifs'       => ['nullable', 'boolean'],

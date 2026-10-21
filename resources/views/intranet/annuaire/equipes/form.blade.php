@@ -59,8 +59,8 @@
         <input type="hidden" name="couleur" id="eqCouleur" value="{{ old('couleur', $equipe->couleur_affichage) }}">
         <input type="hidden" name="retirer_avatar" id="eqRetirerAvatar" value="0">
         <input type="hidden" name="retirer_couverture" id="eqRetirerCouv" value="0">
-        <input type="file" name="couverture" id="eqFichierCouv" accept="image/jpeg,image/png,image/webp" hidden>
-        <input type="file" name="avatar" id="eqFichierAvatar" accept="image/jpeg,image/png,image/webp" hidden>
+        <input type="file" name="couverture" id="eqFichierCouv" accept="{{ \App\Support\Fichiers::accept('image') }}" hidden>
+        <input type="file" name="avatar" id="eqFichierAvatar" accept="{{ \App\Support\Fichiers::accept('image') }}" hidden>
 
         @if($errors->any())
             <div class="alert alert-danger">@foreach($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>

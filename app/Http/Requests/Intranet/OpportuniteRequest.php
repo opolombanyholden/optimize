@@ -29,12 +29,9 @@ class OpportuniteRequest extends FormRequest
             'notes'              => ['nullable', 'string'],
 
             // Média principal + pièces jointes
-            'media_principal' => [
-                'nullable', 'file', 'max:51200',
-                'mimes:jpg,jpeg,png,gif,webp,mp4,mov,avi,pdf,doc,docx,xls,xlsx,ppt,pptx',
-            ],
+            'media_principal' => ['nullable', ...\App\Support\Fichiers::regles(['image', 'video', 'document'], 51200)],
             'pieces_jointes'   => ['nullable', 'array'],
-            'pieces_jointes.*' => ['file', 'max:51200'],
+            'pieces_jointes.*' => [...\App\Support\Fichiers::regles('ged', 51200)],
 
             // Publication
             'visibilite'         => ['nullable', 'in:public,prive,brouillon'],

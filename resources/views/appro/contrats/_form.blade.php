@@ -114,7 +114,7 @@
 <div class="card data-card mb-3">
     <div class="card-header"><h6 class="mb-0"><i class="fas fa-paperclip me-2"></i> Pièces jointes (contrat signé, annexes, avenants…)</h6></div>
     <div class="card-body">
-        <input type="file" name="pieces_jointes[]" class="form-control" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,image/*">
+        <input type="file" name="pieces_jointes[]" class="form-control" multiple accept="{{ \App\Support\Fichiers::accept('document', 'image') }}">
         @if($contrat->exists && $contrat->piecesJointes->isNotEmpty())
             <hr>
             @foreach($contrat->piecesJointes as $pj)

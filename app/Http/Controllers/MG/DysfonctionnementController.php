@@ -191,7 +191,7 @@ class DysfonctionnementController extends Controller
             'immobilisation_id' => 'nullable|exists:immobilisations,id',
             'localisation' => 'nullable|string|max:255',
             'priorite' => 'nullable|in:basse,normale,haute,critique',
-            'pieces_jointes.*' => 'nullable|file|max:20480',
+            'pieces_jointes.*' => ['nullable', ...\App\Support\Fichiers::regles('piece', 20480)],
             'assignees'   => 'nullable|array',
             'assignees.*' => ['string', 'regex:/^(user|service|groupe|entite):\d+$/'],
         ]);

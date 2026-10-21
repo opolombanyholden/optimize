@@ -83,7 +83,7 @@ class EmployeeController extends Controller
             // Compte utilisateur
             'password' => 'required|string|min:8|confirmed',
             'role'     => ['nullable', Rule::in(Role::pluck('name')->all())],
-            'photo'    => 'nullable|image|max:5120', // 5 Mo
+            'photo'    => ['nullable', ...\App\Support\Fichiers::regles('image', 5120)], // 5 Mo
         ], [
             'email.required'    => 'L\'email est obligatoire (sera utilisé comme identifiant de connexion).',
             'email.unique'      => 'Cet email est déjà utilisé par un autre compte utilisateur.',
@@ -200,7 +200,7 @@ class EmployeeController extends Controller
             // Compte utilisateur — le mot de passe n'est PAS modifiable ici
             // (procédure dédiée /rh/employees/{id}/reset-password)
             'role'     => ['nullable', Rule::in(Role::pluck('name')->all())],
-            'photo'    => 'nullable|image|max:5120',
+            'photo'    => ['nullable', ...\App\Support\Fichiers::regles('image', 5120)],
         ], [
             'email.required'    => 'L\'email est obligatoire.',
             'email.unique'      => 'Cet email est déjà utilisé par un autre compte utilisateur.',

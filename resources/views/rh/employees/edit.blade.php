@@ -44,11 +44,11 @@
                     <img id="avatarPreview" src="{{ $photoSrc }}" alt="Avatar"
                          style="width:140px;height:140px;border-radius:50%;object-fit:cover;border:3px solid #E2E8F0;background:#F8FAFC;">
                     <div class="mt-2">
-                        <input type="file" name="photo" id="photo" accept="image/*"
+                        <input type="file" name="photo" id="photo" accept="{{ \App\Support\Fichiers::accept('image') }}"
                                class="form-control form-control-sm @error('photo') is-invalid @enderror"
                                onchange="previewPhoto(this)">
                     </div>
-                    <small class="form-text text-muted">JPG, PNG, GIF ou SVG · max 5 Mo</small>
+                    <small class="form-text text-muted">JPG, PNG, GIF ou WebP · max 5 Mo</small>
                     @error('photo')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                 </div>
                 <div class="col-12 col-md-9">

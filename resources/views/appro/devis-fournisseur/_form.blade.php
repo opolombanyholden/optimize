@@ -80,7 +80,7 @@
         @endif
     </h6></div>
     <div class="card-body">
-        <input type="file" name="pieces_jointes[]" class="form-control" multiple
+        <input type="file" accept="{{ \App\Support\Fichiers::accept('piece') }}" name="pieces_jointes[]" class="form-control" multiple
                @unless($devis->exists) required @endunless>
         <small class="text-muted">
             Formats acceptés : PDF, images (JPG/PNG), Word, Excel — max 20 Mo par fichier.

@@ -98,7 +98,7 @@
 <div class="card data-card mb-3">
     <div class="card-header"><h6 class="mb-0"><i class="fas fa-paperclip me-2"></i> Pièces jointes (bon de commande, photos…)</h6></div>
     <div class="card-body">
-        <input type="file" name="pieces_jointes[]" class="form-control" multiple>
+        <input type="file" accept="{{ \App\Support\Fichiers::accept('piece') }}" name="pieces_jointes[]" class="form-control" multiple>
         @if($intervention->exists && $intervention->piecesJointes->isNotEmpty())
             <hr>
             @include('mg._partials.pieces-jointes', ['pieces' => $intervention->piecesJointes])

@@ -51,7 +51,7 @@
                         @endif
                     </div>
                     @endif
-                    <input type="file" name="fichier" class="form-control">
+                    <input type="file" accept="{{ \App\Support\Fichiers::accept('media', 'document') }}" name="fichier" class="form-control">
                     <small class="form-hint">Image, vidéo, audio ou document. Maximum 100 Mo.</small>
                 </div>
 

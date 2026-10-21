@@ -110,7 +110,7 @@ class ProjetController extends Controller
             'contact_id'      => 'nullable|exists:intranet_contacts,id',
             'opportunite_id'  => 'nullable|exists:intranet_opportunites,id',
             'pieces_jointes'  => 'nullable|array',
-            'pieces_jointes.*'=> 'file|max:51200',
+            'pieces_jointes.*'=> \App\Support\Fichiers::regles('ged', 51200),
         ];
     }
 

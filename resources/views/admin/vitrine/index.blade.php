@@ -269,7 +269,7 @@
                 <div class="mt-2"><label class="form-label">Stats (1 par ligne, format <code>NUM | LABEL</code>)</label>
                     <textarea name="stats_raw" id="sld_stats_raw" rows="3" class="form-control" placeholder="7 | Modules intégrés&#10;100% | Cloud sécurisé"></textarea></div>
                 <div class="mt-2"><label class="form-label">Image (optionnelle, remplace le mockup)</label>
-                    <input type="file" name="image" class="form-control" accept="image/*"></div>
+                    <input type="file" name="image" class="form-control" accept="{{ \App\Support\Fichiers::accept('image') }}"></div>
                 <div class="form-check form-switch mt-3">
                     <input class="form-check-input" type="checkbox" name="est_actif" id="sld_actif" value="1" checked>
                     <label class="form-check-label" for="sld_actif">Slide actif</label>
@@ -345,7 +345,7 @@
                         <option value="validation">Validation</option>
                     </select></div>
                 <div class="mt-3"><label class="form-label">Image (remplace le mockup)</label>
-                    <input type="file" name="image" class="form-control" accept="image/*"></div>
+                    <input type="file" name="image" class="form-control" accept="{{ \App\Support\Fichiers::accept('image') }}"></div>
                 <div class="form-check form-switch mt-3">
                     <input class="form-check-input" type="checkbox" name="est_actif" id="cap_actif" value="1" checked>
                     <label class="form-check-label" for="cap_actif">Capture active</label>

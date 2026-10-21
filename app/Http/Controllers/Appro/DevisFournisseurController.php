@@ -199,7 +199,7 @@ class DevisFournisseurController extends Controller
             'conditions' => 'nullable|string|max:5000',
             'commentaire' => 'nullable|string|max:5000',
             'pieces_jointes'   => ($piecesJointesObligatoires ? 'required|array|min:1' : 'nullable|array'),
-            'pieces_jointes.*' => 'required|file|max:20480',
+            'pieces_jointes.*' => ['required', ...\App\Support\Fichiers::regles('piece', 20480)],
         ];
         return $request->validate($rules, [
             'pieces_jointes.required' => 'Au moins un devis PDF (ou photo scannée) est obligatoire.',

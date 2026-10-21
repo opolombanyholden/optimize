@@ -19,7 +19,7 @@
                 <div class="mb-0">
                     <label class="form-label"><i class="fas fa-paperclip me-1"></i> Pièces justificatives (optionnelles)</label>
                     <input type="file" name="pieces_jointes[]" class="form-control" multiple
-                           accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx">
+                           accept="{{ \App\Support\Fichiers::accept('ged') }}">
                     <small class="form-hint">Livrables, captures, comptes-rendus… (50 Mo max par fichier)</small>
                 </div>
             </div>

@@ -159,7 +159,7 @@ class InterventionController extends Controller
             'statut_resolution' => 'nullable|in:resolu,partiel,non_resolu',
             'resultat' => 'nullable|string|max:5000',
             'preuve'   => 'nullable|string|max:5000',
-            'pieces_jointes.*' => 'nullable|file|max:20480',
+            'pieces_jointes.*' => ['nullable', ...\App\Support\Fichiers::regles('piece', 20480)],
         ]);
     }
 }

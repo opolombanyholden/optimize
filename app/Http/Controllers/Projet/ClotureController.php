@@ -59,7 +59,7 @@ class ClotureController extends Controller
         $request->validate([
             'justification'    => 'required|string|min:10',
             'pieces_jointes'   => 'nullable|array',
-            'pieces_jointes.*' => 'file|max:51200',
+            'pieces_jointes.*' => \App\Support\Fichiers::regles('ged', 51200),
         ], [
             'justification.required' => 'La justification de clôture est obligatoire.',
             'justification.min'      => 'La justification doit contenir au moins 10 caractères.',

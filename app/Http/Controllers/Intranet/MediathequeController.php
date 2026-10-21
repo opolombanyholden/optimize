@@ -226,7 +226,7 @@ class MediathequeController extends Controller
         $request->validate([
             'album_id'   => ['nullable', 'exists:intranet_media_albums,id'],
             'fichiers'   => ['required', 'array'],
-            'fichiers.*' => ['file', 'max:102400'],  // 100 Mo max par fichier
+            'fichiers.*' => \App\Support\Fichiers::regles(['media', 'document'], 102400),  // 100 Mo max par fichier
             'visibilite' => ['nullable', 'in:public,prive,groupes'],
         ]);
 

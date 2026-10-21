@@ -17,7 +17,7 @@ class MediaAlbumController extends Controller
             'nom'         => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'parent_id'   => ['nullable', 'exists:intranet_media_albums,id'],
-            'couverture'  => ['nullable', 'image', 'max:5120'],
+            'couverture'  => ['nullable', ...\App\Support\Fichiers::regles('image', 5120)],
             'icone'       => ['nullable', 'string', 'max:50'],
             'couleur'     => ['nullable', 'string', 'max:20'],
         ]);
@@ -41,7 +41,7 @@ class MediaAlbumController extends Controller
             'nom'         => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'parent_id'   => ['nullable', 'exists:intranet_media_albums,id'],
-            'couverture'  => ['nullable', 'image', 'max:5120'],
+            'couverture'  => ['nullable', ...\App\Support\Fichiers::regles('image', 5120)],
             'icone'       => ['nullable', 'string', 'max:50'],
             'couleur'     => ['nullable', 'string', 'max:20'],
         ]);

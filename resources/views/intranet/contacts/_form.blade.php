@@ -145,7 +145,7 @@
                         <i class="fas fa-user"></i>
                     </div>
                 @endif
-                <input type="file" name="photo" class="form-control" accept="image/*">
+                <input type="file" name="photo" class="form-control" accept="{{ \App\Support\Fichiers::accept('image') }}">
                 <small class="form-hint">Max 5 Mo · JPG, PNG</small>
             </div>
         </div>

@@ -170,7 +170,7 @@
             @csrf
             <div class="mb-2">
                 <label class="form-label">Pièces justificatives (optionnel)</label>
-                <input type="file" name="justificatifs[]" class="form-control" multiple>
+                <input type="file" accept="{{ \App\Support\Fichiers::accept('piece') }}" name="justificatifs[]" class="form-control" multiple>
             </div>
             <div class="mb-2">
                 <label class="form-label">Commentaire</label>

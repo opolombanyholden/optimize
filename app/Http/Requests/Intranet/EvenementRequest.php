@@ -33,9 +33,9 @@ class EvenementRequest extends FormRequest
             'recurrence'        => ['nullable', 'in:aucune,quotidienne,hebdomadaire,mensuelle,annuelle'],
             'recurrence_jusqu_au' => ['nullable', 'date', 'after:date_debut'],
 
-            'media_principal'   => ['nullable', 'file', 'max:51200', 'mimes:jpg,jpeg,png,gif,webp,mp4,mov,avi,pdf'],
+            'media_principal'   => ['nullable', ...\App\Support\Fichiers::regles(['image', 'video', 'pdf'], 51200)],
             'pieces_jointes'    => ['nullable', 'array'],
-            'pieces_jointes.*'  => ['file', 'max:51200'],
+            'pieces_jointes.*'  => [...\App\Support\Fichiers::regles('ged', 51200)],
 
             'visibilite'         => ['nullable', 'in:public,prive,brouillon'],
             'likes_actifs'       => ['nullable', 'boolean'],

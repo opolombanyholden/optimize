@@ -38,6 +38,8 @@ class JalonController extends Controller
             'valideurs_users.*'  => 'exists:users,id',
             'valideurs_groupes'  => 'nullable|array',
             'valideurs_groupes.*'=> 'exists:intranet_groupes,id',
+            'pieces_jointes'     => 'nullable|array|max:20',
+            'pieces_jointes.*'   => \App\Support\Fichiers::regles('ged', 51200),
         ]);
 
         $jalon = $projet->jalons()->create(array_merge(
@@ -74,6 +76,8 @@ class JalonController extends Controller
             'valideurs_users.*'  => 'exists:users,id',
             'valideurs_groupes'  => 'nullable|array',
             'valideurs_groupes.*'=> 'exists:intranet_groupes,id',
+            'pieces_jointes'     => 'nullable|array|max:20',
+            'pieces_jointes.*'   => \App\Support\Fichiers::regles('ged', 51200),
         ]);
 
         // Bloquer le passage à "atteint" si la clôture n'est pas approuvée

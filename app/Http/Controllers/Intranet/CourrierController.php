@@ -238,7 +238,7 @@ class CourrierController extends Controller
 
         $request->validate([
             'pieces_jointes'   => ['required', 'array'],
-            'pieces_jointes.*' => ['file', 'max:51200'],
+            'pieces_jointes.*' => [...\App\Support\Fichiers::regles('ged', 51200)],
         ], [
             'pieces_jointes.required' => 'Sélectionnez au moins un fichier.',
         ]);
@@ -265,7 +265,7 @@ class CourrierController extends Controller
     {
         $request->validate([
             'methode' => ['required', 'in:email,courrier,fax,en_main_propre,autre'],
-            'scan'    => ['nullable', 'file', 'max:51200', 'mimes:jpg,jpeg,png,pdf'],
+            'scan'    => ['nullable', ...\App\Support\Fichiers::regles(['image', 'pdf'], 51200)],
         ]);
 
         $scanPath = null;

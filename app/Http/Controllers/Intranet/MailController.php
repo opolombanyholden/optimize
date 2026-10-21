@@ -450,7 +450,7 @@ class MailController extends Controller
             'pieces_origine' => 'nullable|array',
             'pieces_origine.*' => ['string', 'regex:/^\d+(\.\d+)*$/'],
             'pieces'         => 'nullable|array|max:'.self::QUOTA_NOMBRE,
-            'pieces.*'       => 'file|max:'.(self::QUOTA_FICHIER / 1024),
+            'pieces.*'       => \App\Support\Fichiers::regles('ged', self::QUOTA_FICHIER / 1024),
             'pieces_tmp'     => 'nullable|array|max:'.self::QUOTA_NOMBRE,
             'pieces_tmp.*'   => 'uuid',
             'signature_id'   => 'nullable|integer',
@@ -920,7 +920,7 @@ class MailController extends Controller
     /** Téléverse une pièce jointe dans l'espace temporaire privé de l'utilisateur. */
     public function storePiece(Request $request)
     {
-        $request->validate(['fichier' => 'required|file|max:'.(self::QUOTA_FICHIER / 1024)], [
+        $request->validate(['fichier' => ['required', ...\App\Support\Fichiers::regles('ged', self::QUOTA_FICHIER / 1024)]], [
             'fichier.max' => 'Fichier trop volumineux (maximum '.(self::QUOTA_FICHIER / 1048576).' Mo).',
         ]);
         $f = $request->file('fichier');

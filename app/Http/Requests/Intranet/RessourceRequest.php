@@ -20,11 +20,11 @@ class RessourceRequest extends FormRequest
             'is_public'   => ['nullable', 'boolean'],
             'acces_restreint' => ['nullable', 'boolean'],
 
-            'fichier'     => ['nullable', 'file', 'max:102400'], // 100 Mo
-            'apercu'      => ['nullable', 'image', 'max:5120'], // image aperçu dossier
+            'fichier'     => ['nullable', ...\App\Support\Fichiers::regles('ged', 102400)], // 100 Mo
+            'apercu'      => ['nullable', ...\App\Support\Fichiers::regles('image', 5120)], // image aperçu dossier
             'icone'       => ['nullable', 'string', 'max:50'],
             'pieces_jointes'   => ['nullable', 'array'],
-            'pieces_jointes.*' => ['file', 'max:51200'],
+            'pieces_jointes.*' => [...\App\Support\Fichiers::regles('ged', 51200)],
 
             'visibilite'         => ['nullable', 'in:public,prive,brouillon'],
             'likes_actifs'       => ['nullable', 'boolean'],

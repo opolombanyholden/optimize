@@ -216,7 +216,7 @@
         <div class="wm-pj-zone" id="wmPjZone">
             <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                 <label class="btn btn-sm btn-outline-secondary mb-0"><i class="fas fa-paperclip me-1"></i>Joindre des fichiers
-                    <input type="file" multiple hidden id="wmFiles">
+                    <input type="file" accept="{{ \App\Support\Fichiers::accept('ged') }}" multiple hidden id="wmFiles">
                 </label>
                 <span class="text-muted" style="font-size:.75rem;">ou glissez-déposez ici</span>
             </div>
