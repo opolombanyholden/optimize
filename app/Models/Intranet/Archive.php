@@ -28,6 +28,7 @@ class Archive extends Model
     ];
 
     protected $casts = [
+        'description' => \App\Casts\HtmlNettoye::class,   // texte riche nettoyé (affiché sans échappement)
         'date_document'           => 'date',
         'date_archivage'          => 'date',
         'date_destruction_prevue' => 'date',

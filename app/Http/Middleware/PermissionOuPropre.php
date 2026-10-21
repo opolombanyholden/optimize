@@ -32,8 +32,22 @@ class PermissionOuPropre
             $liste = array_map(fn($p) => str_starts_with($p, 'read:') ? $action.substr($p, 4) : $p, $liste);
         }
 
-        // Une seule permission = celle de la page : sa liste peut être filtrée par collaborateur
-        if (count($liste) === 1) FiltreCollaborateur::marquer($request, $liste[0]);
+        // Une seule permission = celle de la page : sa liste peut être filtrée par collaborateur,
+        // et ne montre que les contenus visibles (privés ciblés)
+        if (count($liste) === 1) {
+            FiltreCollaborateur::marquer($request, $liste[0]);
+            \App\Support\Visibilite::marquer($request, $liste[0]);
+        }
+
+        // Ouverture / téléchargement d'un contenu privé hors de portée : introuvable
+        if ($request->isMethod('GET')) {
+            foreach ($request->route()?->parameters() ?? [] as $v) {
+                if ($v instanceof Model && in_array(Proprietaire::entitePourModele($v), \App\Support\Visibilite::ENTITES, true)
+                    && !\App\Support\Visibilite::peutVoir($user, $v)) {
+                    abort(404);
+                }
+            }
+        }
 
         foreach ($liste as $p) {
             if (Proprietaire::possede($user, $p)) return $next($request);

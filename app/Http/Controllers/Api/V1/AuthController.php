@@ -13,6 +13,8 @@ class AuthController extends Controller
 {
     public function login(Request $request): JsonResponse
     {
+        // Jetons d'API non activés sur cette instance : même réponse pour tous (aucun indice sur les mots de passe)
+        abort_unless(method_exists(User::class, 'createToken'), 404);
         $request->validate([
             'email' => 'required|email',
             'password' => 'required|string',

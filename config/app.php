@@ -16,6 +16,13 @@ return [
     'name' => env('APP_NAME', 'Laravel'),
 
     /*
+    | Mandataires de confiance (frontal / pare-feu de l'hébergeur placé devant le site) : leurs en-têtes
+    | X-Forwarded-For donnent la vraie adresse des visiteurs (limites d'essais, journaux).
+    | TRUSTED_PROXIES=10.0.0.0/8,192.0.2.10   ou   TRUSTED_PROXIES=*   (si tout le trafic passe par le frontal)
+    */
+    'proxies_confiance' => env('TRUSTED_PROXIES'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------

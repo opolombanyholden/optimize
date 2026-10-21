@@ -196,6 +196,16 @@ class PointageMethodService
         $max = (int) config('pointage.pin_max_tentatives', 5);
         $fenetre = (int) config('pointage.pin_fenetre_secondes', 600);
 
+        // Essai d'un même PIN sur de nombreux matricules : seuls les ÉCHECS comptent par adresse IP
+        // (les pointages réussis du matin, souvent depuis la même connexion, ne sont jamais freinés)
+        $cleIp = 'pointage-pin-ip:' . sha1($ip);
+        $maxIp = (int) config('pointage.pin_echecs_ip', 30);
+        if (RateLimiter::tooManyAttempts($cleIp, $maxIp)) {
+            throw ValidationException::withMessages([
+                'pin' => 'Trop de tentatives incorrectes depuis cette connexion. Réessayez dans ' . RateLimiter::availableIn($cleIp) . ' secondes.',
+            ]);
+        }
+
         if (RateLimiter::tooManyAttempts($key, $max)) {
             $seconds = RateLimiter::availableIn($key);
             throw ValidationException::withMessages([
@@ -207,6 +217,7 @@ class PointageMethodService
 
         if (!$employee || !$employee->pointage_pin || !Hash::check($pin, $employee->pointage_pin)) {
             RateLimiter::hit($key, $fenetre);
+            RateLimiter::hit($cleIp, 900);
             throw ValidationException::withMessages([
                 'pin' => 'Matricule ou PIN incorrect.',
             ]);

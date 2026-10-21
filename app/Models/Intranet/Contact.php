@@ -31,6 +31,7 @@ class Contact extends Model
     ];
 
     protected $casts = [
+        'notes' => \App\Casts\HtmlNettoye::class,   // texte riche nettoyé (affiché sans échappement)
         'tags'                    => 'array',
         'est_favori'              => 'boolean',
         'date_naissance'          => 'date',

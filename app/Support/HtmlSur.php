@@ -38,6 +38,27 @@ class HtmlSur
     /** Préfixes d'URL d'image acceptés en plus de https: et data: (ex. stockage de l'application). */
     private static array $srcAutorises = [];
 
+    /** Mode « contenu » (texte riche des annonces, tâches, wiki…) : mise en forme de l'éditeur et liens internes en plus. */
+    private static bool $contenu = false;
+    private const BALISES_CONTENU = ['pre' => ['style'], 'code' => [], 'h5' => ['style'], 'h6' => ['style']];
+
+    /**
+     * Texte riche saisi dans l'éditeur (Quill) : conserve la mise en forme, les liens internes (/intranet/…)
+     * et les images du site ; retire scripts, gestionnaires d'événements, iframes, formulaires, URL javascript:.
+     */
+    public static function contenu(?string $html): ?string
+    {
+        if ($html === null) return null;
+        // Texte sans balise : rien à nettoyer (évite de toucher aux textes simples)
+        if (!str_contains($html, '<') && !str_contains($html, '&')) return $html;
+        self::$contenu = true;
+        try {
+            return self::nettoyer($html, ['/storage/', rtrim((string) config('app.url'), '/').'/storage/']);
+        } finally {
+            self::$contenu = false;
+        }
+    }
+
     /**
      * @param string[] $srcAutorises préfixes d'URL d'image supplémentaires autorisés (http local, stockage…)
      */
@@ -72,7 +93,8 @@ class HtmlSur
             if (!$enfant instanceof \DOMElement) continue;
 
             $tag = strtolower($enfant->tagName);
-            if (!array_key_exists($tag, self::BALISES)) {
+            $balises = self::$contenu ? self::BALISES + self::BALISES_CONTENU : self::BALISES;
+            if (!array_key_exists($tag, $balises)) {
                 // Balise dangereuse : supprimée avec son contenu ; sinon on garde le texte
                 if (in_array($tag, ['script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'svg', 'math', 'link', 'meta', 'base'], true)) {
                     $noeud->removeChild($enfant);
@@ -87,8 +109,14 @@ class HtmlSur
             foreach (iterator_to_array($enfant->attributes) as $attr) {
                 $nom = strtolower($attr->name);
                 $val = trim($attr->value);
-                $ok = in_array($nom, self::BALISES[$tag], true);
-                if ($ok && $nom === 'href') $ok = (bool) preg_match('#^(https?:|mailto:|tel:)#i', $val);
+                $ok = in_array($nom, $balises[$tag], true);
+                // Contenu : classes de mise en forme de l'éditeur seulement (ql-align-center, ql-indent-1…)
+                if (!$ok && self::$contenu && $nom === 'class') {
+                    $val = implode(' ', array_filter(preg_split('/\s+/', $val), fn($c) => preg_match('/^(ql-[a-z0-9-]{1,40}|highlight)$/', $c)));
+                    $ok = $val !== '';
+                }
+                if ($ok && $nom === 'href') $ok = (bool) preg_match('#^(https?:|mailto:|tel:)#i', $val)
+                                               || (self::$contenu && preg_match('#^/(?![/\\\\])#', $val));
                 if ($ok && $nom === 'src')  $ok = (bool) preg_match('#^(https:|data:image/(png|jpe?g|gif|webp);base64,)#i', $val)
                                                || array_filter(self::$srcAutorises, fn($p) => $p !== '' && str_starts_with($val, $p) && !str_contains($val, '..'));
                 if ($ok && in_array($nom, self::ATTR_DIMENSION, true)) $ok = (bool) preg_match('/^\d{1,4}%?$/', $val);
@@ -103,7 +131,7 @@ class HtmlSur
                 }
                 $ok ? $enfant->setAttribute($nom, $val) : $enfant->removeAttribute($attr->name);
             }
-            if ($tag === 'a') {
+            if ($tag === 'a' && !(self::$contenu && str_starts_with((string) $enfant->getAttribute('href'), '/'))) {
                 $enfant->setAttribute('target', '_blank');
                 $enfant->setAttribute('rel', 'noopener noreferrer');
             }

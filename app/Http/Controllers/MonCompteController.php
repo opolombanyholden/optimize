@@ -218,10 +218,10 @@ class MonCompteController extends Controller
             'email'           => ['required', 'email', 'max:150',
                 Rule::unique('intranet_mail_comptes', 'email')->where('user_id', $request->user()->id)->ignore($compte?->id)],
             'nom_expediteur'  => 'nullable|string|max:150',
-            'serveur_entrant' => ['required', 'string', 'max:255', 'regex:/^[A-Za-z0-9.-]+$/'],
+            'serveur_entrant' => ['required', 'string', 'max:255', 'regex:/^[A-Za-z0-9.-]+$/', new \App\Rules\HoteExterne()],
             'port_entrant'    => 'required|integer|in:993,143', // ports mail standards uniquement (évite le sondage du réseau interne)
             'ssl_entrant'     => 'required|boolean',
-            'serveur_sortant' => ['required', 'string', 'max:255', 'regex:/^[A-Za-z0-9.-]+$/'],
+            'serveur_sortant' => ['required', 'string', 'max:255', 'regex:/^[A-Za-z0-9.-]+$/', new \App\Rules\HoteExterne()],
             'port_sortant'    => 'required|integer|in:465,587,25,2525',
             'ssl_sortant'     => 'required|boolean',
             'identifiant'     => 'required|string|max:255',

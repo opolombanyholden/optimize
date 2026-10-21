@@ -62,7 +62,7 @@ class CommandeInterneController extends Controller
                 'objet' => $data['objet'],
                 'justification' => $data['justification'] ?? null,
                 'demandeur_id' => $request->user()->id,
-                'superieur_id' => $data['superieur_id'] ?? null,
+                'superieur_id' => self::n1($request->user(), $data['superieur_id'] ?? null),
                 'date_demande' => $data['date_demande'] ?? now()->toDateString(),
                 'date_besoin' => $data['date_besoin'] ?? null,
                 'statut' => CommandeInterne::STATUT_BROUILLON,
@@ -81,12 +81,14 @@ class CommandeInterneController extends Controller
 
     public function show(CommandeInterne $commande)
     {
+        $this->autoriser($commande, 'voir');
         $commande->load(['lignes.produit', 'livraisons.lignes.commandeLigne.produit', 'livraisons.livreur', 'demandeur', 'superieur', 'valideurAppro', 'commandeFournisseur', 'piecesJointes']);
         return view('appro.commandes-internes.show', ['commande' => $commande]);
     }
 
     public function edit(CommandeInterne $commande)
     {
+        $this->autoriser($commande, 'modifier');
         if (!$commande->peutEtreModifiee()) {
             return redirect()->route('appro.commandes-internes.show', $commande)->with('error', 'Cette demande n\'est plus modifiable.');
         }
@@ -95,13 +97,14 @@ class CommandeInterneController extends Controller
 
     public function update(Request $request, CommandeInterne $commande)
     {
+        $this->autoriser($commande, 'modifier');
         if (!$commande->peutEtreModifiee()) return back()->with('error', 'Non modifiable.');
         $data = $this->validateData($request);
         DB::transaction(function () use ($commande, $data, $request) {
             $commande->update([
                 'objet' => $data['objet'],
                 'justification' => $data['justification'] ?? null,
-                'superieur_id' => $data['superieur_id'] ?? null,
+                'superieur_id' => self::n1($commande->demandeur, $data['superieur_id'] ?? null),
                 'date_besoin' => $data['date_besoin'] ?? null,
             ]);
             $this->syncLignes($commande, $data['lignes'] ?? [], true);
@@ -115,6 +118,7 @@ class CommandeInterneController extends Controller
 
     public function destroy(CommandeInterne $commande)
     {
+        $this->autoriser($commande, 'modifier');
         if (!$commande->peutEtreModifiee()) return back()->with('error', 'Non supprimable.');
         $commande->delete();
         return redirect()->route('appro.commandes-internes.index')->with('success', 'Demande supprimée.');
@@ -124,6 +128,7 @@ class CommandeInterneController extends Controller
 
     public function soumettreN1(CommandeInterne $commande)
     {
+        $this->autoriser($commande, 'modifier');
         if (!$commande->peutEtreSoumise()) return back()->with('error', 'Non soumissible : ajoutez au moins une ligne.');
         $commande->soumettreN1();
         $msg = $commande->superieur_id
@@ -151,8 +156,8 @@ class CommandeInterneController extends Controller
     public function validerN1(CommandeInterne $commande)
     {
         if (!$commande->peutEtreValideeN1()) return back()->with('error', 'Statut incompatible.');
-        if ($commande->superieur_id !== request()->user()->id) {
-            return back()->with('error', 'Vous n\'êtes pas le N+1 désigné.');
+        if ($commande->superieur_id !== request()->user()->id || $commande->demandeur_id === request()->user()->id) {
+            return back()->with('error', 'Vous n\'êtes pas le N+1 désigné (on ne valide pas sa propre demande).');
         }
         $commande->validerN1();
         return back()->with('success', 'Demande validée. En attente de transmission Appro.');
@@ -161,7 +166,7 @@ class CommandeInterneController extends Controller
     public function refuserN1(Request $request, CommandeInterne $commande)
     {
         if (!$commande->peutEtreValideeN1()) return back()->with('error', 'Statut incompatible.');
-        if ($commande->superieur_id !== $request->user()->id) return back()->with('error', 'Non autorisé.');
+        if ($commande->superieur_id !== $request->user()->id || $commande->demandeur_id === $request->user()->id) return back()->with('error', 'Non autorisé.');
         $data = $request->validate(['motif_refus_n1' => 'required|string|min:5|max:1000']);
         $commande->refuserN1($data['motif_refus_n1']);
         return back()->with('success', 'Demande refusée.');
@@ -229,6 +234,7 @@ class CommandeInterneController extends Controller
 
     public function annuler(Request $request, CommandeInterne $commande)
     {
+        $this->autoriser($commande, 'modifier');
         if (!$commande->peutEtreAnnulee()) return back()->with('error', 'Statut incompatible.');
         $data = $request->validate(['motif_annulation' => 'required|string|min:5|max:1000']);
         $commande->annuler($data['motif_annulation']);
@@ -289,4 +295,38 @@ class CommandeInterneController extends Controller
             'lignes.*.produit_id.exists'   => 'Article catalogue introuvable.',
         ]);
     }
+
+    /**
+     * Voir : le demandeur, son N+1, ou l'équipe Appro (droit sur les commandes).
+     * Modifier / supprimer / soumettre / annuler : le demandeur, ou l'équipe Appro (update:commande).
+     */
+    private function autoriser(CommandeInterne $c, string $quoi): void
+    {
+        $u = request()->user();
+        if ($u->hasRole('super-admin') || $u->can('update:commande')) return;
+        $ok = $quoi === 'voir'
+            ? in_array($u->id, [(int) $c->demandeur_id, (int) $c->superieur_id], true) || $u->can('read:commande')
+            : (int) $c->demandeur_id === $u->id;
+        abort_unless($ok, 403, 'Cette demande ne vous appartient pas.');
+    }
+
+    /**
+     * N+1 du demandeur : d'abord la hiérarchie RH (poste supérieur, sinon supérieur désigné), puis le
+     * responsable de son entité (ou de l'entité parente s'il en est lui-même responsable).
+     * Le choix du formulaire ne sert que si aucun N+1 n'est connu, et jamais pour se désigner soi-même.
+     */
+    public static function n1(?\App\Models\User $demandeur, $choix = null): ?int
+    {
+        if (!$demandeur) return null;
+        $sup = $demandeur->employee?->superieurActuel()?->user_id;
+        if ($sup && (int) $sup !== $demandeur->id) return (int) $sup;
+
+        $entite = $demandeur->entites()->wherePivotNull('date_depart')->orderByDesc('organisation_user.est_principal')->first();
+        for ($i = 0; $entite && $i < 10; $i++) {
+            if ($entite->chefs && (int) $entite->chefs !== $demandeur->id) return (int) $entite->chefs;
+            $entite = $entite->peres ? \App\Models\Organisation::find($entite->peres) : null;
+        }
+        return $choix && (int) $choix !== $demandeur->id ? (int) $choix : null;
+    }
+
 }

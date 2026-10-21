@@ -27,6 +27,7 @@ class Annonce extends Model
     ];
 
     protected $casts = [
+        'content' => \App\Casts\HtmlNettoye::class,   // texte riche nettoyé (affiché sans échappement)
         'is_public'  => 'boolean',
         'is_urgent'  => 'boolean',
         'epingle'    => 'boolean',

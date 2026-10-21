@@ -9,16 +9,24 @@
         <input type="date" name="date_besoin" class="form-control" value="{{ old('date_besoin', optional($commande->date_besoin)->format('Y-m-d')) }}">
     </div>
     <div class="col-md-6">
-        <label class="form-label">Supérieur hiérarchique (N+1) <small class="text-muted">(facultatif)</small></label>
-        <select name="superieur_id" class="form-select">
-            <option value="">—</option>
-            @foreach($utilisateurs as $u)
-                <option value="{{ $u->id }}" @selected(old('superieur_id', $commande->superieur_id) == $u->id)>
-                    {{ trim(($u->name ?? '') . ' ' . ($u->prenoms ?? '')) ?: $u->email }}
-                </option>
-            @endforeach
-        </select>
-        <small class="text-muted">Si renseigné : la demande sera validée par cette personne avant transmission à Appro. Sinon : la demande part directement en triage Appro (qui pourra la traiter en direct ou l'assigner à un N+1 après coup).</small>
+        @php $n1Auto = \App\Http\Controllers\Appro\CommandeInterneController::n1($commande->exists ? $commande->demandeur : auth()->user()); @endphp
+        <label class="form-label">Supérieur hiérarchique (N+1)</label>
+        @if($n1Auto)
+            @php $n1User = \App\Models\User::find($n1Auto); @endphp
+            <div class="form-control bg-light">{{ trim(($n1User?->prenoms ?? '').' '.($n1User?->name ?? '')) }}</div>
+            <small class="text-muted">Déterminé automatiquement d'après la hiérarchie RH ou le responsable de votre entité.</small>
+        @else
+            <select name="superieur_id" class="form-select">
+                <option value="">—</option>
+                @foreach($utilisateurs as $u)
+                    @continue($u->id === auth()->id())
+                    <option value="{{ $u->id }}" @selected(old('superieur_id', $commande->superieur_id) == $u->id)>
+                        {{ trim(($u->name ?? '') . ' ' . ($u->prenoms ?? '')) ?: $u->email }}
+                    </option>
+                @endforeach
+            </select>
+            <small class="text-muted">Aucun N+1 connu dans la hiérarchie RH : choisissez votre supérieur. Sinon, la demande part directement en triage Appro, qui pourra l'assigner à un N+1.</small>
+        @endif
     </div>
     <div class="col-md-6">
         <label class="form-label">Date de demande</label>

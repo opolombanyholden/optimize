@@ -39,6 +39,7 @@ class Evenement extends Model
     ];
 
     protected $casts = [
+        'description' => \App\Casts\HtmlNettoye::class,   // texte riche nettoyé (affiché sans échappement)
         'date_debut'           => 'datetime',
         'date_fin'             => 'datetime',
         'journee_entiere'      => 'boolean',
@@ -272,4 +273,16 @@ class Evenement extends Model
 
         return $count;
     }
+
+    /** Visibilité : les invités voient l'événement, même privé. */
+    public function concerne(\App\Models\User $u): bool
+    {
+        return $this->participants()->whereKey($u->id)->exists();
+    }
+
+    public function visibiliteEnPlus(\Illuminate\Database\Eloquent\Builder $w, \App\Models\User $u): void
+    {
+        $w->orWhereHas('participants', fn($p) => $p->whereKey($u->id));
+    }
+
 }

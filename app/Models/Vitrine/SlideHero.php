@@ -16,6 +16,7 @@ class SlideHero extends Model
     ];
 
     protected $casts = [
+        'titre' => \App\Casts\HtmlNettoye::class,   // texte riche nettoyé (affiché sans échappement)
         'stats'     => 'array',
         'est_actif' => 'boolean',
     ];

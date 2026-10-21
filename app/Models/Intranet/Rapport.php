@@ -30,6 +30,7 @@ class Rapport extends Model
     ];
 
     protected $casts = [
+        'contenu' => \App\Casts\HtmlNettoye::class,   // texte riche nettoyé (affiché sans échappement)
         'date_document' => 'date',
         'valide_le'     => 'datetime',
         'soumis_le'     => 'datetime',

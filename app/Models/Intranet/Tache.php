@@ -35,6 +35,8 @@ class Tache extends Model
     ];
 
     protected $casts = [
+        'description' => \App\Casts\HtmlNettoye::class,   // texte riche nettoyé (affiché sans échappement)
+        'besoins' => \App\Casts\HtmlNettoye::class,   // texte riche nettoyé (affiché sans échappement)
         'date_debut'        => 'date',
         'date_fin'          => 'date',
         'date_debut_reelle' => 'date',

@@ -31,6 +31,8 @@ class Projet extends Model
     ];
 
     protected $casts = [
+        'description' => \App\Casts\HtmlNettoye::class,   // texte riche nettoyé (affiché sans échappement)
+        'objectifs' => \App\Casts\HtmlNettoye::class,   // texte riche nettoyé (affiché sans échappement)
         'date_debut'      => 'date',
         'date_fin'        => 'date',
         'budget_approuve' => 'decimal:2',

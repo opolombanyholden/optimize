@@ -714,41 +714,47 @@ Route::middleware(['auth'])->group(function () {
 
         // ── Évaluation prestataires ──
         Route::resource('evaluations', \App\Http\Controllers\Appro\EvaluationPrestataireController::class)
-            ->only(['index', 'create', 'store', 'show', 'destroy'])->parameters(['evaluations' => 'evaluation']);
+            ->only(['index', 'create', 'store', 'show'])->parameters(['evaluations' => 'evaluation']);
+        Route::delete('evaluations/{evaluation}', [\App\Http\Controllers\Appro\EvaluationPrestataireController::class, 'destroy'])
+            ->middleware('permission:delete:fournisseur')->name('evaluations.destroy');
 
         // ── Campagnes d'évaluation ──
+        // (gestion des campagnes : droits sur les fournisseurs ; la lecture suffit pour consulter)
         Route::resource('campagnes', \App\Http\Controllers\Appro\CampagneEvaluationController::class)
-            ->parameters(['campagnes' => 'campagne']);
+            ->parameters(['campagnes' => 'campagne'])->middleware('permission:read:fournisseur');
         $cp = \App\Http\Controllers\Appro\CampagneEvaluationController::class;
-        Route::post('campagnes/{campagne}/lancer',   [$cp, 'lancer'])->name('campagnes.lancer');
-        Route::post('campagnes/{campagne}/cloturer', [$cp, 'cloturer'])->name('campagnes.cloturer');
+        Route::post('campagnes/{campagne}/lancer',   [$cp, 'lancer'])->middleware('permission:process:fournisseur')->name('campagnes.lancer');
+        Route::post('campagnes/{campagne}/cloturer', [$cp, 'cloturer'])->middleware('permission:process:fournisseur')->name('campagnes.cloturer');
 
         // ── Devis fournisseur ──
         Route::resource('devis-fournisseur', \App\Http\Controllers\Appro\DevisFournisseurController::class)
-            ->parameters(['devis-fournisseur' => 'devis']);
-        Route::post('devis-fournisseur/{devis}/selectionner', [\App\Http\Controllers\Appro\DevisFournisseurController::class, 'selectionner'])->name('devis-fournisseur.selectionner');
-        Route::post('devis-fournisseur/{devis}/rejeter',      [\App\Http\Controllers\Appro\DevisFournisseurController::class, 'rejeter'])->name('devis-fournisseur.rejeter');
+            ->parameters(['devis-fournisseur' => 'devis'])->middleware('permission:read:commande');
+        Route::post('devis-fournisseur/{devis}/selectionner', [\App\Http\Controllers\Appro\DevisFournisseurController::class, 'selectionner'])->middleware('permission:validate:commande')->name('devis-fournisseur.selectionner');
+        Route::post('devis-fournisseur/{devis}/rejeter',      [\App\Http\Controllers\Appro\DevisFournisseurController::class, 'rejeter'])->middleware('permission:validate:commande')->name('devis-fournisseur.rejeter');
 
         // ── Livraisons fournisseur ──
         Route::resource('livraisons-fournisseur', \App\Http\Controllers\Appro\LivraisonFournisseurController::class)
             ->only(['index', 'create', 'store', 'show'])
-            ->parameters(['livraisons-fournisseur' => 'livraison']);
+            ->parameters(['livraisons-fournisseur' => 'livraison'])->middleware('permission:read:approvisionnement');
 
         // ── Gestion des stocks ──
         $stk = \App\Http\Controllers\Appro\StockController::class;
-        Route::get('stock',                [$stk, 'dashboard'])->name('stock.dashboard');
-        Route::get('stock/emplacements',   [$stk, 'parEmplacement'])->name('stock.emplacements');
-        Route::get('stock/mouvements',     [$stk, 'mouvements'])->name('stock.mouvements');
+        Route::middleware('permission:read:produit')->group(function () use ($stk) {
+            Route::get('stock',                [$stk, 'dashboard'])->name('stock.dashboard');
+            Route::get('stock/emplacements',   [$stk, 'parEmplacement'])->name('stock.emplacements');
+            Route::get('stock/mouvements',     [$stk, 'mouvements'])->name('stock.mouvements');
+        });
 
         // ── Inventaires ──
         Route::resource('inventaires', \App\Http\Controllers\Appro\InventaireController::class)
-            ->parameters(['inventaires' => 'inventaire']);
+            ->parameters(['inventaires' => 'inventaire'])->middleware('permission:read:produit');
         $iv = \App\Http\Controllers\Appro\InventaireController::class;
-        Route::get('inventaires/{inventaire}/saisie',     [$iv, 'saisie'])->name('inventaires.saisie');
-        Route::post('inventaires/{inventaire}/saisie',    [$iv, 'enregistrerSaisie'])->name('inventaires.saisie.save');
-        Route::post('inventaires/{inventaire}/lancer',    [$iv, 'lancer'])->name('inventaires.lancer');
-        Route::post('inventaires/{inventaire}/cloturer',  [$iv, 'cloturer'])->name('inventaires.cloturer');
-        Route::post('inventaires/{inventaire}/annuler',   [$iv, 'annuler'])->name('inventaires.annuler');
+        Route::get('inventaires/{inventaire}/saisie',     [$iv, 'saisie'])->middleware('permission:update:produit')->name('inventaires.saisie');
+        Route::post('inventaires/{inventaire}/saisie',    [$iv, 'enregistrerSaisie'])->middleware('permission:update:produit')->name('inventaires.saisie.save');
+        // Clôture : applique les écarts au stock
+        Route::post('inventaires/{inventaire}/lancer',    [$iv, 'lancer'])->middleware('permission:process:produit')->name('inventaires.lancer');
+        Route::post('inventaires/{inventaire}/cloturer',  [$iv, 'cloturer'])->middleware('permission:validate:produit')->name('inventaires.cloturer');
+        Route::post('inventaires/{inventaire}/annuler',   [$iv, 'annuler'])->middleware('permission:delete:produit')->name('inventaires.annuler');
     });
 
     // ===== RÉFÉRENTIELS ===== (familles, catalogue, critères d'évaluation, thématiques MG)
@@ -838,7 +844,8 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // ===== PROJETS / TÂCHES (PMP) =====
-    Route::prefix('projet')->name('projet.')->group(function () {
+    // Droits : app/Http/Middleware/AccesProjet.php (lecture, membres du projet, décisions, super-admin)
+    Route::prefix('projet')->name('projet.')->middleware(\App\Http\Middleware\AccesProjet::class)->group(function () {
         // Dashboard global
         Route::get('/', [\App\Http\Controllers\Projet\DashboardController::class, 'index'])->name('dashboard');
         // Dashboard d'un projet

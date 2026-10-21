@@ -117,6 +117,9 @@ class User extends Authenticatable
         return preg_match('#^https?://#', $p) ? $p : asset('storage/'.$p);
     }
 
+    /** Cache de idsEntitesVisibles() : propriété PHP déclarée (sinon Eloquent la prendrait pour une colonne à enregistrer). */
+    private ?array $idsEntitesVisiblesCache = null;
+
     /**
      * Entités dont l'utilisateur fait partie, avec toutes leurs entités parentes : une publication ciblant
      * une direction est visible des membres de ses services. Calculé une fois par requête.

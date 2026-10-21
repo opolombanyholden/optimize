@@ -35,6 +35,7 @@ class Courrier extends Model
     ];
 
     protected $casts = [
+        'contenu' => \App\Casts\HtmlNettoye::class,   // texte riche nettoyé (affiché sans échappement)
         'date_reception'      => 'date',
         'date_expedition'     => 'date',
         'echeance_traitement' => 'date',
@@ -262,4 +263,16 @@ class Courrier extends Model
         ]);
         $this->ajouterTraitement('accuse_reception', "Méthode : {$methode}");
     }
+
+    /** Visibilité : la personne à qui le courrier est assigné le voit, même privé. */
+    public function concerne(\App\Models\User $u): bool
+    {
+        return (int) $this->assigne_a === $u->id;
+    }
+
+    public function visibiliteEnPlus(\Illuminate\Database\Eloquent\Builder $w, \App\Models\User $u): void
+    {
+        $w->orWhere($this->getTable().'.assigne_a', $u->id);
+    }
+
 }

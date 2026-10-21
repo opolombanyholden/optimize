@@ -29,6 +29,7 @@ class WikiArticle extends Model
     ];
 
     protected $casts = [
+        'contenu' => \App\Casts\HtmlNettoye::class,   // texte riche nettoyé (affiché sans échappement)
         'is_public'  => 'boolean',
         'is_epingle' => 'boolean',
         'tags'       => 'array',

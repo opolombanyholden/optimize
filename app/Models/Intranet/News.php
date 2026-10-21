@@ -29,6 +29,7 @@ class News extends Model
     ];
 
     protected $casts = [
+        'content' => \App\Casts\HtmlNettoye::class,   // texte riche nettoyé (affiché sans échappement)
         'tags'        => 'array',
         'a_la_une'    => 'boolean',
         'date_debut'  => 'date',

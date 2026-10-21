@@ -34,6 +34,7 @@ class Opportunite extends Model
     protected $appends = ['media_url'];
 
     protected $casts = [
+        'description' => \App\Casts\HtmlNettoye::class,   // texte riche nettoyé (affiché sans échappement)
         'date_echeance'        => 'date',
         'date_creation_opp'    => 'date',
         'date_cloture_reelle'  => 'date',

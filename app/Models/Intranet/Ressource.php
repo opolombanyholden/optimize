@@ -31,6 +31,7 @@ class Ressource extends Model
     ];
 
     protected $casts = [
+        'description' => \App\Casts\HtmlNettoye::class,   // texte riche nettoyé (affiché sans échappement)
         'is_public'       => 'boolean',
         'acces_restreint' => 'boolean',
         'tags'            => 'array',

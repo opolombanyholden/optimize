@@ -98,6 +98,11 @@ Les anciennes tables ERP (`absences`, `commande_fournisseurs`, `dysfonctionnemen
 - Tout champ fichier déclare ce qu'il attend : validation `\App\Support\Fichiers::regles('image'|'document'|'piece'|'ged'|…, $maxKo)` et vue `accept="{{ \App\Support\Fichiers::accept('image') }}"` (profils dans `config/fichiers.php`).
 - Filet global : le middleware `FichiersSurs` refuse partout code, scripts, SVG/HTML, exécutables, doubles extensions (`x.php.jpg`) et PHP caché dans un fichier ; `storage/app/public/.htaccess` interdit toute exécution.
 
+### Sécurité des contenus et des projets
+- Texte riche affiché avec `{!! !!}` : déclarer le champ avec le cast `\App\Casts\HtmlNettoye` (nettoyage à l'enregistrement) ; contenus existants : `php artisan securite:nettoyer-html --essai`.
+- Contenus publiés (annonce, actualité, événement, courrier, document, média, archive, wiki, modèle, rapport) : `App\Support\Visibilite` cache les privés hors de portée dans les listes et renvoie 404 à l'ouverture.
+- Module PMP (`/projet`) : `App\Http\Middleware\AccesProjet` (lecture, membres du projet, décisions au chef/sponsor/créateur ou `update:projet_intranet`, demandes de suppression au super-admin).
+
 ### Corbeille et unicité
 - Les suppressions passent par SoftDeletes ; `App\Support\Corbeille` + `corbeille_journal` (qui a supprimé quoi). Écran **Administration → Corbeille**, super-admin uniquement : restaurer / supprimer définitivement.
 - Les contraintes d'unicité des tables à corbeille sont des index partiels `WHERE deleted_at IS NULL`, et les règles `unique` / `exists` ignorent la corbeille (`App\Support\VerificateurPresence`). Un email ou un code d'un élément supprimé est donc réutilisable ; une restauration en conflit est refusée.

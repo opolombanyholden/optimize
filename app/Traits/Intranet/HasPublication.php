@@ -17,6 +17,12 @@ use Illuminate\Database\Eloquent\Builder;
 trait HasPublication
 {
     // ── Relation polymorphique vers Publication ──────────────
+    /** Listes : seuls les contenus visibles par l'utilisateur (App\Support\Visibilite, actif sur les pages de liste). */
+    public static function bootHasPublication(): void
+    {
+        static::addGlobalScope('visibilite', new \App\Support\Visibilite());
+    }
+
     public function publication()
     {
         return $this->morphOne(Publication::class, 'publishable');

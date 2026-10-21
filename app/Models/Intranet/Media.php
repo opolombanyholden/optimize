@@ -29,6 +29,7 @@ class Media extends Model
     ];
 
     protected $casts = [
+        'description' => \App\Casts\HtmlNettoye::class,   // texte riche nettoyé (affiché sans échappement)
         'is_public'             => 'boolean',
         'tags'                  => 'array',
         'taille'                => 'integer',

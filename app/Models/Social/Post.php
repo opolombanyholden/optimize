@@ -24,6 +24,7 @@ class Post extends Model
     ];
 
     protected $casts = [
+        'contenu' => \App\Casts\HtmlNettoye::class,   // texte riche nettoyé (affiché sans échappement)
         'vues_count' => 'integer',
     ];
 

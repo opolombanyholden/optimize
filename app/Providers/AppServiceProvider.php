@@ -12,10 +12,17 @@ class AppServiceProvider extends ServiceProvider
     {
         // Validation unique / exists : les éléments en corbeille ne comptent pas
         $this->app->extend('validation.presence', fn($v, $app) => new \App\Support\VerificateurPresence($app['db']));
+
+        // Serveur OAuth (Passport) non utilisé : ses routes publiques (/oauth/…) ne sont pas exposées
+        if (class_exists(\Laravel\Passport\Passport::class)) \Laravel\Passport\Passport::ignoreRoutes();
     }
 
     public function boot(): void
     {
+        // Frontal de l'hébergeur : vraie adresse IP des visiteurs (config app.proxies_confiance / TRUSTED_PROXIES)
+        if ($proxies = config('app.proxies_confiance')) {
+            \Illuminate\Http\Middleware\TrustProxies::at($proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
         // Pagination : le projet utilise Bootstrap 5 (Laravel 12 utilise Tailwind par défaut).
         Paginator::useBootstrapFive();
 
