@@ -30,10 +30,31 @@ class NotificationController extends Controller
         return back()->with('success', 'Toutes les notifications sont marquées comme lues.');
     }
 
-    /** Nombre de non lues (mise à jour de la cloche sans recharger la page). */
+    /**
+     * Nombre de non lues et notifications arrivées depuis `depuis` (cloche mise à jour sans recharger,
+     * son et bandeau si l'utilisateur l'a demandé pour ce type).
+     */
     public function compte(Request $request)
     {
-        return response()->json(['non_lues' => $request->user()->unreadNotifications()->count()]);
+        $u = $request->user();
+        $maintenant = now();
+        $nouvelles = collect();
+        if ($depuis = $request->query('depuis')) {
+            try { $depuis = \Illuminate\Support\Carbon::parse($depuis); } catch (\Throwable) { $depuis = null; }
+            if ($depuis) {
+                $nouvelles = $u->unreadNotifications()->where('created_at', '>', $depuis)->limit(5)->get()->map(fn($n) => [
+                    'titre' => self::donnees($n)['titre'],
+                    'url'   => route('notifications.ouvrir', $n->id),
+                    'son'   => \App\Services\Notifier::accepteSon($u, (string) ($n->data['categorie'] ?? '')),
+                ]);
+            }
+        }
+        return response()->json([
+            'non_lues'   => $u->unreadNotifications()->count(),
+            'nouvelles'  => $nouvelles->values(),
+            'son'        => $nouvelles->contains('son', true),
+            'maintenant' => $maintenant->toIso8601String(),
+        ]);
     }
 
     /** Champs d'affichage, quel que soit le format de la notification (anciennes : « message »). */

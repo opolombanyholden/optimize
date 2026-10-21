@@ -9,13 +9,14 @@
 
 <section class="mp-carte" style="max-width:720px;">
     <h2><i class="fas fa-sliders text-primary"></i> Comment être prévenu</h2>
-    <p class="aide">Chaque notification apparaît dans la cloche de l'intranet. Choisissez en plus celles que vous recevez par mail
-        (à {{ $u->email }}) et sur vos appareils où l'application est installée.</p>
+    <p class="aide">Chaque notification apparaît dans la cloche de l'intranet. Elles vous sont aussi envoyées par mail
+        (à {{ $u->email }}), sauf si vous le désactivez ci-dessous. Vous pouvez en plus être averti par un son quand {{ config('branding.name') }} est ouvert,
+        et sur vos appareils où l'application est installée.</p>
     <form method="POST" action="{{ route('push.preferences') }}">
         @csrf @method('PUT')
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-2" style="font-size:.84rem;">
-                <thead><tr><th>Notification</th><th class="text-center" style="width:90px;">Par mail</th><th class="text-center" style="width:110px;">Sur l'appareil</th></tr></thead>
+                <thead><tr><th>Notification</th><th class="text-center" style="width:80px;">Par mail</th><th class="text-center" style="width:70px;">Son</th><th class="text-center" style="width:100px;">Sur l'appareil</th></tr></thead>
                 <tbody>
                 @foreach(\App\Services\Push::CATEGORIES as $cle => [$libelle, $aide])
                     <tr>
@@ -25,13 +26,22 @@
                                 <div class="form-check form-switch d-inline-block m-0"><input class="form-check-input" type="checkbox" role="switch" name="mail[{{ $cle }}]" value="1" aria-label="{{ $libelle }} par mail" @checked(\App\Services\Notifier::accepteMail($u, $cle))></div>
                             @else<span class="text-muted" title="Les messages instantanés ne sont pas envoyés par mail">—</span>@endif
                         </td>
+                        <td class="text-center">
+                            @if($cle !== 'messages')
+                                <div class="form-check form-switch d-inline-block m-0"><input class="form-check-input" type="checkbox" role="switch" name="son[{{ $cle }}]" value="1" aria-label="{{ $libelle }} : son" @checked(\App\Services\Notifier::accepteSon($u, $cle))></div>
+                            @else<span class="text-muted" title="Les messages instantanés ont leur propre indicateur dans la messagerie">—</span>@endif
+                        </td>
                         <td class="text-center"><div class="form-check form-switch d-inline-block m-0"><input class="form-check-input" type="checkbox" role="switch" name="push[{{ $cle }}]" value="1" aria-label="{{ $libelle }} sur l'appareil" @checked(\App\Services\Push::accepte($u, $cle))></div></td>
                     </tr>
                 @endforeach
                 </tbody>
             </table>
         </div>
-        <button class="btn btn-sm btn-outline-primary"><i class="fas fa-check me-1"></i>Enregistrer les préférences</button>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <button class="btn btn-sm btn-outline-primary"><i class="fas fa-check me-1"></i>Enregistrer les préférences</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.OptimizeSon && window.OptimizeSon.jouer()"><i class="fas fa-volume-high me-1"></i>Écouter le son</button>
+            <span class="text-muted" style="font-size:.75rem;">Le son est joué quand la page est ouverte (vérification chaque minute).</span>
+        </div>
     </form>
 </section>
 

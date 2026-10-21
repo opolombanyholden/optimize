@@ -80,6 +80,12 @@ class Notifier
         return (bool) data_get($u->extra_attributes, "mail.$categorie", true);
     }
 
+    /** Son à l'arrivée d'une notification (page ouverte) : désactivé tant que l'utilisateur ne l'active pas. */
+    public static function accepteSon(User $u, string $categorie): bool
+    {
+        return (bool) data_get($u->extra_attributes, "son.$categorie", false);
+    }
+
     /** Un serveur d'envoi est configuré (.env MAIL_*) : sinon, pas de tentative d'envoi. */
     public static function mailConfigure(): bool
     {

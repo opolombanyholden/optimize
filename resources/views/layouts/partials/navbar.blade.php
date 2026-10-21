@@ -241,20 +241,68 @@
         <style>
             .navbar-notif-badge { position:absolute; top:2px; right:0; min-width:17px; height:17px; padding:0 4px; border-radius:9px; background:#DC2626; color:#fff; font-size:.62rem; font-weight:700; line-height:17px; text-align:center; }
             .notif-non-lue { background:#F0FDFA; }
+            .notif-toasts { position:fixed; top:70px; right:16px; z-index:1090; display:flex; flex-direction:column; gap:.5rem; max-width:340px; }
+            .notif-toast { display:flex; gap:.6rem; align-items:flex-start; background:#fff; border:1px solid #99F6E4; border-left:4px solid #0D9488; border-radius:10px; box-shadow:0 10px 30px rgba(15,23,42,.15); padding:.65rem .8rem; color:#0F172A; font-size:.84rem; font-weight:600; text-decoration:none; animation:notifEntree .3s ease-out; transition:opacity .4s, transform .4s; }
+            .notif-toast i { color:#0D9488; margin-top:.15rem; }
+            .notif-toast.sortie { opacity:0; transform:translateX(20px); }
+            @keyframes notifEntree { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:none; } }
+            @media (prefers-reduced-motion: reduce) { .notif-toast { animation:none; transition:none; } }
             .notif-titre { white-space:normal; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
         </style>
+        <div class="notif-toasts" id="notifToasts" aria-live="polite"></div>
         <script>
+        // Son de notification : carillon court synthétisé (pas de fichier). Les navigateurs n'autorisent le son
+        // qu'après une première interaction avec la page : le contexte audio est débloqué au premier clic / touche.
+        window.OptimizeSon = window.OptimizeSon || (function () {
+            let ctx = null;
+            function contexte() {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return null;
+                ctx = ctx || new AC();
+                if (ctx.state === 'suspended') ctx.resume().catch(function () {});
+                return ctx;
+            }
+            ['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, contexte, { once: true, passive: true }); });
+            return {
+                jouer: function () {
+                    const c = contexte(); if (!c) return false;
+                    const t = c.currentTime;
+                    [[880, 0], [1318.5, 0.14]].forEach(function ([f, d]) {
+                        const o = c.createOscillator(), g = c.createGain();
+                        o.type = 'sine'; o.frequency.value = f;
+                        g.gain.setValueAtTime(0.0001, t + d);
+                        g.gain.exponentialRampToValueAtTime(0.25, t + d + 0.02);
+                        g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.45);
+                        o.connect(g).connect(c.destination); o.start(t + d); o.stop(t + d + 0.5);
+                    });
+                    return true;
+                },
+            };
+        })();
         (function () {
-            // Compteur rafraîchi toutes les 2 minutes (nouvelles notifications sans recharger la page)
-            const badge = document.getElementById('notifBadge'), url = @json(route('notifications.compte'));
+            // Nouvelles notifications vérifiées chaque minute : compteur, et pour les types choisis, son + bandeau
+            const badge = document.getElementById('notifBadge'), zone = document.getElementById('notifToasts');
+            const url = @json(route('notifications.compte'));
+            let depuis = @json(now()->toIso8601String());
+            function bandeau(n) {
+                const a = document.createElement('a'); a.className = 'notif-toast'; a.href = n.url;
+                const i = document.createElement('i'); i.className = 'fas fa-bell';
+                const t = document.createElement('span'); t.textContent = n.titre;
+                a.append(i, t); zone.appendChild(a);
+                setTimeout(function () { a.classList.add('sortie'); setTimeout(function () { a.remove(); }, 400); }, 8000);
+            }
             setInterval(function () {
                 if (document.hidden) return;
-                fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(function (d) {
-                    if (!d) return;
-                    badge.textContent = d.non_lues > 99 ? '99+' : d.non_lues;
-                    badge.classList.toggle('d-none', !d.non_lues);
-                }).catch(function () {});
-            }, 120000);
+                fetch(url + '?depuis=' + encodeURIComponent(depuis), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+                    .then(r => r.ok ? r.json() : null).then(function (d) {
+                        if (!d) return;
+                        depuis = d.maintenant;
+                        badge.textContent = d.non_lues > 99 ? '99+' : d.non_lues;
+                        badge.classList.toggle('d-none', !d.non_lues);
+                        const sonores = (d.nouvelles || []).filter(n => n.son);
+                        if (sonores.length) { window.OptimizeSon.jouer(); sonores.slice(0, 3).forEach(bandeau); }
+                    }).catch(function () {});
+            }, 60000);
         })();
         </script>
 

@@ -58,6 +58,7 @@ class PushController extends Controller
         $attrs = $u->extra_attributes ?? [];
         foreach (array_keys(Push::CATEGORIES) as $c) {
             $attrs['push'][$c] = $request->boolean("push.$c");
+            if ($c !== 'messages') $attrs['son'][$c] = $request->boolean("son.$c");
             if ($c !== 'messages') $attrs['mail'][$c] = $request->boolean("mail.$c");
         }
         $u->forceFill(['extra_attributes' => $attrs])->save();
