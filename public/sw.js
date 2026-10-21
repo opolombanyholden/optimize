@@ -6,14 +6,14 @@
  *  - notifications push : affichage et ouverture de la bonne page au clic
  *  - partage depuis le téléphone (share_target) : reçu ici, puis remis à la page /partager
  */
-const VERSION = 'v2';   // v2 : purge des copies CDN « opaques » mises en cache par la v1
+const VERSION = 'v3';   // v3 : icônes propres à l'instance (/pwa/icone/…) ; v2 : purge des copies CDN « opaques »
 const STATIQUE = 'optimize-statique-' + VERSION;
 const PARTAGE = 'optimize-partage';
 const HORS_LIGNE = '/hors-ligne.html';
 const CDN = /^https:\/\/(cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
 
 self.addEventListener('install', function (e) {
-    e.waitUntil(caches.open(STATIQUE).then(c => c.addAll([HORS_LIGNE, '/img/pwa/icone-192.png'])).then(() => self.skipWaiting()));
+    e.waitUntil(caches.open(STATIQUE).then(c => c.addAll([HORS_LIGNE, '/pwa/icone/icone-192.png'])).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', function (e) {
@@ -86,8 +86,8 @@ self.addEventListener('push', function (e) {
     try { d = e.data ? e.data.json() : {}; } catch (err) { d = { corps: e.data ? e.data.text() : '' }; }
     e.waitUntil(self.registration.showNotification(d.titre || 'OptimiZe', {
         body: d.corps || '',
-        icon: d.icone || '/img/pwa/icone-192.png',
-        badge: '/img/pwa/badge-72.png',
+        icon: d.icone || '/pwa/icone/icone-192.png',
+        badge: '/pwa/icone/badge-72.png',
         tag: d.tag || undefined,
         renotify: !!d.tag,
         data: { url: d.url || '/dashboard' },

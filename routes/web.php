@@ -73,6 +73,7 @@ Route::post('/p/g/{token}', [PointageGeneriqueController::class, 'check'])->name
 // Page de connexion jamais gardée en cache par le navigateur (jeton CSRF toujours frais)
 // Application installable (PWA) : manifeste et carte d'identité de l'instance (lanceur OptimiZe)
 Route::get('/manifest.webmanifest', [App\Http\Controllers\PwaController::class, 'manifest'])->name('pwa.manifest');
+Route::get('/pwa/icone/{fichier}', [App\Http\Controllers\PwaController::class, 'servirIcone'])->where('fichier', '[a-z0-9-]+\.png')->name('pwa.icone');
 Route::get('/api/instance', [App\Http\Controllers\PwaController::class, 'instance'])->name('pwa.instance');
 Route::get('/pwa/lanceur', [App\Http\Controllers\PwaController::class, 'lanceur'])->name('pwa.lanceur');
 

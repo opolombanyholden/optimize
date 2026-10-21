@@ -10,15 +10,37 @@ use Illuminate\Http\JsonResponse;
  */
 class PwaController extends Controller
 {
+    /** Fichiers d'icône servis par /pwa/icone/{fichier} (icônes de l'instance, sinon génériques). */
+    public const ICONES = ['icone-192.png', 'icone-512.png', 'icone-maskable-192.png', 'icone-maskable-512.png',
+        'apple-touch-icon.png', 'raccourci-96.png', 'favicon-32.png', 'favicon-48.png', 'badge-72.png'];
+
+    /** Adresse d'une icône de l'application (toujours la même, quelle que soit l'instance). */
+    public static function icone(string $fichier): string
+    {
+        return route('pwa.icone', $fichier);
+    }
+
+    public function servirIcone(string $fichier)
+    {
+        abort_unless(in_array($fichier, self::ICONES, true), 404);
+        $dossier = config('branding.icones');
+        $chemin = $dossier && preg_match('/^[a-z0-9_-]+$/', $dossier) && is_file(public_path("img/pwa/{$dossier}/{$fichier}"))
+            ? public_path("img/pwa/{$dossier}/{$fichier}")
+            : public_path("img/pwa/{$fichier}");
+        if (!is_file($chemin) && str_starts_with($fichier, 'favicon')) $chemin = public_path('img/pwa/icone-192.png');
+        abort_unless(is_file($chemin), 404);
+        return response()->file($chemin, ['Content-Type' => 'image/png', 'Cache-Control' => 'public, max-age=86400']);
+    }
+
     public function manifest(): JsonResponse
     {
         $nom = config('branding.name');
         $icones = fn(string $prefixe, string $but) => array_map(fn($t) => [
-            'src' => asset("img/pwa/{$prefixe}-{$t}.png"), 'sizes' => "{$t}x{$t}", 'type' => 'image/png', 'purpose' => $but,
+            'src' => self::icone("{$prefixe}-{$t}.png"), 'sizes' => "{$t}x{$t}", 'type' => 'image/png', 'purpose' => $but,
         ], [192, 512]);
         $raccourci = fn(string $nom, string $court, string $url) => [
             'name' => $nom, 'short_name' => $court, 'url' => $url,
-            'icons' => [['src' => asset('img/pwa/raccourci-96.png'), 'sizes' => '96x96', 'type' => 'image/png']],
+            'icons' => [['src' => self::icone('raccourci-96.png'), 'sizes' => '96x96', 'type' => 'image/png']],
         ];
 
         return response()->json([
@@ -33,7 +55,7 @@ class PwaController extends Controller
             'display' => 'standalone',
             'orientation' => 'any',
             'background_color' => '#0F172A',
-            'theme_color' => '#4F46E5',
+            'theme_color' => config('branding.theme'),
             'categories' => ['business', 'productivity'],
             'icons' => [...$icones('icone', 'any'), ...$icones('icone-maskable', 'maskable')],
             'shortcuts' => [
@@ -74,7 +96,7 @@ class PwaController extends Controller
             'produit' => 'OptimiZe',
             'nom' => config('branding.name'),
             'couleur' => config('branding.color'),
-            'icone' => asset('img/pwa/icone-192.png'),
+            'icone' => self::icone('icone-192.png'),
             'connexion' => route('login'),
             'accueil' => url('/dashboard'),
             'entree' => route('pwa.lanceur'),

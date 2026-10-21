@@ -124,7 +124,7 @@
             <div class="wp-section-label" style="margin-top:2rem;">Applications</div>
             <div class="wp-grid-apps">
                 <button type="button" class="wp-card wp-app wp-app-pwa" id="wpInstaller">
-                    <div class="wp-card-icon"><img src="{{ asset('img/pwa/icone-192.png') }}" alt="" width="26" height="26" style="border-radius:7px;"></div>
+                    <div class="wp-card-icon"><img src="{{ \App\Http\Controllers\PwaController::icone('icone-192.png') }}" alt="" width="26" height="26" style="border-radius:7px;"></div>
                     <div class="wp-card-body">
                         <h4>Installer sur cet appareil</h4>
                         <p id="wpInstallerEtat">Téléphone, tablette ou ordinateur</p>
