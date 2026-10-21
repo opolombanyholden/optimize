@@ -1481,6 +1481,8 @@ Route::middleware(['auth'])->group(function () {
         // ── Configuration système (key/value) ─────────────────────────────
         Route::get ('config',  [\App\Http\Controllers\Admin\ConfigController::class, 'index'])->name('config.index');
         Route::put ('config',  [\App\Http\Controllers\Admin\ConfigController::class, 'update'])->name('config.update');
+        Route::post('config/icone',   [\App\Http\Controllers\Admin\ConfigController::class, 'icone'])->name('config.icone');
+        Route::delete('config/icone', [\App\Http\Controllers\Admin\ConfigController::class, 'supprimerIcone'])->name('config.icone.supprimer');
 
         // ── Référentiels intranet (statuts, priorités) ────────────────────
         $sc = \App\Http\Controllers\Admin\StatutController::class;

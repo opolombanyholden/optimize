@@ -6,8 +6,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="{{ config('branding.name') }}">
 <link rel="apple-touch-icon" href="{{ \App\Http\Controllers\PwaController::icone('apple-touch-icon.png') }}">
-@if(config('branding.icones'))
-    {{-- Icônes propres à l'instance (BRAND_ICONES) --}}
+@if(\App\Http\Controllers\PwaController::iconePersonnalisee())
+    {{-- Icône propre à cette installation (Administration › Configuration, ou BRAND_ICONES) --}}
     <link rel="icon" type="image/png" sizes="32x32" href="{{ \App\Http\Controllers\PwaController::icone('favicon-32.png') }}">
     <link rel="icon" type="image/png" sizes="48x48" href="{{ \App\Http\Controllers\PwaController::icone('favicon-48.png') }}">
 @else

@@ -14,21 +14,37 @@ class PwaController extends Controller
     public const ICONES = ['icone-192.png', 'icone-512.png', 'icone-maskable-192.png', 'icone-maskable-512.png',
         'apple-touch-icon.png', 'raccourci-96.png', 'favicon-32.png', 'favicon-48.png', 'badge-72.png'];
 
-    /** Adresse d'une icône de l'application (toujours la même, quelle que soit l'instance). */
+    /**
+     * Adresse d'une icône de l'application. Le numéro de version (date du fichier) fait apparaître
+     * tout de suite une nouvelle icône chargée dans Administration › Configuration.
+     */
     public static function icone(string $fichier): string
     {
-        return route('pwa.icone', $fichier);
+        $chemin = self::cheminIcone($fichier);
+        return route('pwa.icone', $fichier).($chemin ? '?v='.filemtime($chemin) : '');
+    }
+
+    /** Fichier servi : icône chargée par l'admin, sinon celle de l'instance (BRAND_ICONES), sinon générique. */
+    public static function cheminIcone(string $fichier): ?string
+    {
+        if (!in_array($fichier, self::ICONES, true)) return null;
+        if ($p = \App\Services\IconeApplication::chemin($fichier)) return $p;
+        $dossier = config('branding.icones');
+        if ($dossier && preg_match('/^[a-z0-9_-]+$/', $dossier) && is_file($p = public_path("img/pwa/{$dossier}/{$fichier}"))) return $p;
+        if (is_file($p = public_path("img/pwa/{$fichier}"))) return $p;
+        return str_starts_with($fichier, 'favicon') && is_file($p = public_path('img/pwa/icone-192.png')) ? $p : null;
+    }
+
+    /** Une icône propre à cette installation est en place (chargée ou BRAND_ICONES) : favicon en PNG. */
+    public static function iconePersonnalisee(): bool
+    {
+        return \App\Services\IconeApplication::existe() || (bool) config('branding.icones');
     }
 
     public function servirIcone(string $fichier)
     {
-        abort_unless(in_array($fichier, self::ICONES, true), 404);
-        $dossier = config('branding.icones');
-        $chemin = $dossier && preg_match('/^[a-z0-9_-]+$/', $dossier) && is_file(public_path("img/pwa/{$dossier}/{$fichier}"))
-            ? public_path("img/pwa/{$dossier}/{$fichier}")
-            : public_path("img/pwa/{$fichier}");
-        if (!is_file($chemin) && str_starts_with($fichier, 'favicon')) $chemin = public_path('img/pwa/icone-192.png');
-        abort_unless(is_file($chemin), 404);
+        $chemin = self::cheminIcone($fichier);
+        abort_unless($chemin, 404);
         return response()->file($chemin, ['Content-Type' => 'image/png', 'Cache-Control' => 'public, max-age=86400']);
     }
 

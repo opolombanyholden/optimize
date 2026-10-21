@@ -24,7 +24,31 @@ class ConfigController extends Controller
             'general'       => ['label' => 'Général',           'icon' => 'fa-sliders',  'color' => '#64748B'],
         ];
 
-        return view('admin.config.index', compact('configs', 'categoriesLabels'));
+        $iconeChargee = \App\Services\IconeApplication::existe();
+        return view('admin.config.index', compact('configs', 'categoriesLabels', 'iconeChargee'));
+    }
+
+    /** Icône de l'application : une image carrée, toutes les tailles sont générées. */
+    public function icone(Request $request)
+    {
+        $request->validate(['icone' => ['required', ...\App\Support\Fichiers::regles(['image'], 10240)]], [
+            'icone.required' => 'Choisissez une image.',
+            'icone.mimes'    => "L'icône doit être une image PNG, JPG ou WebP.",
+        ]);
+        try {
+            \App\Services\IconeApplication::generer($request->file('icone'));
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['icone' => $e->getMessage()]);
+        }
+        activity('configuration')->causedBy($request->user())->log("Icône de l'application remplacée");
+        return back()->with('success', "Icône de l'application mise à jour. Rechargez la page (Cmd+Maj+R) ; sur téléphone, l'icône de l'application installée se met à jour dans la journée.");
+    }
+
+    public function supprimerIcone(Request $request)
+    {
+        \App\Services\IconeApplication::supprimer();
+        activity('configuration')->causedBy($request->user())->log("Icône de l'application : retour à l'icône par défaut");
+        return back()->with('success', "L'icône par défaut est rétablie.");
     }
 
     public function update(Request $request)

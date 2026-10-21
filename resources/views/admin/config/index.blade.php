@@ -13,6 +13,42 @@
     </div>
 </div>
 
+{{-- ══ Icône de l'application (écran d'accueil, onglet, notifications) ══ --}}
+@php $pc = \App\Http\Controllers\PwaController::class; @endphp
+<div class="card data-card mb-3">
+    <div class="card-header d-flex align-items-center gap-2" style="background:#F8FAFC;">
+        <span style="width:32px;height:32px;background:#7C3AED15;color:#7C3AED;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;"><i class="fas fa-mobile-screen-button"></i></span>
+        <h6 class="mb-0" style="font-size:.9rem; font-weight:700;">Icône de l'application</h6>
+        <span class="badge ms-auto {{ $iconeChargee ? 'bg-success' : 'bg-secondary' }}">{{ $iconeChargee ? 'Icône personnalisée' : 'Icône par défaut' }}</span>
+    </div>
+    <div class="card-body">
+        <div class="row g-4 align-items-center">
+            <div class="col-md-5">
+                <div class="d-flex align-items-end gap-3 flex-wrap">
+                    <figure class="text-center m-0"><img src="{{ $pc::icone('icone-192.png') }}" alt="Icône" width="96" height="96" style="border-radius:22px;box-shadow:0 4px 14px #0002;"><figcaption class="text-muted mt-1" style="font-size:.7rem;">iPhone / ordinateur</figcaption></figure>
+                    <figure class="text-center m-0"><img src="{{ $pc::icone('icone-maskable-192.png') }}" alt="" width="72" height="72" style="border-radius:50%;box-shadow:0 4px 14px #0002;"><figcaption class="text-muted mt-1" style="font-size:.7rem;">Android</figcaption></figure>
+                    <figure class="text-center m-0"><img src="{{ $pc::icone('favicon-32.png') }}" alt="" width="32" height="32"><figcaption class="text-muted mt-1" style="font-size:.7rem;">Onglet</figcaption></figure>
+                </div>
+            </div>
+            <div class="col-md-7">
+                <form action="{{ route('admin.config.icone') }}" method="POST" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-start">@csrf
+                    <div class="flex-grow-1" style="min-width:220px;">
+                        <input type="file" name="icone" class="form-control @error('icone') is-invalid @enderror" accept="{{ \App\Support\Fichiers::accept('image') }}" required>
+                        @error('icone')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        <div class="form-text">Image carrée PNG, JPG ou WebP, 512 × 512 px conseillé (256 au minimum). Toutes les tailles sont générées : écran d'accueil iPhone et Android, onglet du navigateur, raccourcis, notifications.</div>
+                    </div>
+                    <button class="btn btn-primary"><i class="fas fa-upload me-1"></i>Charger l'icône</button>
+                </form>
+                @if($iconeChargee)
+                    <form action="{{ route('admin.config.icone.supprimer') }}" method="POST" class="mt-2" onsubmit="return confirm('Revenir à l\'icône par défaut ?');">@csrf @method('DELETE')
+                        <button class="btn btn-sm btn-link text-danger p-0"><i class="fas fa-rotate-left me-1"></i>Revenir à l'icône par défaut</button>
+                    </form>
+                @endif
+            </div>
+        </div>
+    </div>
+</div>
+
 <form action="{{ route('admin.config.update') }}" method="POST">@csrf @method('PUT')
     <div class="row g-3">
         @foreach($categoriesLabels as $cat => $meta)
