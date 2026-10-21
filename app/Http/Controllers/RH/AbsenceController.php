@@ -43,7 +43,7 @@ class AbsenceController extends Controller
 
         $validated['statut'] = 0;
         $absence = Absence::create($validated);
-        \App\Services\Push::envoyer(\App\Models\User::permission('validate:absence')->pluck('id'), 'rh', [
+        \App\Services\Notifier::envoyer(\App\Models\User::permission('validate:absence')->pluck('id'), 'rh', [
             'titre' => "Demande d'absence à traiter",
             'corps' => trim(($absence->employee?->prenoms ?? '').' '.($absence->employee?->noms ?? '')).' — '.$validated['label']
                 .' du '.\Illuminate\Support\Carbon::parse($validated['debut'])->format('d/m').' au '.\Illuminate\Support\Carbon::parse($validated['fin'])->format('d/m'),

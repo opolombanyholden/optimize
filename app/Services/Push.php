@@ -16,10 +16,15 @@ class Push
 {
     /** Catégories que chacun peut couper dans Mon compte › Application. */
     public const CATEGORIES = [
-        'messages' => ['Messages', 'Messagerie instantanée et discussions de groupe'],
-        'taches' => ['Tâches', 'Tâche assignée, tâche à valider'],
+        'taches' => ['Tâches', 'Tâche assignée, tâche à valider, tâche validée ou rejetée'],
+        'agenda' => ['Agenda', 'Invitation à un événement, événement annulé ou reporté'],
+        'contenus' => ['Contenus partagés', 'Annonce, actualité, document, événement… qui vous est destiné'],
+        'courrier' => ['Courrier', 'Courrier qui vous est assigné'],
+        'projets' => ['Projets', 'Ajout à un projet'],
+        'validations' => ['Validations', 'Rapport à valider, résultat d\'une validation'],
         'rh' => ['Ressources humaines', "Demandes d'absence à traiter"],
-        'agenda' => ['Agenda', 'Événement annulé ou reporté'],
+        'incidents' => ['Incidents', 'Incident (moyens généraux) qui vous est assigné'],
+        'messages' => ['Messages', 'Messagerie instantanée et discussions de groupe'],
     ];
 
     /** Texte d'un message pour une notification : mentions « @[Titre](type:id) » réduites à « @Titre », sans balises. */

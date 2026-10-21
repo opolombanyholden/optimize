@@ -41,6 +41,11 @@ class FiltreCollaborateurController extends Controller
         $request->session()->put(FiltreCollaborateur::SESSION, $cible->id);
         FiltreCollaborateur::journaliser($cible, 'Filtre par collaborateur activé');
 
+        // Ouverture d'un module depuis la fiche du collaborateur : directement sa liste filtrée
+        $vers = (string) $request->input('vers', '');
+        if ($vers !== '' && in_array($vers, array_column(FiltreCollaborateur::MODULES_FICHE, 2), true)) {
+            return redirect()->route($vers);
+        }
         return back()->with('success', 'Les listes sont filtrées sur '.self::nom($cible).'.');
     }
 

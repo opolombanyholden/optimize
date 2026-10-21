@@ -38,6 +38,16 @@ trait HasPublication
      */
     public function publier(string $visibilite = 'public', array $cibles = [], array $options = []): Publication
     {
+        // « silencieux » : pas de notification (dossiers créés automatiquement, imports…)
+        $silencieux = (bool) ($options['silencieux'] ?? false);
+        unset($options['silencieux']);
+
+        // Personnes qui voyaient déjà ce contenu privé : elles ne sont pas prévenues une seconde fois
+        $avant = $this->publication()->with('cibles')->first();
+        $dejaPrevenus = $avant && $avant->visibilite === 'prive'
+            ? \App\Services\Notifier::personnes($avant->cibles->map(fn($c) => ['type' => $c->cible_type, 'id' => $c->cible_id])->all())
+            : collect();
+
         $pub = $this->publication()->updateOrCreate(
             ['publishable_id' => $this->id, 'publishable_type' => static::class],
             array_merge([
@@ -67,6 +77,12 @@ trait HasPublication
                 'cible_type'     => $cible['type'],   // user | groupe | entite
                 'cible_id'       => $cible['id'],
             ]);
+        }
+
+        // Contenu destiné à des personnes précises : elles sont prévenues (intranet, mail, téléphone)
+        if ($visibilite === 'prive' && !$silencieux && $cibles) {
+            $nouveaux = \App\Services\Notifier::personnes($cibles)->diff($dejaPrevenus);
+            if ($nouveaux->isNotEmpty()) \App\Services\Notifier::contenuPartage($this, $nouveaux);
         }
 
         return $pub;

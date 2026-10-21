@@ -168,51 +168,95 @@
             <i class="fas fa-grip"></i>
         </button>
 
-        {{-- Notifications --}}
-        <div class="dropdown">
-            <button class="navbar-icon-btn position-relative" data-bs-toggle="dropdown" aria-label="Notifications">
-                <i class="fas fa-bell"></i>
-                @php $hasNotifs = (isset($absencesEnCours) && $absencesEnCours > 0) || (isset($dysfonctionnementsOuverts) && $dysfonctionnementsOuverts > 0); @endphp
-                @if($hasNotifs)
-                <span class="navbar-notif-dot"></span>
-                @endif
+        {{-- Filtrer par collaborateur : super-admin et responsables d'entité --}}
+        @if(\App\Support\FiltreCollaborateur::peutFiltrer(auth()->user()))
+            <button type="button" class="navbar-icon-btn {{ \App\Support\FiltreCollaborateur::cible() ? 'text-success' : '' }}" data-bs-toggle="modal" data-bs-target="#fcModale"
+                    title="Filtrer par collaborateur : voir les données d'une personne" aria-label="Filtrer par collaborateur">
+                <i class="fas fa-user-check"></i>
             </button>
-            <div class="dropdown-menu dropdown-menu-end navbar-dropdown" style="width:300px; min-width:300px;">
+        @endif
+
+        {{-- Notifications : ce qui vous est assigné ou destiné (App\Services\Notifier) + demandes à traiter --}}
+        @php
+            $notifNonLues = auth()->user()->unreadNotifications()->count();
+            $notifDernieres = auth()->user()->notifications()->limit(6)->get();
+            $aTraiter = ($absencesEnCours ?? 0) + ($dysfonctionnementsOuverts ?? 0);
+        @endphp
+        <div class="dropdown">
+            <button class="navbar-icon-btn position-relative" data-bs-toggle="dropdown" aria-label="Notifications{{ $notifNonLues ? ' ('.$notifNonLues.' non lues)' : '' }}">
+                <i class="fas fa-bell"></i>
+                <span class="navbar-notif-badge {{ $notifNonLues ? '' : 'd-none' }}" id="notifBadge">{{ $notifNonLues > 99 ? '99+' : $notifNonLues }}</span>
+                @if(!$notifNonLues && $aTraiter)<span class="navbar-notif-dot"></span>@endif
+            </button>
+            <div class="dropdown-menu dropdown-menu-end navbar-dropdown" style="width:340px; min-width:340px;">
                 <div class="navbar-dropdown-header">
                     <span>Notifications</span>
-                    @if($hasNotifs)
-                    <span class="navbar-notif-count">{{ ($absencesEnCours ?? 0) + ($dysfonctionnementsOuverts ?? 0) }}</span>
+                    @if($notifNonLues)
+                        <form action="{{ route('notifications.tout-lu') }}" method="POST" class="ms-auto">@csrf
+                            <button class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size:.72rem;">Tout marquer comme lu</button>
+                        </form>
                     @endif
                 </div>
-                @if(isset($absencesEnCours) && $absencesEnCours > 0)
-                <a class="navbar-dropdown-item" href="{{ route('rh.absences.index') }}">
-                    <span class="navbar-dropdown-icon" style="background:#ECFDF5; color:#059669;"><i class="fas fa-user-clock"></i></span>
-                    <div>
-                        <div class="navbar-dropdown-item-title">Absences en attente</div>
-                        <div class="navbar-dropdown-item-sub">{{ $absencesEnCours }} demande(s) à traiter</div>
+                <div style="max-height:360px; overflow-y:auto;">
+                    @foreach($notifDernieres as $n)
+                        @php $nd = \App\Http\Controllers\NotificationController::donnees($n); @endphp
+                        <a class="navbar-dropdown-item {{ $n->read_at ? '' : 'notif-non-lue' }}" href="{{ route('notifications.ouvrir', $n->id) }}">
+                            <span class="navbar-dropdown-icon" style="background:#F0FDFA; color:#0D9488;"><i class="fas {{ $nd['icone'] }}"></i></span>
+                            <div style="min-width:0;">
+                                <div class="navbar-dropdown-item-title notif-titre">{{ $nd['titre'] }}</div>
+                                <div class="navbar-dropdown-item-sub">{{ $n->created_at->diffForHumans() }}@if($nd['auteur']) · {{ $nd['auteur'] }}@endif</div>
+                            </div>
+                        </a>
+                    @endforeach
+                    @if(isset($absencesEnCours) && $absencesEnCours > 0)
+                    <a class="navbar-dropdown-item" href="{{ route('rh.absences.index') }}">
+                        <span class="navbar-dropdown-icon" style="background:#ECFDF5; color:#059669;"><i class="fas fa-user-clock"></i></span>
+                        <div>
+                            <div class="navbar-dropdown-item-title">Absences en attente</div>
+                            <div class="navbar-dropdown-item-sub">{{ $absencesEnCours }} demande(s) à traiter</div>
+                        </div>
+                    </a>
+                    @endif
+                    @if(isset($dysfonctionnementsOuverts) && $dysfonctionnementsOuverts > 0)
+                    <a class="navbar-dropdown-item" href="{{ route('mg.dysfonctionnements.index') }}">
+                        <span class="navbar-dropdown-icon" style="background:#FEE2E2; color:#DC2626;"><i class="fas fa-triangle-exclamation"></i></span>
+                        <div>
+                            <div class="navbar-dropdown-item-title">Incidents ouverts</div>
+                            <div class="navbar-dropdown-item-sub">{{ $dysfonctionnementsOuverts }} incident(s) non résolu(s)</div>
+                        </div>
+                    </a>
+                    @endif
+                    @if($notifDernieres->isEmpty() && !$aTraiter)
+                    <div class="text-center py-3 text-muted" style="font-size:.82rem;">
+                        <i class="fas fa-check-circle text-success mb-1 d-block" style="font-size:1.2rem;"></i>
+                        Aucune notification
                     </div>
-                </a>
-                @endif
-                @if(isset($dysfonctionnementsOuverts) && $dysfonctionnementsOuverts > 0)
-                <a class="navbar-dropdown-item" href="{{ route('mg.dysfonctionnements.index') }}">
-                    <span class="navbar-dropdown-icon" style="background:#FEE2E2; color:#DC2626;"><i class="fas fa-triangle-exclamation"></i></span>
-                    <div>
-                        <div class="navbar-dropdown-item-title">Incidents ouverts</div>
-                        <div class="navbar-dropdown-item-sub">{{ $dysfonctionnementsOuverts }} incident(s) non résolu(s)</div>
-                    </div>
-                </a>
-                @endif
-                @if(!$hasNotifs)
-                <div class="text-center py-3 text-muted" style="font-size:.82rem;">
-                    <i class="fas fa-check-circle text-success mb-1 d-block" style="font-size:1.2rem;"></i>
-                    Aucune notification
+                    @endif
                 </div>
-                @endif
                 <div class="navbar-dropdown-footer">
-                    <a href="{{ route('rh.absences.index') }}">Voir toutes les notifications</a>
+                    <a href="{{ route('notifications.index') }}">Voir toutes les notifications</a>
                 </div>
             </div>
         </div>
+        <style>
+            .navbar-notif-badge { position:absolute; top:2px; right:0; min-width:17px; height:17px; padding:0 4px; border-radius:9px; background:#DC2626; color:#fff; font-size:.62rem; font-weight:700; line-height:17px; text-align:center; }
+            .notif-non-lue { background:#F0FDFA; }
+            .notif-titre { white-space:normal; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+        </style>
+        <script>
+        (function () {
+            // Compteur rafraîchi toutes les 2 minutes (nouvelles notifications sans recharger la page)
+            const badge = document.getElementById('notifBadge'), url = @json(route('notifications.compte'));
+            setInterval(function () {
+                if (document.hidden) return;
+                fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(function (d) {
+                    if (!d) return;
+                    badge.textContent = d.non_lues > 99 ? '99+' : d.non_lues;
+                    badge.classList.toggle('d-none', !d.non_lues);
+                }).catch(function () {});
+            }, 120000);
+        })();
+        </script>
 
         {{-- Divider --}}
         <div class="navbar-vdivider d-none d-md-block"></div>

@@ -93,6 +93,7 @@ class CourrierController extends Controller
                     'assigne_par' => auth()->id(),
                 ]);
                 $courrier->ajouterTraitement('assigne', null, ['nouveau_assigne' => $courrier->assigne_a]);
+                $courrier->notifierAssigne();
             }
 
             $this->synchroniserPublication($courrier, $request);

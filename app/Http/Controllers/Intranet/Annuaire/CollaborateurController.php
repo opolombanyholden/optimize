@@ -79,6 +79,9 @@ class CollaborateurController extends Controller
             'user' => $collaborateur,
             'prive' => $prive,
             'urgences' => $prive ? \App\Services\Profil::contactsUrgence($collaborateur) : collect(),
+            // Super-admin et responsables de ses entités : ses données, dans la limite de leurs droits
+            'sesDonnees' => \App\Support\FiltreCollaborateur::peutFiltrerSur(auth()->user(), $collaborateur->id) && auth()->id() !== $collaborateur->id
+                ? \App\Support\FiltreCollaborateur::modulesPour(auth()->user(), $collaborateur) : null,
         ]);
     }
 }

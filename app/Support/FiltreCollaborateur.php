@@ -134,4 +134,49 @@ class FiltreCollaborateur
             ->withProperties($details + ['ip' => request()->ip()])
             ->log($quoi);
     }
+
+    /** Modules présentés sur la fiche d'un collaborateur : entité de permission → [libellé, icône, liste]. */
+    public const MODULES_FICHE = [
+        'tache_intranet'  => ['Tâches', 'fa-list-check', 'intranet.taches.index'],
+        'projet_intranet' => ['Projets', 'fa-diagram-project', 'intranet.projets.index'],
+        'evenement'       => ['Événements', 'fa-calendar-day', 'intranet.evenements.index'],
+        'courrier'        => ['Courriers', 'fa-envelope-open-text', 'intranet.courriers.index'],
+        'rapport'         => ['Rapports', 'fa-file-lines', 'intranet.rapports.index'],
+        'annonce'         => ['Annonces', 'fa-bullhorn', 'intranet.annonces.index'],
+        'news'            => ['Actualités', 'fa-newspaper', 'intranet.news.index'],
+        'ressource'       => ['Documents', 'fa-folder-open', 'intranet.ressources.index'],
+        'wiki'            => ['Wiki', 'fa-book', 'intranet.wiki.index'],
+        'contact'         => ['Contacts CRM', 'fa-address-card', 'intranet.contacts.index'],
+        'opportunite'     => ['Opportunités', 'fa-handshake', 'intranet.opportunites.index'],
+        'absence'         => ['Absences', 'fa-user-clock', 'rh.absences.index'],
+        'mission'         => ['Missions', 'fa-plane-departure', 'rh.missions.index'],
+        'formation'       => ['Formations', 'fa-graduation-cap', 'rh.formations.index'],
+        'competence'      => ['Compétences', 'fa-star', 'rh.competences.index'],
+        'qualification'   => ['Qualifications', 'fa-certificate', 'rh.qualifications.index'],
+        'experience'      => ['Expériences', 'fa-briefcase', 'rh.experiences.index'],
+        'conge_solde'     => ['Soldes de congés', 'fa-umbrella-beach', 'rh.conges-soldes.index'],
+        'performance'     => ['Évaluations', 'fa-chart-line', 'rh.evaluations-performance.index'],
+        'planning'        => ['Plannings', 'fa-calendar-week', 'rh.plannings.index'],
+    ];
+
+    /**
+     * Données d'un collaborateur que l'utilisateur peut consulter : seulement les modules sur
+     * lesquels il a le droit de lecture complet (un droit « propre » ne suffit pas), avec leur nombre.
+     * @return array<string, array{libelle:string, icone:string, route:string, nombre:int}>
+     */
+    public static function modulesPour(User $user, User $cible): array
+    {
+        $res = [];
+        foreach (self::MODULES_FICHE as $entite => [$libelle, $icone, $route]) {
+            $classe = Proprietaire::modele($entite);
+            if (!$classe || !\Illuminate\Support\Facades\Route::has($route)) continue;
+            if (!self::estSuperviseur($user) && !Proprietaire::possede($user, "read:{$entite}")) continue;
+            $q = $classe::query()->withoutGlobalScope('collaborateur');
+            Proprietaire::restreindreRequete($q, $cible, $entite, self::CONCERNE[$entite] ?? []);
+            try { $nombre = $q->count(); } catch (\Throwable) { continue; }
+            $res[$entite] = compact('libelle', 'icone', 'route', 'nombre');
+        }
+        return $res;
+    }
+
 }

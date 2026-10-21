@@ -10,6 +10,19 @@
 </ol>
 @endsection
 
+@push('styles')
+<style>
+.sd-grille { display:grid; grid-template-columns:repeat(auto-fill, minmax(165px, 1fr)); gap:.5rem; }
+.sd-module { width:100%; display:flex; align-items:center; gap:.55rem; padding:.55rem .7rem; border:1px solid #E2E8F0; border-radius:9px; background:#fff; text-align:left; font-size:.82rem; color:#0F172A; }
+.sd-module:hover { border-color:#0D9488; background:#F0FDFA; }
+.sd-module i { color:#0D9488; width:16px; text-align:center; }
+.sd-libelle { flex:1; }
+.sd-nombre { font-weight:700; color:#0F766E; font-variant-numeric:tabular-nums; }
+.sd-module.vide { color:#94A3B8; }
+.sd-module.vide .sd-nombre, .sd-module.vide i { color:#CBD5E1; }
+</style>
+@endpush
+
 @section('content')
 @php
     $palette = ['#7C3AED','#059669','#D97706','#0891B2','#0D9488','#4F46E5','#DC2626','#16A34A'];
@@ -52,6 +65,30 @@
 
         <div class="row g-4 mt-3">
             <div class="col-lg-8">
+                {{-- Ses données : super-admin et responsables de ses entités, selon leurs droits --}}
+                @if($sesDonnees !== null)
+                <div class="contact-detail-card mb-4">
+                    <h4 class="contact-detail-card-title"><i class="fas fa-user-check"></i> Ses données</h4>
+                    <p class="text-muted mb-2" style="font-size:.78rem;">Ce que {{ $user->prenoms ?: $user->name }} a créé ou qui concerne cette personne, dans les modules auxquels vous avez accès. Un clic ouvre la liste filtrée.</p>
+                    @if($sesDonnees)
+                        <div class="sd-grille">
+                            @foreach($sesDonnees as $m)
+                                <form action="{{ route('filtre-collaborateur.definir') }}" method="POST">@csrf
+                                    <input type="hidden" name="collaborateur" value="{{ $user->id }}">
+                                    <input type="hidden" name="vers" value="{{ $m['route'] }}">
+                                    <button class="sd-module {{ $m['nombre'] ? '' : 'vide' }}">
+                                        <i class="fas {{ $m['icone'] }}"></i>
+                                        <span class="sd-libelle">{{ $m['libelle'] }}</span>
+                                        <span class="sd-nombre">{{ $m['nombre'] }}</span>
+                                    </button>
+                                </form>
+                            @endforeach
+                        </div>
+                    @else
+                        <div class="text-muted" style="font-size:.82rem;">Vos droits ne donnent accès à aucun module consultable pour ce collaborateur.</div>
+                    @endif
+                </div>
+                @endif
                 {{-- Bio --}}
                 @if($user->bio)
                 <div class="contact-detail-card mb-4">

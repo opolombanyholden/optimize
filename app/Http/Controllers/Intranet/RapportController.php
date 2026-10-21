@@ -167,6 +167,11 @@ class RapportController extends Controller
         $request->validate(['valideur_id' => 'required|exists:users,id']);
         $valideur = User::find($request->valideur_id);
         $rapport->soumettre($valideur);
+        \App\Services\Notifier::envoyer([$valideur->id], 'validations', [
+            'titre' => 'Rapport à valider : '.$rapport->titre,
+            'corps' => 'Soumis par '.trim(auth()->user()->prenoms.' '.auth()->user()->name).'.',
+            'url' => route('intranet.rapports.show', $rapport), 'tag' => 'rapport-'.$rapport->id,
+        ]);
         return back()->with('success', "Rapport soumis à {$valideur->prenoms} {$valideur->name} pour validation.");
     }
 
@@ -174,6 +179,7 @@ class RapportController extends Controller
     {
         abort_unless($rapport->valideur_id === auth()->id(), 403, 'Vous n\'êtes pas le valideur désigné.');
         $rapport->approuver($request->input('commentaire'));
+        $this->notifierAuteur($rapport, 'Rapport approuvé', $request->input('commentaire'));
         return back()->with('success', 'Rapport approuvé.');
     }
 
@@ -182,6 +188,7 @@ class RapportController extends Controller
         abort_unless($rapport->valideur_id === auth()->id(), 403);
         $request->validate(['commentaire' => 'required|string']);
         $rapport->rejeter($request->input('commentaire'));
+        $this->notifierAuteur($rapport, 'Rapport rejeté', $request->input('commentaire'));
         return back()->with('success', 'Rapport rejeté.');
     }
 
@@ -190,6 +197,7 @@ class RapportController extends Controller
         abort_unless($rapport->valideur_id === auth()->id(), 403);
         $request->validate(['commentaire' => 'required|string']);
         $rapport->demanderRevisions($request->input('commentaire'));
+        $this->notifierAuteur($rapport, 'Révisions demandées', $request->input('commentaire'));
         return back()->with('success', 'Révisions demandées.');
     }
 
@@ -219,4 +227,15 @@ class RapportController extends Controller
             'publie_le' => now(),
         ]);
     }
+
+    /** Résultat de la validation : prévient l'auteur du rapport. */
+    private function notifierAuteur(Rapport $rapport, string $titre, ?string $commentaire): void
+    {
+        \App\Services\Notifier::envoyer([$rapport->created_by], 'validations', [
+            'titre' => $titre.' : '.$rapport->titre,
+            'corps' => (string) $commentaire,
+            'url' => route('intranet.rapports.show', $rapport), 'tag' => 'rapport-'.$rapport->id,
+        ]);
+    }
+
 }

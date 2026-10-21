@@ -197,11 +197,12 @@ class Dysfonctionnement extends Model
             'groupe'  => \App\Models\Intranet\Groupe::class,
             'entite'  => \App\Models\Organisation::class,
         ];
+        $nouvelles = [];
         foreach ($cibles as $c) {
             $type = $c['type'] ?? null;
             $id   = (int) ($c['id'] ?? 0);
             if (!isset($map[$type]) || $id <= 0) continue;
-            DysfonctionnementAssignation::firstOrCreate(
+            $a = DysfonctionnementAssignation::firstOrCreate(
                 [
                     'dysfonctionnement_id' => $this->id,
                     'assignable_type'      => $map[$type],
@@ -213,6 +214,17 @@ class Dysfonctionnement extends Model
                     'assigne_at'   => now(),
                 ],
             );
+            if ($a->wasRecentlyCreated) $nouvelles[] = ['type' => $type, 'id' => $id];
+        }
+
+        // Personnes (ou membres des équipes / entités) nouvellement assignées : prévenues
+        if ($nouvelles) {
+            \App\Services\Notifier::envoyer(\App\Services\Notifier::personnes($nouvelles), 'incidents', [
+                'titre' => 'Incident à traiter : '.$this->label,
+                'corps' => trim(($this->ticket_ref ? 'Ticket '.$this->ticket_ref.'. ' : '').($this->localisation ? 'Lieu : '.$this->localisation.'. ' : '').($commentaire ? '« '.$commentaire.' »' : '')),
+                'url' => route('mg.dysfonctionnements.show', $this),
+                'tag' => 'dysfonctionnement-'.$this->id,
+            ]);
         }
     }
 

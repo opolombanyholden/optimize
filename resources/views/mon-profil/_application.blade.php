@@ -8,6 +8,34 @@
 </section>
 
 <section class="mp-carte" style="max-width:720px;">
+    <h2><i class="fas fa-sliders text-primary"></i> Comment être prévenu</h2>
+    <p class="aide">Chaque notification apparaît dans la cloche de l'intranet. Choisissez en plus celles que vous recevez par mail
+        (à {{ $u->email }}) et sur vos appareils où l'application est installée.</p>
+    <form method="POST" action="{{ route('push.preferences') }}">
+        @csrf @method('PUT')
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-2" style="font-size:.84rem;">
+                <thead><tr><th>Notification</th><th class="text-center" style="width:90px;">Par mail</th><th class="text-center" style="width:110px;">Sur l'appareil</th></tr></thead>
+                <tbody>
+                @foreach(\App\Services\Push::CATEGORIES as $cle => [$libelle, $aide])
+                    <tr>
+                        <td><strong>{{ $libelle }}</strong><div class="text-muted" style="font-size:.75rem;">{{ $aide }}</div></td>
+                        <td class="text-center">
+                            @if($cle !== 'messages')
+                                <div class="form-check form-switch d-inline-block m-0"><input class="form-check-input" type="checkbox" role="switch" name="mail[{{ $cle }}]" value="1" aria-label="{{ $libelle }} par mail" @checked(\App\Services\Notifier::accepteMail($u, $cle))></div>
+                            @else<span class="text-muted" title="Les messages instantanés ne sont pas envoyés par mail">—</span>@endif
+                        </td>
+                        <td class="text-center"><div class="form-check form-switch d-inline-block m-0"><input class="form-check-input" type="checkbox" role="switch" name="push[{{ $cle }}]" value="1" aria-label="{{ $libelle }} sur l'appareil" @checked(\App\Services\Push::accepte($u, $cle))></div></td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+        </div>
+        <button class="btn btn-sm btn-outline-primary"><i class="fas fa-check me-1"></i>Enregistrer les préférences</button>
+    </form>
+</section>
+
+<section class="mp-carte" style="max-width:720px;">
     <h2><i class="fas fa-bell text-primary"></i> Notifications sur cet appareil</h2>
     <p class="aide">Soyez prévenu, même application fermée, d'un nouveau message, d'une tâche qui vous est confiée ou d'une demande à traiter.</p>
     @if(!$pushConfigure)
@@ -20,17 +48,6 @@
             <button type="button" class="btn btn-sm btn-outline-danger d-none" id="pushDesactiver"><i class="fas fa-bell-slash me-1"></i>Désactiver sur cet appareil</button>
         </div>
 
-        <form method="POST" action="{{ route('push.preferences') }}" class="mt-3">
-            @csrf @method('PUT')
-            <div class="fw-semibold mb-1" style="font-size:.85rem;">Me prévenir pour :</div>
-            @foreach(\App\Services\Push::CATEGORIES as $cle => [$libelle, $aide])
-                <div class="form-check form-switch">
-                    <input class="form-check-input" type="checkbox" role="switch" id="push-{{ $cle }}" name="push[{{ $cle }}]" value="1" @checked(\App\Services\Push::accepte($u, $cle))>
-                    <label class="form-check-label" for="push-{{ $cle }}">{{ $libelle }} <span class="text-muted" style="font-size:.78rem;">— {{ $aide }}</span></label>
-                </div>
-            @endforeach
-            <button class="btn btn-sm btn-outline-primary mt-2"><i class="fas fa-check me-1"></i>Enregistrer les préférences</button>
-        </form>
 
         @if($appareils->isNotEmpty())
             <div class="fw-semibold mt-3 mb-1" style="font-size:.85rem;">Appareils qui reçoivent vos notifications</div>

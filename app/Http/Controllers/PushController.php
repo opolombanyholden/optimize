@@ -56,7 +56,10 @@ class PushController extends Controller
     {
         $u = $request->user();
         $attrs = $u->extra_attributes ?? [];
-        foreach (array_keys(Push::CATEGORIES) as $c) $attrs['push'][$c] = $request->boolean("push.$c");
+        foreach (array_keys(Push::CATEGORIES) as $c) {
+            $attrs['push'][$c] = $request->boolean("push.$c");
+            if ($c !== 'messages') $attrs['mail'][$c] = $request->boolean("mail.$c");
+        }
         $u->forceFill(['extra_attributes' => $attrs])->save();
         return redirect()->to(route('mon-profil.index').'#application')->with('success', 'Préférences de notification enregistrées.');
     }

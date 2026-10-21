@@ -224,6 +224,22 @@ class Courrier extends Model
             $commentaire,
             ['ancien_assigne' => $ancien, 'nouveau_assigne' => $user->id]
         );
+        if ((int) $ancien !== $user->id) $this->notifierAssigne($commentaire);
+    }
+
+    /** Prévient la personne à qui le courrier est assigné. */
+    public function notifierAssigne(?string $commentaire = null): void
+    {
+        if (!$this->assigne_a) return;
+        \App\Services\Notifier::envoyer([$this->assigne_a], 'courrier', [
+            'titre' => 'Courrier à traiter : '.$this->objet,
+            'corps' => trim(($this->reference ? 'Réf. '.$this->reference.'. ' : '')
+                .($this->expediteur ? 'De '.$this->expediteur.'. ' : '')
+                .($this->echeance_traitement ? 'À traiter avant le '.\Illuminate\Support\Carbon::parse($this->echeance_traitement)->format('d/m/Y').'. ' : '')
+                .($commentaire ? '« '.$commentaire.' »' : '')),
+            'url' => route('intranet.courriers.show', $this),
+            'tag' => 'courrier-'.$this->id,
+        ]);
     }
 
     public function marquerTraite(?string $commentaire = null): void

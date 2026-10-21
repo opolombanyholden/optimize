@@ -91,6 +91,9 @@ class TacheController extends Controller
 
             $tache = Tache::create($data);
             $tache->ajouterHistorique('cree');
+            if ($tache->responsable_id && !in_array((string) $tache->responsable_id, array_map('strval', (array) $request->input('assignes', [])), true)) {
+                $this->notifierAssignes($tache, [$tache->responsable_id], 'responsable');
+            }
 
             // Assignés
             if ($request->filled('assignes')) {
@@ -155,8 +158,10 @@ class TacheController extends Controller
                 $data['media_principal_type'] = str_starts_with($file->getMimeType(), 'image/') ? 'image' : 'document';
             }
 
+            $ancienResponsable = $tache->responsable_id;
             $tache->update($data);
             $tache->ajouterHistorique('modifie');
+            if ($tache->responsable_id && (int) $tache->responsable_id !== (int) $ancienResponsable) $this->notifierAssignes($tache, [$tache->responsable_id], 'responsable');
 
             if ($request->has('assignes')) {
                 $this->notifierAssignes($tache, $tache->assignes()->sync($request->input('assignes', []))['attached']);
@@ -228,8 +233,8 @@ class TacheController extends Controller
         $valideurs = $tache->valideurs()->get();
         $ids = $valideurs->where('valideur_type', 'user')->pluck('valideur_id')
             ->merge(\Illuminate\Support\Facades\DB::table('intranet_groupe_user')->whereIn('groupe_id', $valideurs->where('valideur_type', 'groupe')->pluck('valideur_id'))->pluck('user_id'));
-        \App\Services\Push::envoyer($ids, 'taches', [
-            'titre' => 'Tâche à valider',
+        \App\Services\Notifier::envoyer($ids, 'taches', [
+            'titre' => 'Tâche à valider : '.$tache->titre,
             'corps' => $tache->titre.' — soumise par '.trim(auth()->user()->prenoms.' '.auth()->user()->name),
             'url' => route('intranet.taches.show', $tache),
             'tag' => 'tache-'.$tache->id,
@@ -238,12 +243,25 @@ class TacheController extends Controller
         return back()->with('success', 'Tâche soumise pour validation.');
     }
 
-    /** Prévient les personnes nouvellement assignées. */
-    private function notifierAssignes(Tache $tache, array $nouveaux): void
+    /** Prévient les personnes nouvellement assignées (ou le nouveau responsable). */
+    private function notifierAssignes(Tache $tache, array $nouveaux, string $role = 'assigne'): void
     {
-        \App\Services\Push::envoyer($nouveaux, 'taches', [
-            'titre' => 'Nouvelle tâche pour vous',
-            'corps' => $tache->titre.($tache->date_fin ? ' — échéance le '.\Illuminate\Support\Carbon::parse($tache->date_fin)->format('d/m/Y') : ''),
+        \App\Services\Notifier::envoyer($nouveaux, 'taches', [
+            'titre' => ($role === 'responsable' ? 'Vous êtes responsable de la tâche : ' : 'Nouvelle tâche pour vous : ').$tache->titre,
+            'corps' => trim(($tache->projet ? 'Projet '.$tache->projet->nom.'. ' : '')
+                .($tache->date_fin ? 'Échéance le '.\Illuminate\Support\Carbon::parse($tache->date_fin)->format('d/m/Y').'.' : '')),
+            'url' => route('intranet.taches.show', $tache),
+            'tag' => 'tache-'.$tache->id,
+        ]);
+    }
+
+    /** Résultat d'une validation : prévient les personnes en charge de la tâche et son auteur. */
+    private function notifierResultat(Tache $tache, string $titre, ?string $texte = null): void
+    {
+        $ids = $tache->assignes()->pluck('users.id')->push($tache->responsable_id, $tache->created_by);
+        \App\Services\Notifier::envoyer($ids, 'taches', [
+            'titre' => $titre.' : '.$tache->titre,
+            'corps' => (string) $texte,
             'url' => route('intranet.taches.show', $tache),
             'tag' => 'tache-'.$tache->id,
         ]);
@@ -254,6 +272,7 @@ class TacheController extends Controller
     {
         abort_unless($tache->estValideur(), 403, 'Vous n\'êtes pas valideur de cette tâche.');
         $tache->approuverTache($request->input('commentaire'));
+        $this->notifierResultat($tache, 'Tâche approuvée', $request->input('commentaire'));
         return back()->with('success', 'Tâche approuvée.');
     }
 
@@ -262,6 +281,7 @@ class TacheController extends Controller
         abort_unless($tache->estValideur(), 403);
         $request->validate(['motif' => 'required|string']);
         $tache->rejeterTache($request->input('motif'));
+        $this->notifierResultat($tache, 'Tâche rejetée', 'Motif : '.$request->input('motif'));
         return back()->with('success', 'Tâche rejetée.');
     }
 
@@ -270,6 +290,7 @@ class TacheController extends Controller
         abort_unless($tache->estValideur(), 403);
         $request->validate(['commentaire' => 'required|string']);
         $tache->demanderRevisionsTache($request->input('commentaire'));
+        $this->notifierResultat($tache, 'Révisions demandées', $request->input('commentaire'));
         return back()->with('success', 'Révisions demandées.');
     }
 

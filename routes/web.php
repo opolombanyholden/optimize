@@ -144,6 +144,14 @@ Route::middleware(['auth'])->group(function () {
     Route::post('partager/ressources', [\App\Http\Controllers\PartageController::class, 'ressources'])
         ->middleware(['permission:create:ressource', 'throttle:20,1'])->name('partage.ressources');
 
+    // Notifications intranet (cloche) : liste, ouverture, tout marquer comme lu
+    Route::prefix('notifications')->name('notifications.')->controller(\App\Http\Controllers\NotificationController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('compte', 'compte')->name('compte');
+        Route::post('tout-lu', 'toutLu')->name('tout-lu');
+        Route::get('{id}', 'ouvrir')->whereUuid('id')->name('ouvrir');
+    });
+
     // Notifications push : abonnement de l'appareil courant, test, préférences
     Route::prefix('push')->name('push.')->controller(\App\Http\Controllers\PushController::class)->group(function () {
         Route::post('abonnement', 'abonner')->middleware('throttle:30,1')->name('abonner');

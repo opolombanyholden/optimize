@@ -150,7 +150,7 @@ class EvenementController extends Controller
                 $sync = collect($request->input('participants'))
                     ->mapWithKeys(fn($id) => [(int) $id => ['statut' => 'invite']])
                     ->all();
-                $evenement->participants()->sync($sync);
+                $this->notifierInvites($evenement, $evenement->participants()->sync($sync)['attached']);
             }
 
             // Invités externes (emails ou contacts CRM)
@@ -248,7 +248,7 @@ class EvenementController extends Controller
                             'statut' => $existing->get($id)?->pivot->statut ?? 'invite',
                         ]];
                     })->all();
-                $evenement->participants()->sync($sync);
+                $this->notifierInvites($evenement, $evenement->participants()->sync($sync)['attached']);
             }
 
             $this->synchroniserInvitesExternes($evenement, $request);
@@ -336,7 +336,7 @@ class EvenementController extends Controller
         // Participants prévenus d'une annulation ou d'un report
         if (in_array($d['statut'], ['annule', 'reporte'], true) && $avant !== $d['statut'] || ($d['statut'] === 'reporte' && isset($maj['date_debut']))) {
             $ids = $evenement->participants()->wherePivotIn('statut', ['invite', 'confirme', 'peut_etre'])->pluck('users.id');
-            \App\Services\Push::envoyer($ids, 'agenda', [
+            \App\Services\Notifier::envoyer($ids, 'agenda', [
                 'titre' => ($d['statut'] === 'annule' ? 'Événement annulé : ' : 'Événement reporté : ').$evenement->titre,
                 'corps' => $d['statut'] === 'reporte'
                     ? (isset($maj['date_debut']) ? 'Nouvelle date : '.$evenement->date_debut->translatedFormat('l j F Y à H\hi').'.' : 'Nouvelle date à préciser.').($d['note'] ? ' '.$d['note'] : '')
@@ -429,4 +429,17 @@ class EvenementController extends Controller
             ]
         );
     }
+
+    /** Prévient les personnes nouvellement invitées. */
+    private function notifierInvites(Evenement $evenement, array $ids): void
+    {
+        $quand = $evenement->date_debut?->translatedFormat($evenement->journee_entiere ? 'l j F Y' : 'l j F Y à H\hi');
+        \App\Services\Notifier::envoyer($ids, 'agenda', [
+            'titre' => 'Invitation : '.$evenement->titre,
+            'corps' => trim(($quand ? 'Le '.$quand.'.' : '').($evenement->lieu ? ' Lieu : '.$evenement->lieu.'.' : '').($evenement->est_visio ? ' En visioconférence.' : '')),
+            'url' => route('intranet.evenements.show', $evenement),
+            'tag' => 'evenement-'.$evenement->id,
+        ]);
+    }
+
 }

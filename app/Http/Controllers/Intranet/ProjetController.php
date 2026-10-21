@@ -69,9 +69,10 @@ class ProjetController extends Controller
             ]);
             $data['created_by'] = auth()->id();
             $projet = Projet::create($data);
+            $this->notifierChef($projet, null);
 
             if ($request->filled('membres')) {
-                $projet->membres()->sync($request->input('membres'));
+                $this->notifierMembres($projet, $projet->membres()->sync($request->input('membres'))['attached']);
             }
 
             // Pièces jointes
@@ -135,6 +136,7 @@ class ProjetController extends Controller
         $request->validate($this->projetRules($projet->id));
 
         DB::transaction(function () use ($request, $projet) {
+            $ancienChef = $projet->chef_projet_id;
             $projet->update($request->only([
                 'nom', 'description', 'code_projet', 'categorie',
                 'statut_id', 'priorite_id', 'chef_projet_id', 'sponsor_id',
@@ -142,8 +144,9 @@ class ProjetController extends Controller
                 'objectifs', 'avancement',
                 'objectif_id', 'organisation_id', 'contact_id', 'opportunite_id',
             ]));
+            $this->notifierChef($projet, $ancienChef);
             if ($request->has('membres')) {
-                $projet->membres()->sync($request->input('membres', []));
+                $this->notifierMembres($projet, $projet->membres()->sync($request->input('membres', []))['attached']);
             }
             if ($request->hasFile('pieces_jointes')) {
                 $projet->attacherFichiers($request->file('pieces_jointes'), 'projets');
@@ -173,4 +176,27 @@ class ProjetController extends Controller
             'opportunites'   => Opportunite::orderBy('titre')->get(['id', 'titre']),
         ];
     }
+
+    /** Prévient le nouveau chef de projet. */
+    private function notifierChef(\App\Models\Intranet\Projet $projet, $ancien): void
+    {
+        if (!$projet->chef_projet_id || (int) $projet->chef_projet_id === (int) $ancien) return;
+        \App\Services\Notifier::envoyer([$projet->chef_projet_id], 'projets', [
+            'titre' => 'Vous êtes chef du projet : '.$projet->nom,
+            'url' => route('intranet.projets.show', $projet),
+            'tag' => 'projet-'.$projet->id,
+        ]);
+    }
+
+    /** Prévient les personnes ajoutées à l'équipe du projet. */
+    private function notifierMembres(\App\Models\Intranet\Projet $projet, array $ids): void
+    {
+        \App\Services\Notifier::envoyer($ids, 'projets', [
+            'titre' => 'Vous êtes membre du projet : '.$projet->nom,
+            'corps' => $projet->date_fin ? 'Fin prévue le '.\Illuminate\Support\Carbon::parse($projet->date_fin)->format('d/m/Y').'.' : '',
+            'url' => route('intranet.projets.show', $projet),
+            'tag' => 'projet-'.$projet->id,
+        ]);
+    }
+
 }
