@@ -41,8 +41,18 @@ class NotificationController extends Controller
     {
         $d = (array) $n->data;
         $url = $d['url'] ?? null;
-        // Lien interne seulement (jamais de redirection vers un autre site)
-        if ($url && !str_starts_with($url, '/') && !str_starts_with($url, url('/'))) $url = null;
+        // Lien interne seulement (jamais de redirection vers un autre site) : chemin « /… » (pas « // » ni « /\ »),
+        // ou adresse absolue dont l'hôte est exactement celui de l'application
+        if ($url) {
+            $url = trim($url);
+            if (preg_match('#^/(?![/\\\\])#', $url)) {
+                // chemin relatif au site : accepté
+            } elseif (preg_match('#^https?://#i', $url) && strcasecmp((string) parse_url($url, PHP_URL_HOST), (string) parse_url(url('/'), PHP_URL_HOST)) === 0) {
+                // même hôte : accepté
+            } else {
+                $url = null;
+            }
+        }
         return [
             'titre' => $d['titre'] ?? ($d['message'] ?? 'Notification'),
             'corps' => isset($d['titre']) ? ($d['corps'] ?? '') : '',
