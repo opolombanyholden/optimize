@@ -190,6 +190,7 @@ Route::middleware(['auth'])->group(function () {
     Route::prefix('social')->name('social.')->group(function () {
         $sc = \App\Http\Controllers\Social\SocialController::class;
         Route::get('/',                    [$sc, 'dashboard'])->name('dashboard');
+        Route::get('/classement',          [\App\Http\Controllers\Social\ClassementController::class, 'index'])->name('classement');
         Route::get('/badges',              [$sc, 'badges'])->name('badges');
         Route::post('/posts',              [$sc, 'store'])->name('posts.store');
         Route::get('/posts/{post}',        [$sc, 'showPost'])->name('posts.show');
@@ -1503,6 +1504,10 @@ Route::middleware(['auth'])->group(function () {
         // ── Configuration système (key/value) ─────────────────────────────
         Route::get ('config',  [\App\Http\Controllers\Admin\ConfigController::class, 'index'])->name('config.index');
         Route::put ('config',  [\App\Http\Controllers\Admin\ConfigController::class, 'update'])->name('config.update');
+        // Activité des utilisateurs (connexions, implication) et gifts aux plus actifs
+        Route::get('activite',              [\App\Http\Controllers\Admin\ActiviteController::class, 'index'])->name('activite.index');
+        Route::post('activite/gifts',       [\App\Http\Controllers\Admin\ActiviteController::class, 'gift'])->name('activite.gifts.store');
+        Route::delete('activite/gifts/{id}', [\App\Http\Controllers\Admin\ActiviteController::class, 'supprimerGift'])->whereNumber('id')->name('activite.gifts.destroy');
         Route::post('config/icone',   [\App\Http\Controllers\Admin\ConfigController::class, 'icone'])->name('config.icone');
         Route::delete('config/icone', [\App\Http\Controllers\Admin\ConfigController::class, 'supprimerIcone'])->name('config.icone.supprimer');
 

@@ -52,7 +52,7 @@ class Push
     {
         if (!self::configure()) return;
         $ids = collect($destinataires)->map(fn($u) => $u instanceof User ? $u->id : (int) $u)->filter()->unique()
-            ->reject(fn($id) => $id === auth()->id())->values();
+            ->reject(fn($id) => empty($message['systeme']) && $id === auth()->id())->values();   // système : personne n'est exclu
         if ($ids->isEmpty()) return;
         defer(fn() => self::envoyerMaintenant($ids, $categorie, $message));
     }

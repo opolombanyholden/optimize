@@ -390,6 +390,12 @@
                     <span class="sb-label">Mes publications</span>
                 </a>
             </li>
+            <li>
+                <a href="{{ route('social.classement') }}" class="sb-link {{ request()->routeIs('social.classement') ? 'active' : '' }}">
+                    <span class="sb-icon"><i class="fas fa-trophy"></i></span>
+                    <span class="sb-label">Les plus actifs</span>
+                </a>
+            </li>
         </ul>
 
     </nav>
@@ -1732,6 +1738,9 @@
             </a></li>
             <li><a href="{{ route('systeme.organisations.index') }}" class="sb-link {{ request()->routeIs('systeme.organisations.*') ? 'active' : '' }}">
                 <span class="sb-icon"><i class="fas fa-sitemap"></i></span><span class="sb-label">Organisations</span>
+            </a></li>
+            <li><a href="{{ route('admin.activite.index') }}" class="sb-link {{ request()->routeIs('admin.activite.*') ? 'active' : '' }}">
+                <span class="sb-icon"><i class="fas fa-chart-line"></i></span><span class="sb-label">Activité des utilisateurs</span>
             </a></li>
             <li><a href="{{ route('admin.config.index') }}" class="sb-link {{ request()->routeIs('admin.config.*') ? 'active' : '' }}">
                 <span class="sb-icon"><i class="fas fa-sliders"></i></span><span class="sb-label">Configuration</span>

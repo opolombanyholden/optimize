@@ -34,6 +34,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('web', \App\Http\Middleware\CiblesEntites::class);
         // Tout fichier envoyé est contrôlé (code, script, exécutable refusés), quel que soit le formulaire
         $middleware->appendToGroup('web', \App\Http\Middleware\FichiersSurs::class);
+        // Activité du jour (pages, minutes actives) pour le classement et les statistiques d'utilisation
+        $middleware->appendToGroup('web', \App\Http\Middleware\SuiviActivite::class);
         $middleware->appendToGroup('api', \App\Http\Middleware\FichiersSurs::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -51,6 +51,15 @@
                     @endif
                 </div>
                 <h1 class="contact-detail-name">{{ $user->prenoms }} {{ $user->name }}</h1>
+                {{-- Badges et gifts (Réseau social › Les plus actifs) --}}
+                @php $recs = \Illuminate\Support\Facades\DB::table('recompenses')->where('user_id', $user->id)->orderByDesc('created_at')->limit(12)->get(); @endphp
+                @if($recs->isNotEmpty())
+                    <div class="d-flex flex-wrap gap-1 mt-1 mb-1">
+                        @foreach($recs as $r)
+                            <a href="{{ route('social.classement', ['mois' => $r->periode]) }}" class="badge text-decoration-none" style="background:{{ $r->type === 'gift' ? '#FCE7F3' : '#FEF3C7' }};color:{{ $r->type === 'gift' ? '#9D174D' : '#92400E' }};font-weight:600;" title="{{ $r->motif }}"><i class="fas {{ $r->icone }} me-1"></i>{{ $r->titre }}@if($r->periode) · {{ \App\Services\Engagement::nomMois($r->periode) }}@endif</a>
+                        @endforeach
+                    </div>
+                @endif
                 @if($user->poste)<p class="contact-detail-poste">{{ $user->poste }}</p>@endif
             </div>
             <div class="contact-detail-actions">

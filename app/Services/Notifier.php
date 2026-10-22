@@ -26,11 +26,12 @@ class Notifier
 
     /**
      * @param iterable<User|int> $destinataires
-     * @param array{titre:string, corps?:string, url?:string, tag?:string, icone?:string} $message
+     * @param array{titre:string, corps?:string, url?:string, tag?:string, icone?:string, systeme?:bool} $message
+     *        systeme : notification émise par l'application (badge…) : personne n'en est exclu, aucun auteur affiché
      */
     public static function envoyer(iterable $destinataires, string $categorie, array $message): void
     {
-        $auteur = auth()->user();
+        $auteur = empty($message['systeme']) ? auth()->user() : null;
         $ids = collect($destinataires)->map(fn($u) => $u instanceof User ? $u->id : (int) $u)->filter()->unique()
             ->reject(fn($id) => $id === $auteur?->id)->values();
         if ($ids->isEmpty()) return;

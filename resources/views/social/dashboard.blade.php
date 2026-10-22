@@ -435,6 +435,7 @@
     </div>
 
     <aside class="sc-side">
+        @include('social._top-actifs')
         <div class="sc-side-card mb-3">
             <div class="sc-side-title">
                 <i class="fas fa-calendar-days" style="color:#0891B2;"></i> Prochains Event
