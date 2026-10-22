@@ -28,4 +28,11 @@ class Mission extends Model
     {
         return $this->belongsTo(Employee::class, 'employee_id');
     }
+
+    /** Rapports de mission. */
+    public function rapports()
+    {
+        return $this->hasMany(\App\Models\Intranet\Rapport::class, 'mission_id');
+    }
+
 }

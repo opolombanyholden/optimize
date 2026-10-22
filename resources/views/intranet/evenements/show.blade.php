@@ -208,6 +208,28 @@
         @endif
     </section>
 
+    {{-- ══ Comptes rendus et rapports de la réunion ══ --}}
+    @php $docs = $evenement->rapports()->latest('date_document')->get(['id', 'titre', 'type', 'reference', 'statut', 'date_document', 'created_by']); @endphp
+    @if($docs->isNotEmpty() || auth()->user()->can('create:rapport'))
+    <section class="evt-bloc">
+        <h3 class="annonce-section-title"><i class="fas fa-file-signature"></i> Comptes rendus et rapports</h3>
+        @foreach($docs as $d)
+            <div class="d-flex align-items-center gap-2 mb-1" style="font-size:.88rem;">
+                <span class="badge" style="background:{{ $d->type_couleur }}1A;color:{{ $d->type_couleur }};">{{ $d->type_libelle }}</span>
+                <a href="{{ route('intranet.rapports.show', $d) }}" class="text-decoration-none">{{ $d->titre }}</a>
+                <span class="text-muted" style="font-size:.75rem;">{{ $d->reference }} · {{ $d->date_document?->format('d/m/Y') }}</span>
+            </div>
+        @endforeach
+        @if($docs->isEmpty())<p class="evt-non-renseigne mb-2">Aucun compte rendu pour le moment.</p>@endif
+        @can('create:rapport')
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                <a href="{{ route('intranet.rapports.create', ['type' => 'cr', 'evenement' => $evenement->id]) }}" class="btn btn-sm btn-intranet"><i class="fas fa-pen me-1"></i>Rédiger le compte rendu</a>
+                <a href="{{ route('intranet.rapports.create', ['type' => 'reunion', 'evenement' => $evenement->id]) }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-file-lines me-1"></i>Rapport de réunion</a>
+            </div>
+        @endcan
+    </section>
+    @endif
+
     {{-- Pièces jointes --}}
     @if($evenement->piecesJointes->isEmpty())
     <section class="evt-bloc">

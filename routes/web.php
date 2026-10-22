@@ -1174,6 +1174,12 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('rapports/{rapport}/pieces-jointes/{piece}', [\App\Http\Controllers\Intranet\RapportController::class, 'destroyPieceJointe'])
             ->middleware('permission:update:rapport')->name('rapports.pieces-jointes.destroy');
 
+        // Actions à mener → tâches (droit de modifier le rapport + de créer des tâches)
+        Route::post('rapports/{rapport}/actions/taches', [\App\Http\Controllers\Intranet\RapportController::class, 'creerTaches'])
+            ->middleware(['permission:update:rapport', 'permission:create:tache_intranet'])->name('rapports.actions.taches');
+        Route::post('rapports/{rapport}/actions/{index}/tache', [\App\Http\Controllers\Intranet\RapportController::class, 'creerTaches'])
+            ->whereNumber('index')->middleware(['permission:update:rapport', 'permission:create:tache_intranet'])->name('rapports.actions.tache');
+
         // Workflow validation rapports
         Route::post('rapports/{rapport}/soumettre', [\App\Http\Controllers\Intranet\RapportController::class, 'soumettre'])
             ->middleware('permission:update:rapport')->name('rapports.soumettre');

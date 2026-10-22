@@ -86,6 +86,24 @@
             </div>
         </div>
 
+        {{-- ══ Rapport de mission ══ --}}
+        @php $docs = $mission->rapports()->latest('date_document')->get(['id', 'titre', 'reference', 'statut', 'date_document']); @endphp
+        <div class="card data-card mt-4">
+            <div class="card-header d-flex align-items-center">
+                <h5 class="mb-0"><i class="fas fa-file-signature me-2 text-muted"></i>Rapport de mission</h5>
+                @can('create:rapport')
+                    <a href="{{ route('intranet.rapports.create', ['type' => 'mission', 'mission' => $mission->id]) }}" class="btn btn-sm btn-primary ms-auto"><i class="fas fa-pen me-1"></i>{{ $docs->isEmpty() ? 'Rédiger le rapport de mission' : 'Nouveau rapport' }}</a>
+                @endcan
+            </div>
+            <div class="card-body">
+                @forelse($docs as $d)
+                    <div class="mb-1"><a href="{{ route('intranet.rapports.show', $d) }}">{{ $d->titre }}</a> <span class="text-muted small">{{ $d->reference }} · {{ $d->date_document?->format('d/m/Y') }}</span></div>
+                @empty
+                    <p class="text-muted mb-0">Aucun rapport rédigé pour cette mission.</p>
+                @endforelse
+            </div>
+        </div>
+
         @if($mission->description)
         <div class="card data-card mt-4">
             <div class="card-header">

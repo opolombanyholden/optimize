@@ -285,4 +285,11 @@ class Evenement extends Model
         $w->orWhereHas('participants', fn($p) => $p->whereKey($u->id));
     }
 
+
+    /** Comptes rendus et rapports rédigés pour cette réunion. */
+    public function rapports()
+    {
+        return $this->hasMany(Rapport::class, 'evenement_id');
+    }
+
 }

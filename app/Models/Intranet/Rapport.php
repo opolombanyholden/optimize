@@ -26,7 +26,18 @@ class Rapport extends Model
         'media_principal', 'media_principal_type',
         'tags', 'participants', 'vues_count', 'created_by',
         'valideur_id', 'statut_validation', 'commentaire_validation',
-        'valide_le', 'soumis_le',
+        'valide_le', 'soumis_le', 'mission_id', 'actions',
+    ];
+
+    /** Types de documents : libellé, couleur, préfixe de référence. */
+    public const TYPES = [
+        'cr'      => ['Compte rendu', '#0891B2', 'CR'],
+        'reunion' => ['Rapport de réunion', '#0D9488', 'RR'],
+        'mission' => ['Rapport de mission', '#D97706', 'RM'],
+        'rapport' => ['Rapport', '#4F46E5', 'RAP'],
+        'pv'      => ['Procès-verbal', '#7C3AED', 'PV'],
+        'note'    => ['Note', '#F59E0B', 'NOT'],
+        'memo'    => ['Mémo', '#059669', 'MEM'],
     ];
 
     protected $casts = [
@@ -37,6 +48,7 @@ class Rapport extends Model
         'tags'          => 'array',
         'participants'  => 'array',
         'vues_count'    => 'integer',
+        'actions'       => 'array',
     ];
 
     protected $appends = ['media_url', 'type_libelle', 'statut_couleur'];
@@ -51,9 +63,7 @@ class Rapport extends Model
                 $r->slug = $slug;
             }
             if (empty($r->reference)) {
-                $prefix = match ($r->type) {
-                    'cr' => 'CR', 'pv' => 'PV', default => 'RAP',
-                };
+                $prefix = self::TYPES[$r->type][2] ?? 'RAP';
                 $year = now()->year;
                 $count = static::whereYear('created_at', $year)->where('type', $r->type)->count() + 1;
                 $r->reference = "{$prefix}-{$year}-" . str_pad((string) $count, 4, '0', STR_PAD_LEFT);
@@ -68,6 +78,7 @@ class Rapport extends Model
     public function tache()      { return $this->belongsTo(Tache::class, 'tache_id'); }
     public function activite()   { return $this->belongsTo(Activite::class, 'activite_id'); }
     public function valideur()   { return $this->belongsTo(User::class, 'valideur_id'); }
+    public function mission()    { return $this->belongsTo(\App\Models\Mission::class, 'mission_id'); }
 
     // ── Workflow de validation ─────────────────────────
     public function soumettre(User $valideur): void
@@ -144,20 +155,12 @@ class Rapport extends Model
 
     public function getTypeLibelleAttribute(): string
     {
-        return match ($this->type) {
-            'rapport' => 'Rapport', 'cr' => 'Compte rendu',
-            'pv' => 'Procès-verbal', 'note' => 'Note', 'memo' => 'Mémo',
-            default => ucfirst((string) $this->type),
-        };
+        return self::TYPES[$this->type][0] ?? ucfirst(str_replace('_', ' ', (string) $this->type));
     }
 
     public function getTypeCouleurAttribute(): string
     {
-        return match ($this->type) {
-            'rapport' => '#4F46E5', 'cr' => '#0891B2',
-            'pv' => '#7C3AED', 'note' => '#F59E0B', 'memo' => '#059669',
-            default => '#64748B',
-        };
+        return self::TYPES[$this->type][1] ?? '#64748B';
     }
 
     public function getStatutCouleurAttribute(): string

@@ -52,13 +52,19 @@
             </ul>
         </div>
 
-        @if($rapport->evenement || $rapport->projet || $rapport->phase || $rapport->tache || $rapport->activite)
+        @if($rapport->evenement || $rapport->mission || $rapport->projet || $rapport->phase || $rapport->tache || $rapport->activite)
         <div class="contact-detail-card">
             <h4 class="contact-detail-card-title"><i class="fas fa-link"></i> Liens</h4>
             <ul class="contact-info-list">
                 @if($rapport->evenement)
                 <li><i class="fas fa-calendar-check" style="color:#0891B2;"></i>
                     <a href="{{ route('intranet.evenements.show', $rapport->evenement) }}">{{ $rapport->evenement->titre }}</a>
+                </li>
+                @endif
+                @if($rapport->mission)
+                <li><i class="fas fa-plane-departure" style="color:#D97706;"></i>
+                    @can('read:mission')<a href="{{ route('rh.missions.show', $rapport->mission) }}">Mission : {{ $rapport->mission->label }}</a>@else Mission : {{ $rapport->mission->label }}@endcan
+                    @if($rapport->mission->employee)<span class="text-muted" style="font-size:.75rem;"> — {{ $rapport->mission->employee->prenoms }} {{ $rapport->mission->employee->noms }}</span>@endif
                 </li>
                 @endif
                 @if($rapport->projet)
@@ -133,6 +139,47 @@
                 </button>
             </form>
             @endif
+        </div>
+        @endif
+
+        {{-- ══ Actions à mener ══ --}}
+        @if(!empty($rapport->actions))
+        @php
+            $resp = \App\Models\User::whereIn('id', collect($rapport->actions)->pluck('responsable_id')->filter())->get()->keyBy('id');
+            $restantes = collect($rapport->actions)->filter(fn($a) => empty($a['tache_id']))->count();
+            $peutTaches = auth()->user()->can('update:rapport', $rapport) && auth()->user()->can('create:tache_intranet');
+        @endphp
+        <div class="contact-detail-card" style="grid-column:1 / -1;">
+            <h4 class="contact-detail-card-title d-flex align-items-center"><i class="fas fa-list-check"></i> Actions à mener ({{ count($rapport->actions) }})
+                @if($restantes && $peutTaches)
+                    <form action="{{ route('intranet.rapports.actions.taches', $rapport) }}" method="POST" class="ms-auto">@csrf
+                        <button class="btn btn-sm btn-intranet"><i class="fas fa-wand-magic-sparkles me-1"></i>Créer les {{ $restantes }} tâche(s)</button>
+                    </form>
+                @endif
+            </h4>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0" style="font-size:.85rem;">
+                    <thead><tr><th>Action</th><th>Responsable</th><th>Échéance</th><th class="text-end">Suivi</th></tr></thead>
+                    <tbody>
+                    @foreach($rapport->actions as $i => $a)
+                        <tr>
+                            <td>{{ $a['libelle'] }}</td>
+                            <td>@if($r = $resp[$a['responsable_id'] ?? 0] ?? null){{ $r->prenoms }} {{ $r->name }}@else<span class="text-muted">—</span>@endif</td>
+                            <td>{{ !empty($a['echeance']) ? \Illuminate\Support\Carbon::parse($a['echeance'])->format('d/m/Y') : '—' }}</td>
+                            <td class="text-end">
+                                @if(!empty($a['tache_id']))
+                                    <a href="{{ route('intranet.taches.show', $a['tache_id']) }}" class="badge bg-success text-decoration-none"><i class="fas fa-check me-1"></i>Tâche créée</a>
+                                @elseif($peutTaches)
+                                    <form action="{{ route('intranet.rapports.actions.tache', [$rapport, $i]) }}" method="POST" class="d-inline">@csrf
+                                        <button class="btn btn-sm btn-outline-secondary py-0"><i class="fas fa-plus me-1"></i>Créer la tâche</button>
+                                    </form>
+                                @else<span class="text-muted">À créer</span>@endif
+                            </td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
+            </div>
         </div>
         @endif
 

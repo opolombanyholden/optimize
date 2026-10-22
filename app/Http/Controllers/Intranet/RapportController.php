@@ -43,11 +43,76 @@ class RapportController extends Controller
         return view('intranet.rapports.index', compact('rapports', 'stats'));
     }
 
-    public function create()
+    /**
+     * Nouveau document. Depuis une réunion (?evenement=) ou une mission (?mission=) : type, titre, liens,
+     * participants et modèle de rédaction pré-remplis (App\Services\ModelesRapport).
+     */
+    public function create(Request $request)
     {
-        return view('intranet.rapports.create', $this->formData(new Rapport([
-            'type' => 'cr', 'statut' => 'brouillon', 'date_document' => now()->toDateString(),
-        ])));
+        $evenement = $request->filled('evenement') ? Evenement::find($request->integer('evenement')) : null;
+        $mission = $request->filled('mission') ? \App\Models\Mission::with('employee')->find($request->integer('mission')) : null;
+        $type = array_key_exists((string) $request->query('type'), Rapport::TYPES) ? (string) $request->query('type') : ($mission ? 'mission' : 'cr');
+
+        $rapport = new Rapport([
+            'type' => $type, 'statut' => 'brouillon',
+            'date_document' => ($evenement?->date_debut ?? $mission?->fin ?? now())->toDateString(),
+            'evenement_id' => $evenement?->id, 'mission_id' => $mission?->id,
+            'titre' => \App\Services\ModelesRapport::titre($type, $evenement, $mission),
+            'contenu' => \App\Services\ModelesRapport::contenu($type, $evenement, $mission) ?: null,
+            'participants' => $evenement ? $evenement->participants()->wherePivotIn('statut', ['confirme', 'invite', 'peut_etre'])->pluck('users.id')->all() : [],
+        ]);
+        return view('intranet.rapports.create', $this->formData($rapport));
+    }
+
+    /** Actions à mener du formulaire : lignes vides retirées, tâche déjà créée conservée. */
+    private function actions(Request $request, ?Rapport $existant = null): array
+    {
+        $avant = collect($existant?->actions ?? [])->pluck('tache_id')->filter()->map(fn($v) => (int) $v)->all();
+        return collect($request->input('actions', []))
+            ->filter(fn($a) => trim((string) ($a['libelle'] ?? '')) !== '')
+            ->map(fn($a) => [
+                'libelle'        => trim((string) $a['libelle']),
+                'responsable_id' => !empty($a['responsable_id']) ? (int) $a['responsable_id'] : null,
+                'echeance'       => $a['echeance'] ?? null ?: null,
+                // seule une tâche déjà rattachée à ce rapport peut être conservée
+                'tache_id'       => !empty($a['tache_id']) && in_array((int) $a['tache_id'], $avant, true) ? (int) $a['tache_id'] : null,
+            ])->values()->all();
+    }
+
+    /** Crée la tâche d'une action à mener (ou de toutes : $index = null). */
+    public function creerTaches(Request $request, Rapport $rapport, ?int $index = null)
+    {
+        $actions = $rapport->actions ?? [];
+        $statut = \App\Models\Intranet\Statut::orderBy('id')->value('id');
+        $priorite = \App\Models\Intranet\Priorite::where('libelle', 'ilike', 'normal%')->value('id') ?? \App\Models\Intranet\Priorite::orderBy('id')->value('id');
+        $creees = 0;
+        DB::transaction(function () use (&$actions, $index, $rapport, $statut, $priorite, &$creees) {
+            foreach ($actions as $i => &$a) {
+                if (($index !== null && $i !== $index) || !empty($a['tache_id']) || trim((string) ($a['libelle'] ?? '')) === '') continue;
+                $tache = Tache::create([
+                    'titre' => mb_substr($a['libelle'], 0, 255),
+                    'description' => '<p>Action issue du document « '.e($rapport->titre).' » ('.e($rapport->reference).').</p>',
+                    'responsable_id' => $a['responsable_id'] ?? null,
+                    'date_fin' => $a['echeance'] ?? null,
+                    'projet_id' => $rapport->projet_id,
+                    'statut_id' => $statut, 'priorite_id' => $priorite,
+                    'created_by' => auth()->id(),
+                ]);
+                if (!empty($a['responsable_id'])) {
+                    $tache->assignes()->syncWithoutDetaching([$a['responsable_id']]);
+                    \App\Services\Notifier::envoyer([$a['responsable_id']], 'taches', [
+                        'titre' => 'Nouvelle tâche pour vous : '.$tache->titre,
+                        'corps' => 'Action décidée dans « '.$rapport->titre.' »'.($tache->date_fin ? ', à faire avant le '.\Illuminate\Support\Carbon::parse($tache->date_fin)->format('d/m/Y') : '').'.',
+                        'url' => route('intranet.taches.show', $tache), 'tag' => 'tache-'.$tache->id,
+                    ]);
+                }
+                $a['tache_id'] = $tache->id;
+                $creees++;
+            }
+            unset($a);
+            $rapport->forceFill(['actions' => $actions])->save();
+        });
+        return back()->with($creees ? 'success' : 'error', $creees ? "{$creees} tâche(s) créée(s) et confiée(s) aux responsables." : 'Aucune action à transformer en tâche.');
     }
 
     private function formData(Rapport $rapport, array $extra = []): array
@@ -58,7 +123,10 @@ class RapportController extends Controller
 
         return array_merge([
             'rapport'      => $rapport,
-            'evenements'   => Evenement::orderByDesc('date_debut')->limit(50)->get(['id', 'titre', 'date_debut']),
+            'evenements'   => Evenement::orderByDesc('date_debut')->limit(50)->get(['id', 'titre', 'date_debut'])
+                ->when($rapport->evenement_id, fn($c) => $c->contains('id', $rapport->evenement_id) ? $c : $c->prepend(Evenement::find($rapport->evenement_id, ['id', 'titre', 'date_debut']))->filter()),
+            'missions'     => \App\Models\Mission::with('employee:id,noms,prenoms')->orderByDesc('debut')->limit(100)->get(['id', 'label', 'debut', 'employee_id'])
+                ->when($rapport->mission_id, fn($c) => $c->contains('id', $rapport->mission_id) ? $c : $c->prepend(\App\Models\Mission::with('employee:id,noms,prenoms')->find($rapport->mission_id))->filter()),
             'projets'      => Projet::orderBy('nom')->get(['id', 'nom']),
             'phases'       => ProjetPhase::orderBy('nom')->get(['id', 'nom', 'projet_id']),
             'taches'       => Tache::orderBy('titre')->get(['id', 'titre', 'projet_id']),
@@ -82,6 +150,7 @@ class RapportController extends Controller
             $data['tags']         = $request->tagsArray();
             $data['participants'] = $request->input('participants', []);
             $data['created_by']   = auth()->id();
+            $data['actions']      = $this->actions($request);
 
             if ($request->hasFile('media_principal')) {
                 $file = $request->file('media_principal');
@@ -105,7 +174,7 @@ class RapportController extends Controller
 
     public function show(Rapport $rapport)
     {
-        $rapport->load(['auteur', 'evenement', 'projet', 'phase', 'tache', 'activite', 'valideur', 'publication.cibles', 'piecesJointes', 'commentaires.user']);
+        $rapport->load(['auteur', 'evenement', 'mission.employee', 'projet', 'phase', 'tache', 'activite', 'valideur', 'publication.cibles', 'piecesJointes', 'commentaires.user']);
         if (auth()->check()) { $rapport->enregistrerVue(); $rapport->increment('vues_count'); }
 
         // Charger les participants (users)
@@ -133,6 +202,7 @@ class RapportController extends Controller
             ]);
             $data['tags']         = $request->tagsArray();
             $data['participants'] = $request->input('participants', []);
+            $data['actions']      = $this->actions($request, $rapport);
 
             if ($request->hasFile('media_principal')) {
                 if ($rapport->media_principal) Storage::disk('public')->delete($rapport->media_principal);

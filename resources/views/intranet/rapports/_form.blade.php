@@ -17,7 +17,7 @@
                     <div class="col-md-4">
                         <label class="form-label">Type <span class="text-danger">*</span></label>
                         <select name="type" class="form-select" required>
-                            @foreach(['cr'=>'Compte rendu','pv'=>'Procès-verbal','rapport'=>'Rapport','note'=>'Note','memo'=>'Mémo'] as $k=>$v)
+                            @foreach(\App\Models\Intranet\Rapport::TYPES as $k => [$v])
                                 <option value="{{ $k }}" @selected(old('type', $rapport->type) === $k)>{{ $v }}</option>
                             @endforeach
                         </select>
@@ -31,9 +31,39 @@
 
                 <div class="mb-3">
                     <label class="form-label">Contenu</label>
-                    <div id="rapport-editor">{!! old('contenu', $rapport->contenu) !!}</div>
+                    <div id="rapport-editor" data-modele-initial="{{ !$rapport->exists && !old('contenu') && $rapport->contenu ? 1 : 0 }}">{!! old('contenu', $rapport->contenu) !!}</div>
                     <input type="hidden" name="contenu" id="rapport-contenu" value="{{ old('contenu', $rapport->contenu) }}">
                 </div>
+            </div>
+        </div>
+
+        {{-- ══ Actions à mener (deviennent des tâches depuis la fiche du rapport) ══ --}}
+        @php $actions = old('actions', $rapport->actions ?? []); @endphp
+        <div class="form-card">
+            <div class="form-card-header"><i class="fas fa-list-check"></i> Actions à mener</div>
+            <div class="form-card-body">
+                <p class="form-hint mb-2">Décisions à suivre : chaque action pourra devenir une tâche confiée à son responsable, en un clic, depuis la fiche du document.</p>
+                <div id="rapport-actions">
+                    @foreach($actions as $i => $a)
+                        <div class="row g-2 align-items-center mb-2 ra-ligne">
+                            <input type="hidden" name="actions[{{ $i }}][tache_id]" value="{{ $a['tache_id'] ?? '' }}">
+                            <div class="col-md-6"><input type="text" name="actions[{{ $i }}][libelle]" class="form-control form-control-sm" placeholder="Action à mener" value="{{ $a['libelle'] ?? '' }}" maxlength="255"></div>
+                            <div class="col-md-3"><select name="actions[{{ $i }}][responsable_id]" class="form-select form-select-sm"><option value="">Responsable…</option>@foreach($utilisateurs as $u)<option value="{{ $u->id }}" @selected(($a['responsable_id'] ?? null) == $u->id)>{{ $u->prenoms }} {{ $u->name }}</option>@endforeach</select></div>
+                            <div class="col-md-2"><input type="date" name="actions[{{ $i }}][echeance]" class="form-control form-control-sm" value="{{ $a['echeance'] ?? '' }}"></div>
+                            <div class="col-md-1 text-end">@if(!empty($a['tache_id']))<span class="badge bg-success" title="Tâche créée"><i class="fas fa-check"></i></span>@else<button type="button" class="btn btn-sm btn-link text-danger ra-retirer" title="Retirer"><i class="fas fa-xmark"></i></button>@endif</div>
+                        </div>
+                    @endforeach
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="ra-ajouter"><i class="fas fa-plus me-1"></i>Ajouter une action</button>
+                <template id="ra-modele">
+                    <div class="row g-2 align-items-center mb-2 ra-ligne">
+                        <input type="hidden" name="actions[__I__][tache_id]" value="">
+                        <div class="col-md-6"><input type="text" name="actions[__I__][libelle]" class="form-control form-control-sm" placeholder="Action à mener" maxlength="255"></div>
+                        <div class="col-md-3"><select name="actions[__I__][responsable_id]" class="form-select form-select-sm"><option value="">Responsable…</option>@foreach($utilisateurs as $u)<option value="{{ $u->id }}">{{ $u->prenoms }} {{ $u->name }}</option>@endforeach</select></div>
+                        <div class="col-md-2"><input type="date" name="actions[__I__][echeance]" class="form-control form-control-sm"></div>
+                        <div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-link text-danger ra-retirer" title="Retirer"><i class="fas fa-xmark"></i></button></div>
+                    </div>
+                </template>
             </div>
         </div>
 
@@ -48,6 +78,17 @@
                             @foreach($evenements as $e)
                                 <option value="{{ $e->id }}" @selected(old('evenement_id', $rapport->evenement_id) == $e->id)>
                                     {{ $e->titre }} ({{ $e->date_debut->format('d/m/Y') }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Lié à une mission</label>
+                        <select name="mission_id" id="select-mission" class="form-select">
+                            <option value="">— Aucune —</option>
+                            @foreach($missions as $m)
+                                <option value="{{ $m->id }}" @selected(old('mission_id', $rapport->mission_id) == $m->id)>
+                                    {{ $m->label }}{{ $m->debut ? ' ('.$m->debut->format('d/m/Y').')' : '' }}{{ $m->employee ? ' — '.$m->employee->prenoms.' '.$m->employee->noms : '' }}
                                 </option>
                             @endforeach
                         </select>
@@ -176,7 +217,7 @@
 <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    ['select-evenement', 'select-projet', 'select-phase', 'select-tache', 'select-activite', 'select-valideur'].forEach(id => {
+    ['select-evenement', 'select-mission', 'select-projet', 'select-phase', 'select-tache', 'select-activite', 'select-valideur'].forEach(id => {
         const el = document.getElementById(id);
         if (el) new TomSelect(el, { allowEmptyOption: true, maxOptions: 500, dropdownParent: 'body' });
     });
@@ -230,6 +271,35 @@ document.addEventListener('DOMContentLoaded', function () {
             },
         });
         quill.on('text-change', () => { hidden.value = quill.root.innerHTML; });
+
+        // Modèle de rédaction selon le type : posé seulement si le texte est vide ou encore le modèle d'origine
+        const MODELES = @json(collect(\App\Services\ModelesRapport::AVEC_MODELE)->mapWithKeys(fn($t) => [$t => \App\Services\ModelesRapport::contenu($t)]));
+        const typeSel = document.querySelector('select[name="type"]');
+        let modelePose = null;
+        const normaliser = h => (h || '').replace(/\s+/g, ' ').trim();
+        const vide = () => quill.getText().trim() === '';
+        if (typeSel) {
+            if (vide() && MODELES[typeSel.value]) { quill.clipboard.dangerouslyPasteHTML(MODELES[typeSel.value]); modelePose = normaliser(quill.root.innerHTML); }
+            // Modèle déjà posé par le serveur (nouveau document depuis une réunion / une mission) : encore intact
+            else if (editorEl.dataset.modeleInitial === '1') modelePose = normaliser(quill.root.innerHTML);
+            typeSel.addEventListener('change', function () {
+                const intact = vide() || (modelePose && normaliser(quill.root.innerHTML) === modelePose);
+                if (!intact) return;   // texte déjà rédigé : on n'y touche pas
+                quill.setText('');
+                if (MODELES[this.value]) { quill.clipboard.dangerouslyPasteHTML(MODELES[this.value]); modelePose = normaliser(quill.root.innerHTML); }
+                else modelePose = null;
+            });
+        }
+        // Actions à mener : ajout / retrait de lignes
+        const zoneActions = document.getElementById('rapport-actions');
+        let numAction = zoneActions ? zoneActions.querySelectorAll('.ra-ligne').length : 0;
+        document.getElementById('ra-ajouter')?.addEventListener('click', function () {
+            const html = document.getElementById('ra-modele').innerHTML.replaceAll('__I__', 'n' + (numAction++));
+            zoneActions.insertAdjacentHTML('beforeend', html);
+            zoneActions.lastElementChild.querySelector('input[type=text]').focus();
+        });
+        zoneActions?.addEventListener('click', e => { const b = e.target.closest('.ra-retirer'); if (b) b.closest('.ra-ligne').remove(); });
+
         const form = editorEl.closest('form');
         if (form) form.addEventListener('submit', () => { hidden.value = quill.root.innerHTML; });
     }
