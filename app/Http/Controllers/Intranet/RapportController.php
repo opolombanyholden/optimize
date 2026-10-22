@@ -51,6 +51,9 @@ class RapportController extends Controller
     {
         $evenement = $request->filled('evenement') ? Evenement::find($request->integer('evenement')) : null;
         $mission = $request->filled('mission') ? \App\Models\Mission::with('employee')->find($request->integer('mission')) : null;
+        // Seulement une réunion / une mission que l'utilisateur a le droit de voir (rien n'est repris sinon)
+        abort_if($evenement && !self::peutVoirEvenement($request->user(), $evenement), 403, "Vous n'avez pas accès à cette réunion.");
+        abort_if($mission && !$request->user()->can('read:mission', $mission), 403, "Vous n'avez pas accès à cette mission.");
         $type = array_key_exists((string) $request->query('type'), Rapport::TYPES) ? (string) $request->query('type') : ($mission ? 'mission' : 'cr');
 
         $rapport = new Rapport([
@@ -62,6 +65,23 @@ class RapportController extends Controller
             'participants' => $evenement ? $evenement->participants()->wherePivotIn('statut', ['confirme', 'invite', 'peut_etre'])->pluck('users.id')->all() : [],
         ]);
         return view('intranet.rapports.create', $this->formData($rapport));
+    }
+
+    private static function peutVoirEvenement(User $u, Evenement $e): bool
+    {
+        return $u->can('read:evenement', $e) && \App\Support\Visibilite::peutVoir($u, $e);
+    }
+
+    /** Liens vers une réunion ou une mission : seulement si l'utilisateur y a accès. */
+    private function verifierLiens(RapportRequest $request): void
+    {
+        $u = $request->user();
+        if ($request->filled('evenement_id') && ($e = Evenement::find($request->integer('evenement_id'))) && !self::peutVoirEvenement($u, $e)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['evenement_id' => "Vous n'avez pas accès à cette réunion."]);
+        }
+        if ($request->filled('mission_id') && ($m = \App\Models\Mission::find($request->integer('mission_id'))) && !$u->can('read:mission', $m)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['mission_id' => "Vous n'avez pas accès à cette mission."]);
+        }
     }
 
     /** Actions à mener du formulaire : lignes vides retirées, tâche déjà créée conservée. */
@@ -123,9 +143,14 @@ class RapportController extends Controller
 
         return array_merge([
             'rapport'      => $rapport,
-            'evenements'   => Evenement::orderByDesc('date_debut')->limit(50)->get(['id', 'titre', 'date_debut'])
+            'evenements'   => Evenement::query()->tap(fn($q) => \App\Support\FiltreCollaborateur::estSuperviseur(auth()->user()) ? null : \App\Support\Visibilite::restreindre($q, auth()->user()))
+                ->orderByDesc('date_debut')->limit(50)->get(['id', 'titre', 'date_debut'])
                 ->when($rapport->evenement_id, fn($c) => $c->contains('id', $rapport->evenement_id) ? $c : $c->prepend(Evenement::find($rapport->evenement_id, ['id', 'titre', 'date_debut']))->filter()),
-            'missions'     => \App\Models\Mission::with('employee:id,noms,prenoms')->orderByDesc('debut')->limit(100)->get(['id', 'label', 'debut', 'employee_id'])
+            // Missions proposées : toutes avec le droit de lecture RH, sinon seulement les siennes
+            'missions'     => \App\Models\Mission::with('employee:id,noms,prenoms')
+                ->when(!\App\Support\Proprietaire::possede(auth()->user(), 'read:mission') && !auth()->user()->hasRole('super-admin'),
+                    fn($q) => $q->whereIn('employee_id', \App\Models\Employee::where('user_id', auth()->id())->select('id')))
+                ->orderByDesc('debut')->limit(100)->get(['id', 'label', 'debut', 'employee_id'])
                 ->when($rapport->mission_id, fn($c) => $c->contains('id', $rapport->mission_id) ? $c : $c->prepend(\App\Models\Mission::with('employee:id,noms,prenoms')->find($rapport->mission_id))->filter()),
             'projets'      => Projet::orderBy('nom')->get(['id', 'nom']),
             'phases'       => ProjetPhase::orderBy('nom')->get(['id', 'nom', 'projet_id']),
@@ -141,6 +166,7 @@ class RapportController extends Controller
 
     public function store(RapportRequest $request)
     {
+        $this->verifierLiens($request);
         $rapport = DB::transaction(function () use ($request) {
             $data = $request->safe()->except([
                 'media_principal', 'pieces_jointes', 'tags', 'participants',
@@ -194,6 +220,7 @@ class RapportController extends Controller
 
     public function update(RapportRequest $request, Rapport $rapport)
     {
+        $this->verifierLiens($request);
         DB::transaction(function () use ($request, $rapport) {
             $data = $request->safe()->except([
                 'media_principal', 'pieces_jointes', 'tags', 'participants',
