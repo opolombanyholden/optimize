@@ -119,7 +119,11 @@
                 <i class="fas {{ $evenement->est_visio ? 'fa-video' : 'fa-location-dot' }}"></i>
             </div>
             <div>
-                <div class="evt-info-label">{{ $evenement->est_visio ? 'Visio' : 'Lieu' }}</div>
+                <div class="evt-info-label">
+                    {{ $evenement->portee === 'externe' ? 'Externe' : 'Interne' }}
+                    @if($evenement->portee !== 'externe' && $evenement->lieu_type) · {{ $evenement->lieu_type === 'salle' ? 'Salle de réunion' : 'Bureau' }}@endif
+                    @if($evenement->est_visio) · Visio @endif
+                </div>
                 @if($evenement->lieu)
                     <div class="evt-info-value">{{ $evenement->lieu }}</div>
                 @endif

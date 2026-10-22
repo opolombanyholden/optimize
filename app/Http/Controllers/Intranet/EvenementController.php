@@ -126,7 +126,7 @@ class EvenementController extends Controller
             $data = $request->safe()->only([
                 'titre', 'extrait', 'description',
                 'date_debut', 'date_fin', 'journee_entiere',
-                'lieu', 'lieu_url', 'est_visio', 'lien_visio',
+                'lieu', 'lieu_url', 'est_visio', 'lien_visio', 'portee', 'lieu_type',
                 'capacite_max', 'inscription_requise', 'rappel_minutes',
                 'couleur', 'statut', 'type_evenement_id',
                 'recurrence', 'recurrence_jusqu_au',
@@ -221,7 +221,7 @@ class EvenementController extends Controller
             $data = $request->safe()->only([
                 'titre', 'extrait', 'description',
                 'date_debut', 'date_fin', 'journee_entiere',
-                'lieu', 'lieu_url', 'est_visio', 'lien_visio',
+                'lieu', 'lieu_url', 'est_visio', 'lien_visio', 'portee', 'lieu_type',
                 'capacite_max', 'inscription_requise', 'rappel_minutes',
                 'couleur', 'statut', 'type_evenement_id',
             ]);
@@ -479,6 +479,11 @@ class EvenementController extends Controller
         if (!$salleId) {
             if ($actuelle) { $actuelle->update(['statut' => 'annulee', 'motif' => 'Salle retirée de la réunion', 'traite_le' => now()]); return ' La salle a été libérée.'; }
             return '';
+        }
+        // Salle des Moyens généraux : son nom (et emplacement) devient le lieu de l'événement
+        if ($salle = \App\Models\Salle::find($salleId)) {
+            $lieu = trim($salle->nom.($salle->emplacement ? ' — '.$salle->emplacement : ''));
+            if ($evenement->lieu !== $lieu) $evenement->forceFill(['lieu' => $lieu])->saveQuietly();
         }
         [$debut, $fin] = self::creneauSalle($evenement->date_debut, $evenement->date_fin, (bool) $evenement->journee_entiere);
         if ($actuelle && (int) $actuelle->salle_id === $salleId && $actuelle->debut->eq($debut) && $actuelle->fin->eq($fin)) return '';

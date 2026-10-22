@@ -268,13 +268,26 @@ class Actions
     {
         abort_unless($this->u->can('create:evenement'), 403);
         $debut = Carbon::parse($c['date'].' '.$c['heure']);
-        $ev = DB::transaction(function () use ($c, $debut) {
+        $fin = $debut->copy()->addMinutes($c['duree']);
+        // Lieu dicté = nom d'une salle des Moyens généraux libre : réservation demandée ; sinon, un bureau
+        $salle = null;
+        if ($lieu = trim((string) ($c['lieu'] ?? ''))) {
+            $salle = \App\Models\Salle::actives()->get()->first(fn($s) => mb_stripos($lieu, $s->nom) !== false || mb_stripos($s->nom, $lieu) !== false);
+            if ($salle && !\App\Services\DisponibiliteSalles::estLibre($salle->id, $debut, $fin)) $salle = null;
+        }
+        $ev = DB::transaction(function () use ($c, $debut, $fin, $salle) {
             $type = DB::table('intranet_type_evenements')->where('nom', 'Réunion interne')->value('id') ?? DB::table('intranet_type_evenements')->orderBy('id')->value('id');
             $e = Evenement::create([
                 'titre' => $c['titre'], 'date_debut' => $debut, 'date_fin' => $debut->copy()->addMinutes($c['duree']),
                 'type_evenement_id' => $type, 'created_by' => $this->u->id, 'statut' => 'prevu', 'is_public' => false,
-                'lieu' => $c['lieu'] ?? null, 'est_visio' => !empty($c['visio']),
+                'lieu' => $salle ? $salle->nom : ($c['lieu'] ?? null), 'est_visio' => !empty($c['visio']),
+                'portee' => 'interne', 'lieu_type' => $salle ? 'salle' : (!empty($c['lieu']) ? 'bureau' : null),
             ]);
+            if ($salle) {
+                $r = \App\Models\ReservationSalle::create(['salle_id' => $salle->id, 'evenement_id' => $e->id, 'objet' => $e->titre,
+                    'debut' => $debut, 'fin' => $fin, 'nb_participants' => count($c['participants']) + 1, 'demandeur_id' => $this->u->id, 'statut' => 'en_attente']);
+                \App\Http\Controllers\Intranet\SalleController::notifierGestionnaires($r);
+            }
             $sync = [$this->u->id => ['statut' => 'confirme']];
             foreach ($c['participants'] as $id) $sync[$id] = ['statut' => 'invite'];
             $e->participants()->sync($sync);
@@ -284,6 +297,7 @@ class Actions
         $qui = $c['participants_noms'] ? ' avec '.implode(', ', $c['participants_noms']) : '';
         return ['texte' => 'C\'est planifié : « '.$ev->titre.' » '.Dates::libelle($debut, $c['heure']).$qui.'.'
             .($c['participants'] ? ' Les participants verront l\'invitation dans leur agenda.' : '')
+            .($salle ? ' La salle « '.$salle->nom.' » est demandée aux Moyens généraux (validation en attente).' : '')
             .' '.$this->v->t('Vous pouvez', 'Tu peux').' y ajouter '.(($c['lieu'] ?? null) || !empty($c['visio']) ? '' : 'le lieu, ').'l\'ordre du jour et des documents.',
             'url' => route('intranet.evenements.show', $ev), 'libelle' => 'Voir dans l\'agenda'];
     }

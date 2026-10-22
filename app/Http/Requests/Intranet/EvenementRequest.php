@@ -22,7 +22,10 @@ class EvenementRequest extends FormRequest
             'date_fin'          => ['required', 'date', 'after_or_equal:date_debut'],
             'journee_entiere'   => ['nullable', 'boolean'],
             'lieu'              => ['nullable', 'string', 'max:255'],
-            'salle_id'          => ['nullable', 'integer', 'exists:mg_salles,id'],
+            // Interne : bureau privé (nommé) ou salle des Moyens généraux ; externe : adresse ou visio
+            'portee'            => ['required', 'in:interne,externe'],
+            'lieu_type'         => ['nullable', 'required_if:portee,interne', 'in:bureau,salle'],
+            'salle_id'          => ['nullable', 'required_if:lieu_type,salle', 'integer', 'exists:mg_salles,id'],
             'lieu_url'          => ['nullable', 'string', 'max:500'],
             'est_visio'         => ['nullable', 'boolean'],
             'lien_visio'        => ['nullable', 'string', 'max:500'],
@@ -65,11 +68,35 @@ class EvenementRequest extends FormRequest
             'date_debut.required'        => 'La date de début est obligatoire.',
             'date_fin.required'          => 'La date de fin est obligatoire.',
             'date_fin.after_or_equal'    => 'La date de fin doit être ≥ à la date de début.',
+            'portee.required'            => 'Indiquez si l\'événement est interne ou externe.',
+            'lieu_type.required_if'      => 'Événement interne : indiquez s\'il se tient dans un bureau ou dans une salle des Moyens généraux.',
+            'salle_id.required_if'       => 'Choisissez une salle disponible.',
         ];
+    }
+
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($v) {
+            $lieu = trim((string) $this->input('lieu'));
+            if ($this->input('lieu_type') === 'bureau' && $lieu === '') {
+                $v->errors()->add('lieu', 'Indiquez le bureau (ex. bureau du Directeur général).');
+            }
+            if ($this->input('portee') === 'externe' && $lieu === '' && !$this->boolean('est_visio')) {
+                $v->errors()->add('lieu', 'Événement externe : indiquez l\'adresse, ou cochez la visioconférence.');
+            }
+        });
     }
 
     protected function prepareForValidation(): void
     {
+        // Cohérence : pas de type de lieu pour un événement externe, pas de salle hors « salle »
+        $portee = $this->input('portee', 'interne');
+        $lieuType = $portee === 'interne' ? $this->input('lieu_type') : null;
+        $this->merge([
+            'portee'    => $portee,
+            'lieu_type' => $lieuType ?: null,
+            'salle_id'  => $lieuType === 'salle' ? $this->input('salle_id') : null,
+        ]);
         $this->merge([
             'journee_entiere'     => $this->boolean('journee_entiere'),
             'est_visio'           => $this->boolean('est_visio'),

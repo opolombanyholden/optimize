@@ -22,7 +22,7 @@ class Evenement extends Model
     protected $fillable = [
         'titre', 'slug', 'extrait', 'description',
         'date_debut', 'date_fin', 'journee_entiere',
-        'lieu', 'lieu_url', 'est_visio', 'lien_visio',
+        'lieu', 'lieu_url', 'est_visio', 'lien_visio', 'portee', 'lieu_type',
         'media_principal', 'media_principal_type', 'couleur',
         'statut', 'is_public', 'type_evenement_id', 'created_by',
         'recurrence', 'recurrence_jusqu_au', 'parent_recurrence_id',

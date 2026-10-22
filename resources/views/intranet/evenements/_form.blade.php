@@ -92,38 +92,62 @@
         <div class="form-card">
             <div class="form-card-header"><i class="fas fa-location-dot"></i> Lieu & accès</div>
             <div class="form-card-body">
-
-                {{-- Salle de réunion (facultative) : demande d'occupation envoyée aux Moyens généraux --}}
                 @php
-                    $sallesDispo = \App\Models\Salle::actives()->get(['id', 'nom', 'capacite']);
+                    $sallesDispo = \App\Models\Salle::actives()->get(['id', 'nom', 'capacite', 'batiment', 'etage', 'localisation']);
                     $resaSalle = $evenement->exists ? $evenement->reservationSalle : null;
+                    $portee = old('portee', $evenement->portee ?? 'interne');
+                    $lieuType = old('lieu_type', $evenement->lieu_type ?? ($resaSalle ? 'salle' : null));
                 @endphp
-                @if($sallesDispo->isNotEmpty())
-                <div class="mb-3">
-                    <label class="form-label">Salle de réunion <span class="text-muted small">(facultatif)</span></label>
-                    <select name="salle_id" id="evtSalle" class="form-select @error('salle_id') is-invalid @enderror" data-exclure="{{ $resaSalle?->id }}" data-url="{{ route('intranet.salles.disponibilite') }}">
-                        <option value="">— Pas de salle à réserver —</option>
-                        @foreach($sallesDispo as $s)
-                            <option value="{{ $s->id }}" data-nom="{{ $s->nom }}{{ $s->capacite ? ' ('.$s->capacite.' pers.)' : '' }}" @selected((string) old('salle_id', $resaSalle?->salle_id) === (string) $s->id)>{{ $s->nom }}{{ $s->capacite ? ' ('.$s->capacite.' pers.)' : '' }}</option>
-                        @endforeach
-                    </select>
-                    @error('salle_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
-                    <div class="form-text" id="evtSalleEtat">
-                        @if($resaSalle)<span style="color:{{ $resaSalle->statut_couleur }};"><i class="fas {{ $resaSalle->statut_icone }} me-1"></i>Demande {{ mb_strtolower($resaSalle->statut_libelle) }}</span> · @endif
-                        Une demande est envoyée aux Moyens généraux ; le créneau vous est réservé en attendant leur validation.
-                        <a href="{{ route('intranet.salles.index') }}" target="_blank">Voir les disponibilités</a>
+
+                {{-- Portée : interne ou externe --}}
+                <label class="form-label">Interne ou externe ? <span class="text-danger">*</span></label>
+                <div class="evl-choix mb-3" role="radiogroup" aria-label="Interne ou externe">
+                    <input type="radio" class="btn-check" name="portee" id="porteeInterne" value="interne" @checked($portee === 'interne')>
+                    <label class="evl-opt" for="porteeInterne"><i class="fas fa-building"></i><span><strong>Interne</strong><small>Dans nos locaux</small></span></label>
+                    <input type="radio" class="btn-check" name="portee" id="porteeExterne" value="externe" @checked($portee === 'externe')>
+                    <label class="evl-opt" for="porteeExterne"><i class="fas fa-map-location-dot"></i><span><strong>Externe</strong><small>Hors de nos locaux</small></span></label>
+                </div>
+                @error('portee')<div class="text-danger small mb-2">{{ $message }}</div>@enderror
+
+                {{-- Interne : bureau privé ou salle des Moyens généraux --}}
+                <div id="evlInterne" class="{{ $portee === 'interne' ? '' : 'd-none' }}">
+                    <label class="form-label">Où se tient-il ? <span class="text-danger">*</span></label>
+                    <div class="evl-choix mb-3" role="radiogroup" aria-label="Bureau ou salle">
+                        <input type="radio" class="btn-check" name="lieu_type" id="lieuBureau" value="bureau" @checked($lieuType === 'bureau')>
+                        <label class="evl-opt" for="lieuBureau"><i class="fas fa-door-closed"></i><span><strong>Bureau privé</strong><small>Le bureau d'un collaborateur</small></span></label>
+                        <input type="radio" class="btn-check" name="lieu_type" id="lieuSalle" value="salle" @checked($lieuType === 'salle') @disabled($sallesDispo->isEmpty())>
+                        <label class="evl-opt" for="lieuSalle"><i class="fas fa-door-open"></i><span><strong>Salle de réunion</strong><small>{{ $sallesDispo->isEmpty() ? 'Aucune salle gérée pour l\'instant' : 'Gérée par les Moyens généraux' }}</small></span></label>
+                    </div>
+                    @error('lieu_type')<div class="text-danger small mb-2">{{ $message }}</div>@enderror
+
+                    <div id="evlSalle" class="mb-3 {{ $lieuType === 'salle' ? '' : 'd-none' }}">
+                        <label class="form-label">Salle <span class="text-danger">*</span></label>
+                        <select name="salle_id" id="evtSalle" class="form-select @error('salle_id') is-invalid @enderror" data-exclure="{{ $resaSalle?->id }}" data-url="{{ route('intranet.salles.disponibilite') }}">
+                            <option value="">Choisir une salle disponible…</option>
+                            @foreach($sallesDispo as $s)
+                                @php $libSalle = $s->nom.($s->capacite ? ' ('.$s->capacite.' pers.)' : '').($s->emplacement ? ' — '.$s->emplacement : ''); @endphp
+                                <option value="{{ $s->id }}" data-nom="{{ $libSalle }}" @selected((string) old('salle_id', $resaSalle?->salle_id) === (string) $s->id)>{{ $libSalle }}</option>
+                            @endforeach
+                        </select>
+                        @error('salle_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                        <div class="form-text" id="evtSalleEtat">
+                            @if($resaSalle)<span style="color:{{ $resaSalle->statut_couleur }};"><i class="fas {{ $resaSalle->statut_icone }} me-1"></i>Réservation {{ mb_strtolower($resaSalle->statut_libelle) }}</span> · @endif
+                            Seules les salles libres sur ce créneau peuvent être choisies. L'enregistrement réserve la salle, sous réserve de validation par les Moyens généraux.
+                            <a href="{{ route('intranet.salles.index') }}" target="_blank">Voir le planning des salles</a>
+                        </div>
                     </div>
                 </div>
-                @endif
 
-                <div class="mb-3">
-                    <label class="form-label">Lieu</label>
-                    <input type="text" name="lieu" class="form-control"
-                           placeholder="Salle de réunion, adresse…"
-                           value="{{ old('lieu', $evenement->lieu) }}">
+                {{-- Bureau (interne) ou adresse (externe) --}}
+                <div id="evlLieu" class="mb-3 {{ ($portee === 'externe' || $lieuType === 'bureau') ? '' : 'd-none' }}">
+                    <label class="form-label" id="evlLieuLabel">{{ $portee === 'externe' ? 'Adresse / lieu' : 'Bureau' }} <span class="text-danger" id="evlLieuOblig">*</span></label>
+                    <input type="text" name="lieu" id="evlLieuChamp" class="form-control @error('lieu') is-invalid @enderror" maxlength="255"
+                           placeholder="{{ $portee === 'externe' ? 'Hôtel, ministère, adresse…' : 'Bureau du Directeur général, porte 204…' }}"
+                           value="{{ old('lieu', $lieuType === 'salle' ? '' : $evenement->lieu) }}">
+                    @error('lieu')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
 
-                <div class="mb-3">
+                <div class="mb-3 {{ $portee === 'externe' ? '' : 'd-none' }}" id="evlPlan">
                     <label class="form-label">Lien vers carte (Google Maps, Plan…)</label>
                     <input type="url" name="lieu_url" class="form-control"
                            placeholder="https://…"
@@ -513,29 +537,65 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 });
 </script>
+<style>
+.evl-choix { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; }
+.evl-opt { display:flex; align-items:center; gap:.65rem; border:1.5px solid #E2E8F0; border-radius:10px; padding:.6rem .75rem; cursor:pointer; margin:0; background:#fff; }
+.evl-opt i { font-size:1.1rem; color:#64748B; width:22px; text-align:center; }
+.evl-opt span { display:flex; flex-direction:column; line-height:1.2; }
+.evl-opt small { color:#94A3B8; font-size:.72rem; }
+.btn-check:checked + .evl-opt { border-color:#4F46E5; background:#EEF2FF; }
+.btn-check:checked + .evl-opt i { color:#4F46E5; }
+.btn-check:focus-visible + .evl-opt { outline:2px solid #4F46E5; outline-offset:2px; }
+.btn-check:disabled + .evl-opt { opacity:.5; cursor:not-allowed; }
+</style>
 <script>
-// Salle de réunion : disponibilité de chaque salle sur le créneau saisi
+// Lieu : interne (bureau / salle des Moyens généraux) ou externe (adresse) ; salles libres sur le créneau
 document.addEventListener('DOMContentLoaded', function () {
-    const sel = document.getElementById('evtSalle');
-    if (!sel) return;
+    const $ = id => document.getElementById(id);
     const champ = n => document.querySelector('[name="' + n + '"]');
-    const etats = { libre: ' — libre', provisoire: ' — demande en cours', occupee: ' — occupée' };
+    const valeur = n => (document.querySelector('[name="' + n + '"]:checked') || {}).value;
+    const sel = $('evtSalle');
+
+    function afficher() {
+        const portee = valeur('portee'), type = valeur('lieu_type');
+        const interne = portee === 'interne', salle = interne && type === 'salle', bureau = interne && type === 'bureau';
+        $('evlInterne').classList.toggle('d-none', !interne);
+        $('evlSalle')?.classList.toggle('d-none', !salle);
+        $('evlLieu').classList.toggle('d-none', !(bureau || portee === 'externe'));
+        $('evlPlan').classList.toggle('d-none', portee !== 'externe');
+        $('evlLieuLabel').firstChild.textContent = portee === 'externe' ? 'Adresse / lieu ' : 'Bureau ';
+        $('evlLieuChamp').placeholder = portee === 'externe' ? 'Hôtel, ministère, adresse…' : 'Bureau du Directeur général, porte 204…';
+        if (sel) sel.required = salle;
+        if (salle) dispo();
+    }
+    document.querySelectorAll('[name="portee"], [name="lieu_type"]').forEach(r => r.addEventListener('change', afficher));
+
+    const etats = { libre: ' — libre', provisoire: ' — déjà demandée', occupee: ' — occupée' };
     let minuteur = null;
-    function maj() {
+    function dispo() {
+        if (!sel) return;
         const debut = champ('date_debut')?.value, fin = champ('date_fin')?.value;
         if (!debut || !fin || fin <= debut) return;
         const p = new URLSearchParams({ debut, fin }); if (sel.dataset.exclure) p.set('exclure', sel.dataset.exclure);
         fetch(sel.dataset.url + '?' + p, { headers: { Accept: 'application/json' }, credentials: 'same-origin' }).then(r => r.ok ? r.json() : []).then(function (liste) {
+            const ts = sel.tomselect;   // liste avec recherche (js/listes-auto.js) si elle existe
             liste.forEach(function (s) {
                 const opt = sel.querySelector('option[value="' + s.id + '"]'); if (!opt) return;
-                const texte = opt.dataset.nom + (etats[s.etat] || '');
+                const texte = opt.dataset.nom + (etats[s.etat] || ''), prise = s.etat !== 'libre';
                 opt.textContent = texte;
-                if (sel.tomselect) sel.tomselect.updateOption(String(s.id), { value: String(s.id), text: texte });
+                opt.disabled = prise;   // seules les salles libres peuvent être choisies
+                if (ts) ts.updateOption(String(s.id), { value: String(s.id), text: texte, disabled: prise });
+                if (prise && String(sel.value) === String(s.id)) { if (ts) ts.clear(true); sel.value = ''; }
             });
+            const libres = liste.filter(s => s.etat === 'libre').length;
+            const invite = libres ? 'Choisir une salle disponible… (' + libres + ' libre' + (libres > 1 ? 's' : '') + ')' : 'Aucune salle libre sur ce créneau — changez l\'horaire';
+            sel.options[0].textContent = invite;
+            if (ts) ts.settings.placeholder = invite, ts.inputState && ts.inputState();
+            if (ts && ts.control_input) ts.control_input.placeholder = invite;
         }).catch(function () {});
     }
-    ['date_debut', 'date_fin'].forEach(n => champ(n)?.addEventListener('change', () => { clearTimeout(minuteur); minuteur = setTimeout(maj, 200); }));
-    maj();
+    ['date_debut', 'date_fin', 'journee_entiere'].forEach(n => champ(n)?.addEventListener('change', () => { clearTimeout(minuteur); minuteur = setTimeout(dispo, 200); }));
+    afficher();
 });
 </script>
 @endpush
