@@ -31,7 +31,7 @@ class RolePermissionSeeder extends Seeder
                 'approvisionnement',
             ],
             'mg' => [
-                'immobilisation', 'dysfonctionnement', 'intervention',
+                'immobilisation', 'dysfonctionnement', 'intervention', 'salle',
             ],
             'systeme' => [
                 'user', 'role', 'permission', 'organisation',

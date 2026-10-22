@@ -839,6 +839,15 @@ Route::middleware(['auth'])->group(function () {
         Route::post('interventions/{intervention}/annuler', [InterventionController::class, 'annuler'])->name('interventions.annuler')->middleware('permission:update:intervention');
     });
 
+    // ===== MG — salles de réunion (référentiel + traitement des demandes d'occupation) =====
+    Route::prefix('mg')->name('mg.')->group(function () {
+        Route::resource('salles', \App\Http\Controllers\MG\SalleController::class)->except('show')->middleware('permission:read:salle');
+        $rs = \App\Http\Controllers\MG\ReservationSalleController::class;
+        Route::get('reservations-salles', [$rs, 'index'])->middleware('permission:read:salle')->name('reservations-salles.index');
+        Route::post('reservations-salles/{reservation}/valider', [$rs, 'valider'])->middleware('permission:validate:salle')->name('reservations-salles.valider');
+        Route::post('reservations-salles/{reservation}/refuser', [$rs, 'refuser'])->middleware('permission:validate:salle')->name('reservations-salles.refuser');
+    });
+
     // ===== ADMINISTRATION / SYSTEME =====
     Route::prefix('systeme')->name('systeme.')->middleware('permission:read:organisation')->group(function () {
         Route::resource('organisations', OrganisationController::class)->middleware('permission:read:organisation');
@@ -959,6 +968,13 @@ Route::middleware(['auth'])->group(function () {
 
     // ===== INTRANET =====
     Route::prefix('intranet')->name('intranet.')->group(function () {
+        // Salles de réunion : disponibilités et demandes d'occupation (tout collaborateur)
+        $sl = \App\Http\Controllers\Intranet\SalleController::class;
+        Route::get('salles', [$sl, 'index'])->name('salles.index');
+        Route::get('salles/disponibilite', [$sl, 'disponibilite'])->name('salles.disponibilite');
+        Route::post('salles/demandes', [$sl, 'store'])->middleware('throttle:20,1')->name('salles.demandes.store');
+        Route::post('salles/demandes/{reservation}/annuler', [$sl, 'annuler'])->name('salles.demandes.annuler');
+
         // Vœux d'anniversaire — accessible à tout utilisateur authentifié
         Route::post('anniversaires/{employee}/wish', [\App\Http\Controllers\Intranet\BirthdayWishController::class, 'store'])
             ->name('anniversaires.wish');

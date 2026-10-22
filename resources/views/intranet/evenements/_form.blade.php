@@ -93,6 +93,29 @@
             <div class="form-card-header"><i class="fas fa-location-dot"></i> Lieu & accès</div>
             <div class="form-card-body">
 
+                {{-- Salle de réunion (facultative) : demande d'occupation envoyée aux Moyens généraux --}}
+                @php
+                    $sallesDispo = \App\Models\Salle::actives()->get(['id', 'nom', 'capacite']);
+                    $resaSalle = $evenement->exists ? $evenement->reservationSalle : null;
+                @endphp
+                @if($sallesDispo->isNotEmpty())
+                <div class="mb-3">
+                    <label class="form-label">Salle de réunion <span class="text-muted small">(facultatif)</span></label>
+                    <select name="salle_id" id="evtSalle" class="form-select @error('salle_id') is-invalid @enderror" data-exclure="{{ $resaSalle?->id }}" data-url="{{ route('intranet.salles.disponibilite') }}">
+                        <option value="">— Pas de salle à réserver —</option>
+                        @foreach($sallesDispo as $s)
+                            <option value="{{ $s->id }}" data-nom="{{ $s->nom }}{{ $s->capacite ? ' ('.$s->capacite.' pers.)' : '' }}" @selected((string) old('salle_id', $resaSalle?->salle_id) === (string) $s->id)>{{ $s->nom }}{{ $s->capacite ? ' ('.$s->capacite.' pers.)' : '' }}</option>
+                        @endforeach
+                    </select>
+                    @error('salle_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                    <div class="form-text" id="evtSalleEtat">
+                        @if($resaSalle)<span style="color:{{ $resaSalle->statut_couleur }};"><i class="fas {{ $resaSalle->statut_icone }} me-1"></i>Demande {{ mb_strtolower($resaSalle->statut_libelle) }}</span> · @endif
+                        Une demande est envoyée aux Moyens généraux ; le créneau vous est réservé en attendant leur validation.
+                        <a href="{{ route('intranet.salles.index') }}" target="_blank">Voir les disponibilités</a>
+                    </div>
+                </div>
+                @endif
+
                 <div class="mb-3">
                     <label class="form-label">Lieu</label>
                     <input type="text" name="lieu" class="form-control"
@@ -488,6 +511,31 @@ document.addEventListener('DOMContentLoaded', function () {
         visioCb.addEventListener('change', upd);
         upd();
     }
+});
+</script>
+<script>
+// Salle de réunion : disponibilité de chaque salle sur le créneau saisi
+document.addEventListener('DOMContentLoaded', function () {
+    const sel = document.getElementById('evtSalle');
+    if (!sel) return;
+    const champ = n => document.querySelector('[name="' + n + '"]');
+    const etats = { libre: ' — libre', provisoire: ' — demande en cours', occupee: ' — occupée' };
+    let minuteur = null;
+    function maj() {
+        const debut = champ('date_debut')?.value, fin = champ('date_fin')?.value;
+        if (!debut || !fin || fin <= debut) return;
+        const p = new URLSearchParams({ debut, fin }); if (sel.dataset.exclure) p.set('exclure', sel.dataset.exclure);
+        fetch(sel.dataset.url + '?' + p, { headers: { Accept: 'application/json' }, credentials: 'same-origin' }).then(r => r.ok ? r.json() : []).then(function (liste) {
+            liste.forEach(function (s) {
+                const opt = sel.querySelector('option[value="' + s.id + '"]'); if (!opt) return;
+                const texte = opt.dataset.nom + (etats[s.etat] || '');
+                opt.textContent = texte;
+                if (sel.tomselect) sel.tomselect.updateOption(String(s.id), { value: String(s.id), text: texte });
+            });
+        }).catch(function () {});
+    }
+    ['date_debut', 'date_fin'].forEach(n => champ(n)?.addEventListener('change', () => { clearTimeout(minuteur); minuteur = setTimeout(maj, 200); }));
+    maj();
 });
 </script>
 @endpush

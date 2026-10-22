@@ -24,6 +24,7 @@ class Push
         'validations' => ['Validations', 'Rapport à valider, résultat d\'une validation'],
         'rh' => ['Ressources humaines', "Demandes d'absence à traiter"],
         'incidents' => ['Incidents', 'Incident (moyens généraux) qui vous est assigné'],
+        'salles' => ['Salles de réunion', "Demande d'occupation à traiter, décision sur votre demande"],
         'messages' => ['Messages', 'Messagerie instantanée et discussions de groupe'],
     ];
 

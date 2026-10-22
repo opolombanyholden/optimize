@@ -121,6 +121,7 @@ class EvenementController extends Controller
     // ──────────────────────────────────────────────────────
     public function store(EvenementRequest $request)
     {
+        $this->verifierSalle($request, null);
         $evenement = DB::transaction(function () use ($request) {
             $data = $request->safe()->only([
                 'titre', 'extrait', 'description',
@@ -167,9 +168,10 @@ class EvenementController extends Controller
             return $evenement;
         });
 
+        $salle = $this->synchroniserSalle($evenement, $request);
         return redirect()
             ->route('intranet.evenements.show', $evenement)
-            ->with('success', 'Événement créé avec succès.');
+            ->with('success', 'Événement créé avec succès.'.$salle);
     }
 
     // ──────────────────────────────────────────────────────
@@ -214,6 +216,7 @@ class EvenementController extends Controller
     // ──────────────────────────────────────────────────────
     public function update(EvenementRequest $request, Evenement $evenement)
     {
+        $this->verifierSalle($request, $evenement);
         DB::transaction(function () use ($request, $evenement) {
             $data = $request->safe()->only([
                 'titre', 'extrait', 'description',
@@ -255,9 +258,10 @@ class EvenementController extends Controller
             $this->synchroniserPublication($evenement, $request);
         });
 
+        $salle = $this->synchroniserSalle($evenement->fresh(), $request);
         return redirect()
             ->route('intranet.evenements.show', $evenement)
-            ->with('success', 'Événement mis à jour.');
+            ->with('success', 'Événement mis à jour.'.$salle);
     }
 
     // ──────────────────────────────────────────────────────
@@ -332,6 +336,7 @@ class EvenementController extends Controller
             $maj['date_fin'] = !empty($d['nouvelle_date_fin']) ? Carbon::parse($d['nouvelle_date_fin']) : $debut->copy()->addMinutes((int) $duree);
         }
         $evenement->update($maj);
+        $messageSalle = $this->salleApresSuivi($evenement->fresh(), $d['statut']);
 
         // Participants prévenus d'une annulation ou d'un report
         if (in_array($d['statut'], ['annule', 'reporte'], true) && $avant !== $d['statut'] || ($d['statut'] === 'reporte' && isset($maj['date_debut']))) {
@@ -349,7 +354,7 @@ class EvenementController extends Controller
         $messages = ['prevu' => 'Événement de nouveau prévu.', 'tenu' => 'Événement marqué comme ayant eu lieu.',
                      'reporte' => isset($maj['date_debut']) ? 'Événement reporté au '.$evenement->date_debut->translatedFormat('j F Y à H\hi').'.' : 'Événement reporté (nouvelle date à préciser).',
                      'annule' => 'Événement annulé.'];
-        return back()->with('success', $messages[$d['statut']].(in_array($d['statut'], ['annule', 'reporte'], true) ? ' Les participants sont prévenus.' : ''));
+        return back()->with('success', $messages[$d['statut']].(in_array($d['statut'], ['annule', 'reporte'], true) ? ' Les participants sont prévenus.' : '').$messageSalle);
     }
 
     /**
@@ -440,6 +445,72 @@ class EvenementController extends Controller
             'url' => route('intranet.evenements.show', $evenement),
             'tag' => 'evenement-'.$evenement->id,
         ]);
+    }
+
+
+    // ── Salle de réunion liée (demande d'occupation aux Moyens généraux) ──
+
+    /** Créneau occupé par la réunion (journée entière : 7 h – 20 h). */
+    private static function creneauSalle($debut, $fin, bool $journee): array
+    {
+        $d = \Carbon\Carbon::parse($debut); $f = \Carbon\Carbon::parse($fin);
+        return $journee ? [$d->copy()->setTime(7, 0), $f->copy()->setTime(20, 0)] : [$d, $f];
+    }
+
+    /** Salle choisie : refusée avant tout enregistrement si elle n'est pas libre sur le créneau. */
+    private function verifierSalle(EvenementRequest $request, ?Evenement $evenement): void
+    {
+        if (!$request->filled('salle_id')) return;
+        [$debut, $fin] = self::creneauSalle($request->input('date_debut'), $request->input('date_fin'), $request->boolean('journee_entiere'));
+        if ($fin <= $debut) return;   // la validation des dates s'en charge
+        $actuelle = $evenement?->reservationSalle;
+        if ($actuelle && (int) $actuelle->salle_id === $request->integer('salle_id') && $actuelle->debut->eq($debut) && $actuelle->fin->eq($fin)) return;
+        if (!\App\Services\DisponibiliteSalles::estLibre($request->integer('salle_id'), $debut, $fin, $actuelle?->id)) {
+            $nom = \App\Models\Salle::find($request->integer('salle_id'))?->nom;
+            throw \Illuminate\Validation\ValidationException::withMessages(['salle_id' => "La salle « {$nom} » n'est pas libre sur ce créneau (réservée ou demandée par quelqu'un d'autre). Choisissez une autre salle ou un autre horaire."]);
+        }
+    }
+
+    /** Crée, déplace ou annule la demande de salle de la réunion. Retourne une phrase pour le message de retour. */
+    private function synchroniserSalle(Evenement $evenement, EvenementRequest $request): string
+    {
+        $actuelle = $evenement->reservationSalle;
+        $salleId = $request->integer('salle_id') ?: null;
+        if (!$salleId) {
+            if ($actuelle) { $actuelle->update(['statut' => 'annulee', 'motif' => 'Salle retirée de la réunion', 'traite_le' => now()]); return ' La salle a été libérée.'; }
+            return '';
+        }
+        [$debut, $fin] = self::creneauSalle($evenement->date_debut, $evenement->date_fin, (bool) $evenement->journee_entiere);
+        if ($actuelle && (int) $actuelle->salle_id === $salleId && $actuelle->debut->eq($debut) && $actuelle->fin->eq($fin)) return '';
+        if ($actuelle) $actuelle->update(['statut' => 'annulee', 'motif' => 'Remplacée par une nouvelle demande (salle ou horaire modifié)', 'traite_le' => now()]);
+        $r = \App\Models\ReservationSalle::create([
+            'salle_id' => $salleId, 'evenement_id' => $evenement->id, 'objet' => $evenement->titre, 'debut' => $debut, 'fin' => $fin,
+            'nb_participants' => $evenement->participants()->count() + 1 ?: null,
+            'demandeur_id' => auth()->id(), 'statut' => 'en_attente',
+        ]);
+        \App\Http\Controllers\Intranet\SalleController::notifierGestionnaires($r);
+        return ' Demande de salle « '.$r->salle->nom.' » envoyée aux Moyens généraux.';
+    }
+
+    /** Après « annulé » ou « reporté » : la salle est libérée, ou redemandée au nouveau créneau. */
+    private function salleApresSuivi(Evenement $evenement, string $statut): string
+    {
+        $r = $evenement->reservationSalle;
+        if (!$r) return '';
+        if ($statut === 'annule') {
+            $r->update(['statut' => 'annulee', 'motif' => 'Réunion annulée', 'traite_le' => now()]);
+            return ' La salle « '.$r->salle->nom.' » a été libérée.';
+        }
+        if ($statut !== 'reporte') return '';
+        [$debut, $fin] = self::creneauSalle($evenement->date_debut, $evenement->date_fin, (bool) $evenement->journee_entiere);
+        if ($r->debut->eq($debut) && $r->fin->eq($fin)) return '';
+        if (!\App\Services\DisponibiliteSalles::estLibre($r->salle_id, $debut, $fin, $r->id)) {
+            $r->update(['statut' => 'annulee', 'motif' => "Réunion reportée : salle non libre au nouveau créneau", 'traite_le' => now()]);
+            return ' Attention : la salle « '.$r->salle->nom.' » n\'est pas libre au nouveau créneau ; choisissez-en une autre en modifiant la réunion.';
+        }
+        $r->update(['debut' => $debut, 'fin' => $fin, 'statut' => 'en_attente', 'traite_par' => null, 'traite_le' => null, 'motif' => null]);
+        \App\Http\Controllers\Intranet\SalleController::notifierGestionnaires($r, 'Réunion reportée, salle à revalider');
+        return ' La demande de salle « '.$r->salle->nom.' » est déplacée au nouveau créneau (à revalider par les Moyens généraux).';
     }
 
 }

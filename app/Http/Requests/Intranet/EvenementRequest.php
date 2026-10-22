@@ -22,6 +22,7 @@ class EvenementRequest extends FormRequest
             'date_fin'          => ['required', 'date', 'after_or_equal:date_debut'],
             'journee_entiere'   => ['nullable', 'boolean'],
             'lieu'              => ['nullable', 'string', 'max:255'],
+            'salle_id'          => ['nullable', 'integer', 'exists:mg_salles,id'],
             'lieu_url'          => ['nullable', 'string', 'max:500'],
             'est_visio'         => ['nullable', 'boolean'],
             'lien_visio'        => ['nullable', 'string', 'max:500'],

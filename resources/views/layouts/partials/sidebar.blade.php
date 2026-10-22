@@ -95,7 +95,7 @@
         @php
         $accOpen = [
             'communication' => request()->routeIs('intranet.annonces.*','intranet.news.*','intranet.newsletters.*'),
-            'agenda'        => request()->routeIs('intranet.calendrier','intranet.evenements.*','intranet.bloc-notes.*'),
+            'agenda'        => request()->routeIs('intranet.calendrier','intranet.evenements.*','intranet.bloc-notes.*','intranet.salles.*'),
             'crm'           => request()->routeIs('intranet.contacts.*','intranet.organisations.*','intranet.opportunites.*','intranet.pipeline'),
             'documents'     => request()->routeIs('intranet.courriers.*','intranet.ressources.*','intranet.mediatheque.*','intranet.archives.*','intranet.templates.*'),
             'connaissances' => request()->routeIs('intranet.wiki.*'),
@@ -178,6 +178,12 @@
                                 <span class="sb-icon"><i class="fas fa-calendar-check"></i></span>
                                 <span class="sb-label">Événements</span>
                                 @if(!empty($evenementsAVenir))<span class="sb-badge-alert">{{ $evenementsAVenir }}</span>@endif
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('intranet.salles.index') }}" class="sb-link {{ request()->routeIs('intranet.salles.*') ? 'active' : '' }}">
+                                <span class="sb-icon"><i class="fas fa-door-open"></i></span>
+                                <span class="sb-label">Salles de réunion</span>
                             </a>
                         </li>
                         <li>
@@ -969,6 +975,7 @@
             'evaluations'   => request()->routeIs('appro.evaluations.*','appro.campagnes.*'),
             'immobilisations' => request()->routeIs('mg.immobilisations.*'),
             'maintenance'   => request()->routeIs('mg.dysfonctionnements.*','mg.interventions.*'),
+            'salles'        => request()->routeIs('mg.salles.*','mg.reservations-salles.*'),
             'referentiels'  => request()->routeIs('referentiel.*'),
         ];
         if (!array_filter($accOpen)) $accOpen['achats'] = true;
@@ -1162,6 +1169,36 @@
                     </ul>
                 </div>
             </div>
+
+            {{-- ══════ SALLES DE RÉUNION ════════════════════════ --}}
+            @can('read:salle')
+            @php $sallesEnAttente = \App\Models\ReservationSalle::where('statut', 'en_attente')->where('fin', '>=', now())->count(); @endphp
+            <div class="sb-acc-item">
+                <button class="sb-acc-toggle {{ $accOpen['salles'] ? '' : 'collapsed' }}"
+                        data-bs-toggle="collapse" data-bs-target="#acc-log-salles"
+                        aria-expanded="{{ $accOpen['salles'] ? 'true' : 'false' }}">
+                    <span class="sb-acc-left">
+                        <span class="sb-acc-icon"><i class="fas fa-door-open"></i></span>
+                        <span class="sb-acc-name">Salles de réunion</span>
+                    </span>
+                    <span class="sb-acc-right">
+                        @if($sallesEnAttente)<span class="sb-acc-badge-dot urgent"></span>@endif
+                        <i class="fas fa-chevron-down sb-acc-chevron"></i>
+                    </span>
+                </button>
+                <div class="collapse {{ $accOpen['salles'] ? 'show' : '' }}" id="acc-log-salles" data-bs-parent="#sbAccordionLogistique">
+                    <ul class="sb-group sb-module-appro sb-acc-body">
+                        <li><a href="{{ route('mg.reservations-salles.index') }}" class="sb-link {{ request()->routeIs('mg.reservations-salles.*') ? 'active' : '' }}">
+                            <span class="sb-icon"><i class="fas fa-clipboard-check"></i></span><span class="sb-label">Demandes à traiter</span>
+                            @if($sallesEnAttente)<span class="sb-badge-alert" style="background:rgba(217,119,6,.25);color:#FCD34D;">{{ $sallesEnAttente }}</span>@endif
+                        </a></li>
+                        <li><a href="{{ route('mg.salles.index') }}" class="sb-link {{ request()->routeIs('mg.salles.*') ? 'active' : '' }}">
+                            <span class="sb-icon"><i class="fas fa-door-open"></i></span><span class="sb-label">Salles</span>
+                        </a></li>
+                    </ul>
+                </div>
+            </div>
+            @endcan
 
             {{-- ══════ RÉFÉRENTIELS ════════════════════════════ --}}
             <div class="sb-acc-item">

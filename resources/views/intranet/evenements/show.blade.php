@@ -133,6 +133,14 @@
                         <i class="fas fa-video"></i> Rejoindre la visio
                     </a>
                 @endif
+                {{-- Salle de réunion demandée aux Moyens généraux --}}
+                @if($rs = $evenement->derniereReservationSalle)
+                    @if($rs->statut !== 'annulee' || !$evenement->lieu)
+                    <div class="evt-info-sub mt-1"><i class="fas fa-door-open me-1"></i>{{ $rs->salle?->nom }}
+                        <span class="badge ms-1" style="background:{{ $rs->statut_couleur }}1A;color:{{ $rs->statut_couleur }};"><i class="fas {{ $rs->statut_icone }} me-1"></i>{{ $rs->statut === 'en_attente' ? 'Demande en attente' : $rs->statut_libelle }}</span>
+                        @if($rs->statut === 'refusee' && $rs->motif)<div class="small text-muted">Motif : {{ $rs->motif }}</div>@endif</div>
+                    @endif
+                @endif
                 @if(!$evenement->lieu && !$evenement->est_visio)
                     <div class="evt-info-value evt-non-renseigne">Non précisé</div>
                     @can('update:evenement', $evenement)<a href="{{ route('intranet.evenements.edit', $evenement) }}" class="evt-info-link"><i class="fas fa-pen"></i> Compléter</a>@endcan

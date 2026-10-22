@@ -72,7 +72,7 @@ class Notifier
     public const ICONES = [
         'taches' => 'fa-list-check', 'agenda' => 'fa-calendar-day', 'rh' => 'fa-user-clock', 'messages' => 'fa-comments',
         'contenus' => 'fa-bullhorn', 'courrier' => 'fa-envelope-open-text', 'projets' => 'fa-diagram-project',
-        'validations' => 'fa-stamp', 'incidents' => 'fa-triangle-exclamation',
+        'validations' => 'fa-stamp', 'incidents' => 'fa-triangle-exclamation', 'salles' => 'fa-door-open',
     ];
 
     public static function accepteMail(User $u, string $categorie): bool

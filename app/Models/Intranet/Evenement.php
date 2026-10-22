@@ -292,4 +292,17 @@ class Evenement extends Model
         return $this->hasMany(Rapport::class, 'evenement_id');
     }
 
+
+    /** Demande de salle en cours (en attente ou validée). */
+    public function reservationSalle()
+    {
+        return $this->hasOne(\App\Models\ReservationSalle::class, 'evenement_id')->whereIn('statut', \App\Models\ReservationSalle::OCCUPANTS)->latest('id');
+    }
+
+    /** Dernière demande de salle, quel que soit son statut (affichage d'un refus). */
+    public function derniereReservationSalle()
+    {
+        return $this->hasOne(\App\Models\ReservationSalle::class, 'evenement_id')->latestOfMany();
+    }
+
 }
