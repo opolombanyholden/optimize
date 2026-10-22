@@ -103,6 +103,11 @@ Les anciennes tables ERP (`absences`, `commande_fournisseurs`, `dysfonctionnemen
 - Contenus publiés (annonce, actualité, événement, courrier, document, média, archive, wiki, modèle, rapport) : `App\Support\Visibilite` cache les privés hors de portée dans les listes et renvoie 404 à l'ouverture.
 - Module PMP (`/projet`) : `App\Http\Middleware\AccesProjet` (lecture, membres du projet, décisions au chef/sponsor/créateur ou `update:projet_intranet`, demandes de suppression au super-admin).
 
+### Salles de réunion, rédaction, implication
+- Salles (MG) : `Salle`, `ReservationSalle` (en attente = créneau bloqué ; validée ; refusée ; annulée), `DisponibiliteSalles`, permissions `*:salle` (`SallesPermissionsSeeder`). Une réunion peut porter `salle_id` → demande synchronisée (report, annulation).
+- Rapports : types `Rapport::TYPES` (cr, reunion, mission…), modèles `ModelesRapport`, actions à mener → tâches.
+- Implication : `SuiviActivite` (pages/minutes par jour), `journal_connexions`, `Engagement` (score, classement, badges), barème `config/engagement.php`.
+
 ### Corbeille et unicité
 - Les suppressions passent par SoftDeletes ; `App\Support\Corbeille` + `corbeille_journal` (qui a supprimé quoi). Écran **Administration → Corbeille**, super-admin uniquement : restaurer / supprimer définitivement.
 - Les contraintes d'unicité des tables à corbeille sont des index partiels `WHERE deleted_at IS NULL`, et les règles `unique` / `exists` ignorent la corbeille (`App\Support\VerificateurPresence`). Un email ou un code d'un élément supprimé est donc réutilisable ; une restauration en conflit est refusée.
