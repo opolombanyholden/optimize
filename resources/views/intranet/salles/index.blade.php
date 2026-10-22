@@ -8,8 +8,6 @@
 @php
     use App\Http\Controllers\Intranet\SalleController as SC;
     $etats = ['libre' => ['Libre', '#059669', 'fa-circle-check'], 'provisoire' => ['Demande en cours', '#D97706', 'fa-hourglass-half'], 'occupee' => ['Occupée', '#DC2626', 'fa-circle-xmark']];
-    $amplitude = (SC::HEURE_FIN - SC::HEURE_DEBUT) * 60;
-    $pos = fn($d) => max(0, min(100, (($d->hour - SC::HEURE_DEBUT) * 60 + $d->minute) / $amplitude * 100));
 @endphp
 
 @section('content')
@@ -61,27 +59,8 @@
 {{-- ══ Planning de la journée ══ --}}
 @if($dispos->isNotEmpty())
 <div class="card data-card mb-4">
-    <div class="card-header d-flex align-items-center"><h5 class="mb-0" style="font-size:.95rem;"><i class="fas fa-calendar-day me-2 text-muted"></i>Planning du {{ $jour->translatedFormat('j F') }}</h5>
-        <span class="ms-auto small text-muted"><span class="sl-leg valide"></span>Réservée <span class="sl-leg attente ms-2"></span>En attente</span></div>
-    <div class="card-body">
-        <div class="sl-plan">
-            <div class="sl-plan-ligne sl-plan-heures"><div class="sl-plan-nom"></div><div class="sl-plan-piste">
-                @for($h = SC::HEURE_DEBUT; $h <= SC::HEURE_FIN; $h += 2)<span style="left:{{ ($h - SC::HEURE_DEBUT) * 60 / $amplitude * 100 }}%">{{ $h }}h</span>@endfor
-            </div></div>
-            @foreach($dispos as $x)
-                <div class="sl-plan-ligne">
-                    <div class="sl-plan-nom" title="{{ $x['salle']->nom }}">{{ $x['salle']->nom }}</div>
-                    <div class="sl-plan-piste">
-                        <div class="sl-plan-cible" style="left:{{ $pos($debut) }}%;width:{{ max(0.5, $pos($fin) - $pos($debut)) }}%"></div>
-                        @foreach($occupations->get($x['salle']->id, collect()) as $o)
-                            @php $d0 = $o->debut->max($jour->copy()->setTime(SC::HEURE_DEBUT, 0)); $d1 = $o->fin->min($jour->copy()->setTime(SC::HEURE_FIN, 0)); @endphp
-                            <div class="sl-plan-bloc {{ $o->statut === 'validee' ? 'valide' : 'attente' }}" style="left:{{ $pos($d0) }}%;width:{{ max(1, $pos($d1) - $pos($d0)) }}%" title="{{ $o->debut->format('H\hi') }}–{{ $o->fin->format('H\hi') }} · {{ $o->objet }} · {{ trim(($o->demandeur->prenoms ?? '').' '.($o->demandeur->name ?? '')) }}">{{ $o->objet }}</div>
-                        @endforeach
-                    </div>
-                </div>
-            @endforeach
-        </div>
-    </div>
+    <div class="card-header d-flex align-items-center"><h5 class="mb-0" style="font-size:.95rem;"><i class="fas fa-calendar-day me-2 text-muted"></i>Planning du {{ $jour->translatedFormat('j F') }}</h5></div>
+    <div class="card-body">@include('intranet.salles._planning')</div>
 </div>
 @endif
 
@@ -152,17 +131,6 @@
 .sl-etat { font-size:.72rem; font-weight:700; border-radius:999px; padding:.15rem .55rem; white-space:nowrap; }
 .sl-equip { display:flex; gap:.5rem; color:#64748B; font-size:.8rem; margin-top:.45rem; }
 .sl-conflit { font-size:.76rem; color:#475569; margin-top:.35rem; }
-.sl-plan-ligne { display:flex; align-items:center; gap:.6rem; padding:.3rem 0; border-bottom:1px dashed #F1F5F9; }
-.sl-plan-nom { width:150px; flex-shrink:0; font-size:.8rem; font-weight:600; color:#334155; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.sl-plan-piste { position:relative; flex:1; height:28px; background:#F8FAFC; border-radius:6px; }
-.sl-plan-heures .sl-plan-piste { background:none; height:16px; }
-.sl-plan-heures span { position:absolute; transform:translateX(-50%); font-size:.68rem; color:#94A3B8; }
-.sl-plan-cible { position:absolute; top:0; bottom:0; background:#4F46E512; border:1px dashed #4F46E5; border-radius:6px; }
-.sl-plan-bloc { position:absolute; top:3px; bottom:3px; border-radius:5px; font-size:.68rem; color:#fff; padding:0 .35rem; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; line-height:22px; }
-.sl-plan-bloc.valide, .sl-leg.valide { background:#0D9488; }
-.sl-plan-bloc.attente, .sl-leg.attente { background:repeating-linear-gradient(45deg, #D97706, #D97706 6px, #F59E0B 6px, #F59E0B 12px); }
-.sl-leg { display:inline-block; width:12px; height:10px; border-radius:3px; vertical-align:middle; margin-right:.25rem; }
-@media (max-width: 575.98px) { .sl-plan-nom { width:90px; } }
 </style>
 @endpush
 

@@ -133,7 +133,7 @@
                         <div class="form-text" id="evtSalleEtat">
                             @if($resaSalle)<span style="color:{{ $resaSalle->statut_couleur }};"><i class="fas {{ $resaSalle->statut_icone }} me-1"></i>Réservation {{ mb_strtolower($resaSalle->statut_libelle) }}</span> · @endif
                             Seules les salles libres sur ce créneau peuvent être choisies. L'enregistrement réserve la salle, sous réserve de validation par les Moyens généraux.
-                            <a href="{{ route('intranet.salles.index') }}" target="_blank">Voir le planning des salles</a>
+                            <a href="#" id="evtPlanningLien" data-url="{{ route('intranet.salles.planning') }}"><i class="fas fa-calendar-day me-1"></i>Voir le planning des salles</a>
                         </div>
                     </div>
                 </div>
@@ -358,6 +358,29 @@
 @endpush
 
 @push('scripts')
+<div class="modal fade" id="evtPlanningModale" tabindex="-1" aria-labelledby="evtPlanningTitre" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="evtPlanningTitre" style="font-size:1rem;"><i class="fas fa-door-open me-2 text-muted"></i>Planning des salles</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="evtPlanningPrec" aria-label="Jour précédent"><i class="fas fa-chevron-left"></i></button>
+                    <strong id="evtPlanningJour" style="font-size:.9rem;"></strong>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="evtPlanningSuiv" aria-label="Jour suivant"><i class="fas fa-chevron-right"></i></button>
+                    <small class="text-muted" id="evtPlanningCreneau"></small>
+                </div>
+                <div id="evtPlanningCorps"></div>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <a href="{{ route('intranet.salles.index') }}" target="_blank" class="small">Ouvrir la page Salles de réunion <i class="fas fa-arrow-up-right-from-square ms-1"></i></a>
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Fermer</button>
+            </div>
+        </div>
+    </div>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
 <script>
@@ -596,6 +619,47 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     ['date_debut', 'date_fin', 'journee_entiere'].forEach(n => champ(n)?.addEventListener('change', () => { clearTimeout(minuteur); minuteur = setTimeout(dispo, 200); }));
     afficher();
+
+    // Planning des salles en modale : journée du début de l'événement, créneau saisi, choix d'une salle libre
+    const lien = $('evtPlanningLien'), modale = $('evtPlanningModale');
+    if (lien && modale && sel) {
+        document.body.appendChild(modale);   // hors du formulaire et des cartes (empilement)
+        const bm = bootstrap.Modal.getOrCreateInstance(modale), corps = $('evtPlanningCorps');
+        let jour = null, de = '09:00', a = '10:00';
+        const decaler = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+        function charger() {
+            const libJour = new Date(jour + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            $('evtPlanningJour').textContent = libJour.charAt(0).toUpperCase() + libJour.slice(1);
+            corps.innerHTML = '<div class="text-center text-muted py-4"><span class="spinner-border spinner-border-sm me-2"></span>Chargement du planning…</div>';
+            const p = new URLSearchParams({ date: jour, de, a, choisir: 1 }); if (sel.dataset.exclure) p.set('exclure', sel.dataset.exclure);
+            fetch(lien.dataset.url + '?' + p, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(r => { if (!r.ok) throw r; return r.text(); })
+                .then(html => { corps.innerHTML = html; })
+                .catch(() => { corps.innerHTML = '<div class="alert alert-warning mb-0">Le planning n\'a pas pu être chargé. Réessayez dans un instant.</div>'; });
+        }
+        lien.addEventListener('click', function (e) {
+            e.preventDefault();
+            const debut = champ('date_debut')?.value || '', fin = champ('date_fin')?.value || '';
+            jour = debut.slice(0, 10) || new Date().toISOString().slice(0, 10);
+            de = debut.slice(11, 16) || '09:00';
+            a = fin.slice(0, 10) === jour ? (fin.slice(11, 16) || '10:00') : '20:00';   // sur plusieurs jours : jusqu'au soir
+            $('evtPlanningCreneau').textContent = debut ? '' : ' (indiquez la date de l\'événement pour vérifier votre créneau)';
+            charger(); bm.show();
+        });
+        $('evtPlanningPrec').addEventListener('click', () => { jour = decaler(jour, -1); charger(); });
+        $('evtPlanningSuiv').addEventListener('click', () => { jour = decaler(jour, 1); charger(); });
+        corps.addEventListener('click', function (e) {
+            const b = e.target.closest('[data-choisir-salle]'); if (!b) return;
+            const id = b.dataset.choisirSalle, debut = champ('date_debut')?.value || '';
+            if (debut.slice(0, 10) !== jour) {   // salle libre un autre jour : on n'y touche pas sans changer la date
+                corps.insertAdjacentHTML('afterbegin', '<div class="alert alert-info py-2 small">Cette salle est libre le ' + $('evtPlanningJour').textContent + ' : modifiez d\'abord la date de l\'événement.</div>');
+                return;
+            }
+            if (sel.tomselect) sel.tomselect.setValue(id); else sel.value = id;
+            sel.dispatchEvent(new Event('change', { bubbles: true }));
+            bm.hide();
+        });
+    }
 });
 </script>
 @endpush

@@ -39,6 +39,19 @@ class SalleController extends Controller
         return view('intranet.salles.index', compact('jour', 'debut', 'fin', 'capacite', 'dispos', 'occupations', 'mesDemandes', 'mesReunions'));
     }
 
+    /** Planning d'une journée (fragment HTML) : modale « Planning des salles » du formulaire d'événement. */
+    public function planning(Request $request)
+    {
+        $jour = self::date($request->query('date')) ?? today();
+        [$debut, $fin] = [self::heure($jour, $request->query('de', '09:00')), self::heure($jour, $request->query('a', '10:00'))];
+        if ($fin <= $debut) $fin = $debut->copy()->addHour();
+        $exclure = $request->integer('exclure') ?: null;
+        $dispos = DisponibiliteSalles::pour($debut, $fin, null, $exclure);
+        $occupations = ReservationSalle::with('demandeur:id,name,prenoms')->chevauchant($jour->copy()->startOfDay(), $jour->copy()->endOfDay())
+            ->when($exclure, fn($q) => $q->whereKeyNot($exclure))->orderBy('debut')->get()->groupBy('salle_id');
+        return view('intranet.salles._planning', compact('jour', 'debut', 'fin', 'dispos', 'occupations') + ['choisir' => $request->boolean('choisir')]);
+    }
+
     /** Disponibilités en JSON (formulaire d'événement). */
     public function disponibilite(Request $request)
     {

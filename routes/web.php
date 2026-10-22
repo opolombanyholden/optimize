@@ -973,6 +973,7 @@ Route::middleware(['auth'])->group(function () {
         $sl = \App\Http\Controllers\Intranet\SalleController::class;
         Route::get('salles', [$sl, 'index'])->name('salles.index');
         Route::get('salles/disponibilite', [$sl, 'disponibilite'])->name('salles.disponibilite');
+        Route::get('salles/planning', [$sl, 'planning'])->name('salles.planning');
         Route::post('salles/demandes', [$sl, 'store'])->middleware('throttle:20,1')->name('salles.demandes.store');
         Route::post('salles/demandes/{reservation}/annuler', [$sl, 'annuler'])->name('salles.demandes.annuler');
 
