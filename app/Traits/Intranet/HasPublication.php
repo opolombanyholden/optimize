@@ -59,7 +59,7 @@ trait HasPublication
             array_merge([
                 'visibilite'           => $visibilite,
                 'likes_actifs'         => $options['likes_actifs'] ?? false,
-                'commentaires_actifs'  => $options['commentaires_actifs'] ?? false,
+                'commentaires_actifs'  => $options['commentaires_actifs'] ?? true,   // commentaires ouverts par défaut
                 'partage_actif'        => $options['partage_actif'] ?? false,
                 'publie_le'            => $options['publie_le'] ?? now(),
                 'expire_le'            => $options['expire_le'] ?? null,

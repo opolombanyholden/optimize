@@ -326,7 +326,7 @@
                 </div>
                 <div class="form-check form-switch mb-0">
                     <input class="form-check-input" type="checkbox" name="commentaires_actifs" value="1"
-                        @checked(old('commentaires_actifs', $publication->commentaires_actifs ?? false))>
+                        @checked(session()->hasOldInput() ? old('commentaires_actifs') : ($publication->commentaires_actifs ?? true))>
                     <label class="form-check-label">Autoriser les commentaires</label>
                 </div>
             </div>
