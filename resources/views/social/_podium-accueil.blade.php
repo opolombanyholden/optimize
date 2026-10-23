@@ -10,13 +10,14 @@
     $__podium = collect([1, 0, 2])->map(fn($i) => $__top->get($i))->filter();
     $__cinquieme = $__top->get(4)['points'] ?? null;
 @endphp
-<div class="ic-card pd-card">
+<div class="ic-card pd-card h-100">
     <div class="ic-card-header">
         <h6>
             <span class="ic-color-dot" style="background:#D97706; box-shadow:0 0 5px #D97706;"></span>
-            Les plus actifs · {{ mb_strtolower(\App\Services\Engagement::nomMois($__p)) }}
+            Les plus actifs
+            <small class="pd-mois">{{ mb_strtolower(\App\Services\Engagement::nomMois($__p)) }}</small>
         </h6>
-        <a href="{{ route('social.classement') }}" class="ic-view-all" style="background:#FFFBEB; color:#B45309;">Classement <i class="fas fa-arrow-right ms-1"></i></a>
+        <a href="{{ route('social.classement') }}" class="ic-view-all" style="background:#FFFBEB; color:#B45309; white-space:nowrap;">Classement <i class="fas fa-arrow-right ms-1"></i></a>
     </div>
     @if($__top->isEmpty())
         <div class="empty-state">
@@ -65,6 +66,7 @@
 <style>
 .cl-av { border-radius:50%; background:linear-gradient(135deg,#4F46E5,#7C3AED); color:#fff; font-weight:700; display:inline-flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0; }
 .cl-av img { width:100%; height:100%; object-fit:cover; }
+.pd-mois { font-size:.7rem; font-weight:500; color:#94A3B8; white-space:nowrap; }
 .pd-podium { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); align-items:end; gap:.6rem; padding:1.1rem 1.25rem 0; }
 .pd-marche { display:flex; flex-direction:column; align-items:center; gap:.3rem; text-align:center; text-decoration:none; color:inherit; min-width:0; }
 .pd-marche:hover .pd-nom { color:#4F46E5; }

@@ -207,7 +207,7 @@
 .bday-sent { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; background:#DCFCE7; color:#059669; font-size:.72rem; flex-shrink:0; }
 
 /* ── Grille médias en pied de dashboard ─────────────────── */
-.dash-media-grid { display:grid; grid-template-columns:repeat(6, 1fr); gap:.5rem; padding:1rem 1.25rem; }
+.dash-media-grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:.5rem; padding:1rem 1.25rem; }
 @media(max-width:1200px) { .dash-media-grid { grid-template-columns:repeat(4, 1fr); } }
 @media(max-width:768px)  { .dash-media-grid { grid-template-columns:repeat(3, 1fr); } }
 @media(max-width:480px)  { .dash-media-grid { grid-template-columns:repeat(2, 1fr); } }
@@ -698,9 +698,9 @@
         </div>
     </div>
 
-    <div class="col-12 col-xl-6 d-flex flex-column gap-3">
+    <div class="col-12 col-xl-6">
         {{-- Pilotage stratégique --}}
-        <div class="ic-card">
+        <div class="ic-card h-100">
             <div class="ic-card-header">
                 <h6>
                     <span class="ic-color-dot" style="background:#DB2777; box-shadow:0 0 5px #DB2777;"></span>
@@ -747,18 +747,15 @@
             </div>
             @endif
         </div>
-
-        {{-- Les plus actifs du mois (classement de Réseau social) --}}
-        @include('social._podium-accueil')
     </div>
 </div>
 
 {{-- ════════════════════════════════════════════════════════════
-     ROW 4 : Médias récents (publics + de l'utilisateur)
+     ROW 4 : Médias récents (publics + de l'utilisateur) + Les plus actifs du mois
 ════════════════════════════════════════════════════════════ --}}
 <div class="row g-3 mb-4">
-    <div class="col-12">
-        <div class="ic-card">
+    <div class="col-12 col-xl-8">
+        <div class="ic-card h-100">
             <div class="ic-card-header">
                 <h6>
                     <span class="ic-color-dot" style="background:#7C3AED; box-shadow:0 0 5px #7C3AED;"></span>
@@ -807,6 +804,11 @@
             </div>
             @endif
         </div>
+    </div>
+
+    {{-- Les plus actifs du mois (classement de Réseau social) --}}
+    <div class="col-12 col-xl-4">
+        @include('social._podium-accueil')
     </div>
 </div>
 
