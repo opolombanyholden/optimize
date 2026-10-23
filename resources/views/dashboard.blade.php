@@ -698,9 +698,9 @@
         </div>
     </div>
 
-    <div class="col-12 col-xl-6">
+    <div class="col-12 col-xl-6 d-flex flex-column gap-3">
         {{-- Pilotage stratégique --}}
-        <div class="ic-card h-100">
+        <div class="ic-card">
             <div class="ic-card-header">
                 <h6>
                     <span class="ic-color-dot" style="background:#DB2777; box-shadow:0 0 5px #DB2777;"></span>
@@ -747,6 +747,9 @@
             </div>
             @endif
         </div>
+
+        {{-- Les plus actifs du mois (classement de Réseau social) --}}
+        @include('social._podium-accueil')
     </div>
 </div>
 
