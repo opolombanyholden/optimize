@@ -407,7 +407,7 @@
                 </a>
             </li>
             <li>
-                <a href="{{ route('social.classement') }}" class="sb-link {{ request()->routeIs('social.classement', 'challenge.index', 'challenge.reglement', 'challenge.gestion.*') ? 'active' : '' }}">
+                <a href="{{ route('social.classement') }}" class="sb-link {{ request()->routeIs('social.classement', 'challenge.index', 'challenge.reglement') ? 'active' : '' }}">
                     <span class="sb-icon"><i class="fas fa-trophy"></i></span>
                     <span class="sb-label">Les plus actifs</span>
                 </a>
@@ -417,6 +417,14 @@
                 <a href="{{ route('challenge.moi') }}" class="sb-link {{ request()->routeIs('challenge.moi') ? 'active' : '' }}">
                     <span class="sb-icon"><i class="fas fa-user-astronaut"></i></span>
                     <span class="sb-label">Mon challenge</span>
+                </a>
+            </li>
+            @endif
+            @if(auth()->user()->can('update:challenge') || auth()->user()->can('validate:challenge') || auth()->user()->can('export:challenge'))
+            <li>
+                <a href="{{ route('challenge.gestion.index') }}" class="sb-link {{ request()->routeIs('challenge.gestion.*') ? 'active' : '' }}">
+                    <span class="sb-icon"><i class="fas fa-sliders"></i></span>
+                    <span class="sb-label">Pilotage du challenge</span>
                 </a>
             </li>
             @endif

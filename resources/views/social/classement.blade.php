@@ -17,11 +17,17 @@
         <h1 class="cl-titre">Les plus actifs — {{ Engagement::nomMois($periode) }}</h1>
         <p class="cl-sous">Chaque jour de connexion et chaque contribution utile rapporte des points. Les trois premiers et les plus assidus reçoivent un badge ; l'administration peut offrir des gifts.</p>
     </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+    @can('update:challenge')
+        <a href="{{ route('challenge.gestion.ineligibles') }}" class="btn btn-sm btn-light"><i class="fas fa-user-slash me-1"></i>Agents inéligibles</a>
+        <a href="{{ route('challenge.gestion.parametres') }}" class="btn btn-sm btn-light"><i class="fas fa-sliders me-1"></i>Pilotage</a>
+    @endcan
     <form method="GET" class="cl-mois">
         <select name="mois" class="form-select form-select-sm" data-natif onchange="this.form.submit()" aria-label="Mois">
             @foreach($mois as $m)<option value="{{ $m }}" @selected($m === $periode)>{{ Engagement::nomMois($m) }}</option>@endforeach
         </select>
     </form>
+    </div>
 </div>
 
 @if($top->isEmpty())
