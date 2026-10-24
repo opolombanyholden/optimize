@@ -65,6 +65,7 @@
             color: #FFF;
             font-size: 1.1rem;
         }
+        .vit-logo-img { object-fit: cover; background: none; }   /* icône de l'application à la place du cube */
         .vit-nav-links {
             display: flex;
             gap: 2rem;

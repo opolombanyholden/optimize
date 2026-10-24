@@ -88,6 +88,7 @@
     }
 
     .brand-mark i { font-size: 1.35rem; }
+    .brand-mark-icone { padding: 0; object-fit: cover; background: none; border-color: rgba(255,255,255,0.35); box-shadow: 0 6px 18px rgba(0,0,0,0.18); }
 
     @keyframes pulse-mark {
         0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,255,255,0.2); }
@@ -414,7 +415,12 @@
     {{-- ─── PANNEAU GAUCHE : BRAND ─── --}}
     <aside class="auth-brand">
         <div class="brand-header">
-            <div class="brand-mark"><i class="fas fa-cube"></i></div>
+            @if(\App\Http\Controllers\PwaController::iconePersonnalisee())
+                {{-- Icône de l'application (Administration › Configuration, ou BRAND_ICONES) --}}
+                <img class="brand-mark brand-mark-icone" src="{{ \App\Http\Controllers\PwaController::icone('icone-192.png') }}" alt="" width="44" height="44">
+            @else
+                <div class="brand-mark"><i class="fas fa-cube"></i></div>
+            @endif
             <span>{{ $brand }}</span>
         </div>
 

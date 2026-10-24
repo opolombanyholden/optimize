@@ -12,7 +12,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.2/css/all.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" rel="stylesheet">
-    <link href="{{ asset('css/vitrine.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/vitrine.css') }}?v={{ @filemtime(public_path('css/vitrine.css')) }}" rel="stylesheet">
 </head>
 <body>
 
@@ -36,7 +36,7 @@
 <nav class="vit-navbar" id="vitNavbar">
     <div class="vit-nav-container">
         <a href="#" class="vit-logo">
-            <span class="vit-logo-icon"><i class="fas fa-cube"></i></span>
+            @if(\App\Http\Controllers\PwaController::iconePersonnalisee())<img class="vit-logo-icon vit-logo-img" src="{{ \App\Http\Controllers\PwaController::icone('icone-192.png') }}" alt="">@else<span class="vit-logo-icon"><i class="fas fa-cube"></i></span>@endif
             {{ $marqueNom }}
         </a>
         <ul class="vit-nav-links">
@@ -242,7 +242,7 @@
         <div class="vit-footer-grid">
             <div class="vit-footer-col vit-footer-brand">
                 <a href="#" class="vit-logo" style="color:#FFF;">
-                    <span class="vit-logo-icon"><i class="fas fa-cube"></i></span>
+                    @if(\App\Http\Controllers\PwaController::iconePersonnalisee())<img class="vit-logo-icon vit-logo-img" src="{{ \App\Http\Controllers\PwaController::icone('icone-192.png') }}" alt="">@else<span class="vit-logo-icon"><i class="fas fa-cube"></i></span>@endif
                     {{ $marqueNom }}
                 </a>
                 <p>{{ $marqueSlogan }}</p>
