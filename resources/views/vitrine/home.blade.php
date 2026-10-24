@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $cfg['site_titre'] ?? 'OptimiZe — La solution ERP intégrée' }}</title>
     <meta name="description" content="{{ $cfg['site_description'] ?? 'OptimiZe centralise Finance, RH, Achats, Projets et Objectifs dans une seule plateforme moderne et sécurisée.' }}">
+    @include('layouts.partials.pwa-tete')
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -36,7 +37,7 @@
 <nav class="vit-navbar" id="vitNavbar">
     <div class="vit-nav-container">
         <a href="#" class="vit-logo">
-            @if(\App\Http\Controllers\PwaController::iconePersonnalisee())<img class="vit-logo-icon vit-logo-img" src="{{ \App\Http\Controllers\PwaController::icone('icone-192.png') }}" alt="">@else<span class="vit-logo-icon"><i class="fas fa-cube"></i></span>@endif
+            <img class="vit-logo-icon vit-logo-img" src="{{ \App\Http\Controllers\PwaController::icone('icone-192.png') }}" alt="">
             {{ $marqueNom }}
         </a>
         <ul class="vit-nav-links">
@@ -242,7 +243,7 @@
         <div class="vit-footer-grid">
             <div class="vit-footer-col vit-footer-brand">
                 <a href="#" class="vit-logo" style="color:#FFF;">
-                    @if(\App\Http\Controllers\PwaController::iconePersonnalisee())<img class="vit-logo-icon vit-logo-img" src="{{ \App\Http\Controllers\PwaController::icone('icone-192.png') }}" alt="">@else<span class="vit-logo-icon"><i class="fas fa-cube"></i></span>@endif
+                    <img class="vit-logo-icon vit-logo-img" src="{{ \App\Http\Controllers\PwaController::icone('icone-192.png') }}" alt="">
                     {{ $marqueNom }}
                 </a>
                 <p>{{ $marqueSlogan }}</p>

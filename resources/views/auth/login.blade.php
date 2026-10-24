@@ -415,12 +415,8 @@
     {{-- ─── PANNEAU GAUCHE : BRAND ─── --}}
     <aside class="auth-brand">
         <div class="brand-header">
-            @if(\App\Http\Controllers\PwaController::iconePersonnalisee())
-                {{-- Icône de l'application (Administration › Configuration, ou BRAND_ICONES) --}}
-                <img class="brand-mark brand-mark-icone" src="{{ \App\Http\Controllers\PwaController::icone('icone-192.png') }}" alt="" width="44" height="44">
-            @else
-                <div class="brand-mark"><i class="fas fa-cube"></i></div>
-            @endif
+            {{-- Icône de l'application : chargée dans Administration › Configuration, sinon BRAND_ICONES, sinon icône générique --}}
+            <img class="brand-mark brand-mark-icone" src="{{ \App\Http\Controllers\PwaController::icone('icone-192.png') }}" alt="" width="44" height="44">
             <span>{{ $brand }}</span>
         </div>
 
