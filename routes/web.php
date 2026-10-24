@@ -220,6 +220,9 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/palmares/{palmares}/valider', [$g, 'validerPalmares'])->name('palmares.valider');
             Route::post('/contestations/{contestation}', [$g, 'traiterContestation'])->name('contestations.traiter');
             Route::get('/export', [$g, 'export'])->name('export');
+            Route::get('/ineligibles', [$g, 'ineligibles'])->name('ineligibles');
+            Route::post('/ineligibles', [$g, 'ajouterIneligibles'])->name('ineligibles.ajouter');
+            Route::delete('/ineligibles/{exclusion}', [$g, 'retirerIneligible'])->whereNumber('exclusion')->name('ineligibles.retirer');
         });
     });
 

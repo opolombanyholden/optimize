@@ -52,7 +52,7 @@ class Engagement
             return \App\Services\Challenge\Classement::mois($c, $debut->format('Y-m'))
                 ->map(fn($l) => $l + ['contributions' => (int) ($l['detail']['contribution'] ?? 0), 'pages' => 0, 'minutes' => 0]);
         }
-        $cle = 'engagement:'.$debut->toDateString().':'.$fin->toDateString();
+        $cle = 'engagement:'.$debut->toDateString().':'.$fin->toDateString().':'.\App\Support\Ineligibles::version();
         $duree = $fin->isPast() ? now()->addDay() : now()->addMinutes(10);
         return Cache::remember($cle, $duree, fn() => self::calculer($debut, $fin));
     }
@@ -110,7 +110,8 @@ class Engagement
         }
 
         $actifs = User::query()->withoutGlobalScopes()->where('statut', 1)->whereIn('id', array_keys($lignes))->pluck('id')->flip();
-        $res = collect($lignes)->filter(fn($l, $u) => isset($actifs[$u]))->map(function ($l, $u) use ($p) {
+        $exclus = \App\Support\Ineligibles::ids();   // inéligibles aux récompenses : hors classement et badges
+        $res = collect($lignes)->filter(fn($l, $u) => isset($actifs[$u]) && !isset($exclus[(int) $u]))->map(function ($l, $u) use ($p) {
             $detail = $l['detail'] ?? [];
             $pts = 0;
             foreach ($detail as $cle => $n) {

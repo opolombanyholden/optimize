@@ -271,6 +271,43 @@ class GestionController extends Controller
         return back()->with('success', 'Palmarès validé : les lauréats ont été prévenus et leurs dotations enregistrées.');
     }
 
+    // ── Agents inéligibles aux récompenses ──
+
+    /** Liste des inéligibles : absents des classements, prix, tirage et badges (fonctionne aussi sans challenge en cours). */
+    public function ineligibles(Request $request)
+    {
+        $this->droit($request, 'update:challenge');
+        $exclus = DB::table('classement_exclusions as x')->join('users as u', 'u.id', '=', 'x.user_id')->leftJoin('users as a', 'a.id', '=', 'x.created_by')
+            ->orderBy('u.name')->get(['x.id', 'x.user_id', 'x.motif', 'x.created_at', 'u.name', 'u.prenoms', 'u.poste', 'u.statut', 'a.name as par_nom', 'a.prenoms as par_prenoms']);
+        $agents = User::query()->withoutGlobalScopes()->where('statut', 1)->whereNotIn('id', $exclus->pluck('user_id'))->orderBy('name')->get(['id', 'name', 'prenoms', 'poste']);
+        return view('challenge.gestion.ineligibles', compact('exclus', 'agents'));
+    }
+
+    public function ajouterIneligibles(Request $request)
+    {
+        $this->droit($request, 'update:challenge');
+        $d = $request->validate([
+            'users' => 'required|array|min:1|max:200', 'users.*' => 'integer|exists:users,id',
+            'motif' => 'nullable|string|max:255',
+        ], ['users.required' => 'Choisissez au moins un agent.']);
+        $n = 0;
+        foreach (array_unique(array_map('intval', $d['users'])) as $id) {
+            $n += DB::table('classement_exclusions')->insertOrIgnore(['user_id' => $id, 'motif' => $d['motif'] ?? null, 'created_by' => $request->user()->id, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        \App\Support\Ineligibles::oublier();
+        return back()->with('success', $n.' agent'.($n > 1 ? 's' : '').' retiré'.($n > 1 ? 's' : '').' des classements et des récompenses.');
+    }
+
+    public function retirerIneligible(Request $request, int $exclusion)
+    {
+        $this->droit($request, 'update:challenge');
+        $nom = DB::table('classement_exclusions as x')->join('users as u', 'u.id', '=', 'x.user_id')->where('x.id', $exclusion)->selectRaw("trim(coalesce(u.prenoms, '') || ' ' || u.name) as n")->value('n');
+        abort_unless($nom, 404);
+        DB::table('classement_exclusions')->where('id', $exclusion)->delete();
+        \App\Support\Ineligibles::oublier();
+        return back()->with('success', $nom.' figure de nouveau dans les classements.');
+    }
+
     /** Export CSV des résultats d'un mois (Excel, séparateur point-virgule). */
     public function export(Request $request)
     {

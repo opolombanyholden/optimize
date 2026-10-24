@@ -137,7 +137,8 @@ class Palmares
             ->where('u.statut', 1)->whereNull('u.deleted_at')->whereNull('o.deleted_at')->whereNull('ou.date_depart')
             ->orderByDesc('ou.est_principal')->get(['ou.user_id', 'ou.organisation_id', 'o.label as nom']);
         $entiteDe = [];
-        foreach ($rattachements as $r) $entiteDe[$r->user_id] ??= [$r->organisation_id, $r->nom];
+        $exclus = \App\Support\Ineligibles::ids();   // inéligibles : hors effectif, pour ne pas fausser la moyenne
+        foreach ($rattachements as $r) if (!isset($exclus[(int) $r->user_id])) $entiteDe[$r->user_id] ??= [$r->organisation_id, $r->nom];
         $scores = $classement->keyBy('user_id');
         $parEntite = [];
         foreach ($entiteDe as $u => [$id, $nom]) {

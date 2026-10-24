@@ -26,6 +26,10 @@
 @section('content')
 @include('challenge._nav')
 
+@if(\App\Support\Ineligibles::contient(auth()->id()))
+    <div class="alert alert-info small"><i class="fas fa-circle-info me-1"></i>Votre compte ne participe pas aux classements ni aux récompenses du challenge. Vos actions restent comptées ci-dessous, à titre indicatif.</div>
+@endif
+
 <div class="row g-3 mb-3">
     <div class="col-md-4"><div class="card data-card h-100"><div class="card-body">
         <div class="small text-muted mb-1">Cette semaine <span class="text-muted">(depuis le {{ $lundi->translatedFormat('l j F') }})</span></div>

@@ -27,14 +27,14 @@ class Classement
     public static function semaines(Challenge $c, array $semaines): Collection
     {
         if (!$semaines) return collect();
-        $cle = 'challenge:'.$c->id.':'.$c->updated_at?->timestamp.':'.implode(',', array_map(fn($s) => $s->format('Ymd'), $semaines));
+        $cle = 'challenge:'.$c->id.':'.$c->updated_at?->timestamp.':'.\App\Support\Ineligibles::version().':'.implode(',', array_map(fn($s) => $s->format('Ymd'), $semaines));
         return Cache::remember($cle, now()->addMinutes(5), fn() => self::calculer($c, $semaines));
     }
 
-    /** Score d'une seule personne, sans cache (retour immédiat dans « Mon challenge »). */
+    /** Score d'une seule personne, sans cache (retour immédiat dans « Mon challenge »), même inéligible aux classements. */
     public static function pour(Challenge $c, array $semaines, int $userId): ?array
     {
-        return self::calculer($c, $semaines, $userId)->first();
+        return self::calculer($c, $semaines, $userId, true)->first();
     }
 
     public static function oublier(): void
@@ -45,8 +45,9 @@ class Classement
     }
 
     /** @param Carbon[] $semaines */
-    public static function calculer(Challenge $c, array $semaines, ?int $seulement = null): Collection
+    public static function calculer(Challenge $c, array $semaines, ?int $seulement = null, bool $avecIneligibles = false): Collection
     {
+        $exclus = $avecIneligibles ? [] : \App\Support\Ineligibles::ids();   // agents inéligibles : hors classements et prix
         $jours = array_map(fn($s) => $s->toDateString(), $semaines);
         $lignes = DB::table('challenge_points')->where('challenge_id', $c->id)->whereIn('semaine', $jours)
             ->when($seulement, fn($q) => $q->where('user_id', $seulement))
@@ -61,7 +62,7 @@ class Classement
 
         $res = [];
         foreach ($lignes->groupBy('user_id') as $u => $parUser) {
-            if (!isset($actifs[$u])) continue;
+            if (!isset($actifs[$u]) || isset($exclus[(int) $u])) continue;
             $amb = isset($ambassadeurs[$u]);
             $sem = []; $detail = [];
             foreach ($jours as $j) $sem[$j] = ['interne' => 0, 'externe' => 0, 'total' => 0, 'taux' => 0.0];

@@ -15,7 +15,7 @@
 
 @section('content')
 @include('challenge._nav')
-@if($c) @include('challenge.gestion._nav') @endif
+@include('challenge.gestion._nav')
 
 <form method="POST" action="{{ route('challenge.gestion.parametres.enregistrer') }}">@csrf @method('PUT')
 @unless($c)
