@@ -35,6 +35,19 @@ class PwaController extends Controller
         return str_starts_with($fichier, 'favicon') && is_file($p = public_path('img/pwa/icone-192.png')) ? $p : null;
     }
 
+    /**
+     * Icône vectorielle de l'onglet : celle de l'instance (img/pwa/<BRAND_ICONES>/icone.svg), sinon la générique.
+     * Null quand une icône a été chargée dans Administration › Configuration : elle prime, en PNG.
+     */
+    public static function iconeSvg(): ?string
+    {
+        if (\App\Services\IconeApplication::existe()) return null;
+        $dossier = config('branding.icones');
+        $rel = $dossier && preg_match('/^[a-z0-9_-]+$/', $dossier) && is_file(public_path("img/pwa/{$dossier}/icone.svg"))
+            ? "img/pwa/{$dossier}/icone.svg" : 'img/pwa/icone.svg';
+        return asset($rel).'?v='.@filemtime(public_path($rel));
+    }
+
     /** Une icône propre à cette installation est en place (chargée ou BRAND_ICONES) : favicon en PNG. */
     public static function iconePersonnalisee(): bool
     {

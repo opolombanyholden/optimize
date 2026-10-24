@@ -6,12 +6,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="{{ config('branding.name') }}">
 <link rel="apple-touch-icon" href="{{ \App\Http\Controllers\PwaController::icone('apple-touch-icon.png') }}">
+{{-- Icône d'onglet : vectorielle (instance BRAND_ICONES ou générique), PNG pour une icône chargée dans Administration › Configuration --}}
+@if($__svg = \App\Http\Controllers\PwaController::iconeSvg())
+    <link rel="icon" type="image/svg+xml" href="{{ $__svg }}">
+@endif
 @if(\App\Http\Controllers\PwaController::iconePersonnalisee())
-    {{-- Icône propre à cette installation (Administration › Configuration, ou BRAND_ICONES) --}}
     <link rel="icon" type="image/png" sizes="32x32" href="{{ \App\Http\Controllers\PwaController::icone('favicon-32.png') }}">
     <link rel="icon" type="image/png" sizes="48x48" href="{{ \App\Http\Controllers\PwaController::icone('favicon-48.png') }}">
-@else
-    <link rel="icon" type="image/svg+xml" href="{{ asset('img/pwa/icone.svg') }}">
 @endif
 <script>
     // Service worker : cache des fichiers statiques, page hors connexion, notifications, partage
