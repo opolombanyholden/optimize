@@ -47,9 +47,25 @@ class Engagement
      */
     public static function classement(Carbon $debut, Carbon $fin): Collection
     {
+        // Un challenge couvre ce mois : son score (barème plafonné) remplace le score d'implication
+        if ($c = self::challengeDuMois($debut->format('Y-m'))) {
+            return \App\Services\Challenge\Classement::mois($c, $debut->format('Y-m'))
+                ->map(fn($l) => $l + ['contributions' => (int) ($l['detail']['contribution'] ?? 0), 'pages' => 0, 'minutes' => 0]);
+        }
         $cle = 'engagement:'.$debut->toDateString().':'.$fin->toDateString();
         $duree = $fin->isPast() ? now()->addDay() : now()->addMinutes(10);
         return Cache::remember($cle, $duree, fn() => self::calculer($debut, $fin));
+    }
+
+    /** Challenge dont l'une des semaines tombe dans ce mois (AAAA-MM). */
+    public static function challengeDuMois(string $periode): ?\App\Models\Challenge\Challenge
+    {
+        static $memo = [];
+        if (array_key_exists($periode, $memo)) return $memo[$periode];
+        $debut = Carbon::createFromFormat('Y-m-d', $periode.'-01');
+        $c = \App\Models\Challenge\Challenge::where('actif', true)->whereDate('debut', '<=', $debut->copy()->endOfMonth())
+            ->whereDate('fin', '>=', $debut->copy()->startOfMonth()->subDays(6))->orderByDesc('debut')->first();
+        return $memo[$periode] = ($c && $c->semainesDuMois($periode)) ? $c : null;
     }
 
     private static function calculer(Carbon $debut, Carbon $fin): Collection
@@ -127,10 +143,12 @@ class Engagement
             $n = 0;
             foreach (self::classement($debut, $fin) as $l) {
                 $gagnes = [];
-                if ($l['rang'] <= 3) $gagnes['top3'] = $b['top3'][0].' ('.$l['rang'].($l['rang'] === 1 ? 'er' : 'e').')';
-                if ($l['jours'] >= $b['assidu']['jours']) $gagnes['assidu'] = $b['assidu'][0];
-                if (($l['detail']['rapport'] ?? 0) >= $b['plume']['rapports']) $gagnes['plume'] = $b['plume'][0];
-                if ($l['contributions'] >= $b['moteur']['contributions']) $gagnes['moteur'] = $b['moteur'][0];
+                $ch = array_key_exists('interne', $l);   // ligne du challenge : seuils adaptés au barème plafonné
+                if ($l['rang'] && $l['rang'] <= 3) $gagnes['top3'] = $b['top3'][0].' ('.$l['rang'].($l['rang'] === 1 ? 'er' : 'e').')';
+                if ($l['jours'] >= ($ch ? $b['assidu']['jours_challenge'] : $b['assidu']['jours'])) $gagnes['assidu'] = $b['assidu'][0];
+                if (!$ch && ($l['detail']['rapport'] ?? 0) >= $b['plume']['rapports']) $gagnes['plume'] = $b['plume'][0];
+                if ($ch ? $l['interne'] >= $b['moteur']['interne_challenge'] : $l['contributions'] >= $b['moteur']['contributions']) $gagnes['moteur'] = $b['moteur'][0];
+                if ($ch && $l['externe'] >= $b['ambassadeur']['externe_challenge']) $gagnes['ambassadeur'] = $b['ambassadeur'][0];
                 foreach ($gagnes as $code => $titre) {
                     $cree = DB::table('recompenses')->insertOrIgnore([
                         'user_id' => $l['user_id'], 'type' => 'badge', 'code' => $code, 'titre' => $titre, 'icone' => $b[$code][1],

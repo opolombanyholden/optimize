@@ -26,9 +26,11 @@ return [
     // Badges automatiques (attribués au début du mois suivant)
     'badges' => [
         'top3'   => ['Top 3 du mois', 'fa-trophy'],
-        'assidu' => ['Assidu', 'fa-calendar-check', 'jours' => 18],      // au moins 18 jours actifs dans le mois
-        'plume'  => ['Plume', 'fa-feather-pointed', 'rapports' => 3],    // au moins 3 comptes rendus / rapports
-        'moteur' => ['Moteur', 'fa-bolt', 'contributions' => 120],       // au moins 120 points de contributions
+        // Avec un challenge en cours : jours de connexion active, points du parcours interne / ambassadeur du mois
+        'assidu' => ['Assidu', 'fa-calendar-check', 'jours' => 18, 'jours_challenge' => 15],
+        'plume'  => ['Plume', 'fa-feather-pointed', 'rapports' => 3],    // hors challenge : au moins 3 comptes rendus / rapports
+        'moteur' => ['Moteur', 'fa-bolt', 'contributions' => 120, 'interne_challenge' => 180],
+        'ambassadeur' => ['Ambassadeur', 'fa-bullhorn', 'externe_challenge' => 100],
     ],
 
     'classement_taille' => 10,

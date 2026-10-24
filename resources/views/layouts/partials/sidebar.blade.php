@@ -94,7 +94,7 @@
 
         @php
         $accOpen = [
-            'communication' => request()->routeIs('intranet.annonces.*','intranet.news.*','intranet.newsletters.*'),
+            'communication' => request()->routeIs('intranet.annonces.*','intranet.news.*','intranet.newsletters.*','intranet.sondages.*','intranet.idees.*'),
             'agenda'        => request()->routeIs('intranet.calendrier','intranet.evenements.*','intranet.bloc-notes.*','intranet.salles.*'),
             'crm'           => request()->routeIs('intranet.contacts.*','intranet.organisations.*','intranet.opportunites.*','intranet.pipeline'),
             'documents'     => request()->routeIs('intranet.courriers.*','intranet.ressources.*','intranet.mediatheque.*','intranet.archives.*','intranet.templates.*'),
@@ -145,6 +145,22 @@
                                 <span class="sb-label">Newsletters</span>
                             </a>
                         </li>
+                        @can('read:sondage')
+                        <li>
+                            <a href="{{ route('intranet.sondages.index') }}" class="sb-link {{ request()->routeIs('intranet.sondages.*') ? 'active' : '' }}">
+                                <span class="sb-icon"><i class="fas fa-square-poll-vertical"></i></span>
+                                <span class="sb-label">Sondages et quiz</span>
+                            </a>
+                        </li>
+                        @endcan
+                        @can('read:idee')
+                        <li>
+                            <a href="{{ route('intranet.idees.index') }}" class="sb-link {{ request()->routeIs('intranet.idees.*') ? 'active' : '' }}">
+                                <span class="sb-icon"><i class="fas fa-lightbulb"></i></span>
+                                <span class="sb-label">Boîte à idées</span>
+                            </a>
+                        </li>
+                        @endcan
                     </ul>
                 </div>
             </div>
@@ -391,11 +407,19 @@
                 </a>
             </li>
             <li>
-                <a href="{{ route('social.classement') }}" class="sb-link {{ request()->routeIs('social.classement') ? 'active' : '' }}">
+                <a href="{{ route('social.classement') }}" class="sb-link {{ request()->routeIs('social.classement', 'challenge.index', 'challenge.reglement', 'challenge.gestion.*') ? 'active' : '' }}">
                     <span class="sb-icon"><i class="fas fa-trophy"></i></span>
                     <span class="sb-label">Les plus actifs</span>
                 </a>
             </li>
+            @if(\App\Models\Challenge\Challenge::affiche())
+            <li>
+                <a href="{{ route('challenge.moi') }}" class="sb-link {{ request()->routeIs('challenge.moi') ? 'active' : '' }}">
+                    <span class="sb-icon"><i class="fas fa-user-astronaut"></i></span>
+                    <span class="sb-label">Mon challenge</span>
+                </a>
+            </li>
+            @endif
         </ul>
 
     </nav>

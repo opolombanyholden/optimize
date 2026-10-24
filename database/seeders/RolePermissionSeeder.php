@@ -43,7 +43,7 @@ class RolePermissionSeeder extends Seeder
                 'projet_intranet', 'tache_intranet', 'rapport',
                 'objectif', 'kpi', 'evaluation', 'plan_action',
                 'wiki', 'contact', 'organisation_crm',
-                'opportunite', 'groupe', 'newsletter',
+                'opportunite', 'groupe', 'newsletter', 'challenge', 'sondage', 'idee',
             ],
         ];
 
@@ -88,5 +88,6 @@ class RolePermissionSeeder extends Seeder
 
         // Droits « sur ses propres données » (super-admin et admin uniquement par défaut)
         $this->call(PermissionsPropresSeeder::class);
+        $this->call(ChallengePermissionsSeeder::class);
     }
 }

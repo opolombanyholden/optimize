@@ -186,6 +186,43 @@ Route::middleware(['auth'])->group(function () {
         Route::post('signatures/modeles/{modele}', [$mcc, 'ajouterModele'])->name('signatures.modele');
     });
 
+    // ═════════ CHALLENGE « Les plus actifs » ═════════
+    // Participation : droit read:challenge vérifié dans le contrôleur (les écritures d'un agent ne demandent pas update:challenge)
+    Route::prefix('challenge')->name('challenge.')->group(function () {
+        $ch = \App\Http\Controllers\Challenge\ChallengeController::class;
+        Route::get('/', [$ch, 'index'])->name('index');
+        Route::get('/moi', [$ch, 'moi'])->name('moi');
+        Route::get('/reglement', [$ch, 'reglement'])->name('reglement');
+        Route::post('/ambassadeur', [$ch, 'ambassadeur'])->name('ambassadeur');
+        Route::post('/declarations', [$ch, 'declarer'])->name('declarations.store');
+        Route::delete('/declarations/{declaration}', [$ch, 'annulerDeclaration'])->name('declarations.annuler');
+        Route::get('/declarations/{declaration}/preuve', [$ch, 'preuve'])->name('declarations.preuve');
+        Route::post('/palmares/{palmares}/contestations', [$ch, 'contester'])->name('contestations.store');
+
+        // Pilotage : animation (update:challenge), commission (validate:challenge), export — vérifiés dans le contrôleur
+        Route::prefix('gestion')->name('gestion.')->group(function () {
+            $g = \App\Http\Controllers\Challenge\GestionController::class;
+            Route::get('/', [$g, 'index'])->name('index');
+            Route::get('/parametres', [$g, 'parametres'])->name('parametres');
+            Route::put('/parametres', [$g, 'enregistrerParametres'])->name('parametres.enregistrer');
+            Route::get('/missions', [$g, 'missions'])->name('missions');
+            Route::post('/missions', [$g, 'enregistrerMission'])->name('missions.enregistrer');
+            Route::put('/missions/{mission}', [$g, 'enregistrerMission'])->name('missions.modifier');
+            Route::post('/missions/{mission}/publier', [$g, 'publierMission'])->name('missions.publier');
+            Route::delete('/missions/{mission}', [$g, 'supprimerMission'])->name('missions.supprimer');
+            Route::get('/declarations', [$g, 'declarations'])->name('declarations');
+            Route::post('/declarations/{declaration}/valider', [$g, 'validerDeclaration'])->name('declarations.valider');
+            Route::post('/declarations/{declaration}/refuser', [$g, 'refuserDeclaration'])->name('declarations.refuser');
+            Route::get('/corrections', [$g, 'corrections'])->name('corrections');
+            Route::post('/corrections', [$g, 'corriger'])->name('corrections.enregistrer');
+            Route::get('/palmares', [$g, 'palmares'])->name('palmares');
+            Route::post('/palmares', [$g, 'publierPalmares'])->name('palmares.publier');
+            Route::post('/palmares/{palmares}/valider', [$g, 'validerPalmares'])->name('palmares.valider');
+            Route::post('/contestations/{contestation}', [$g, 'traiterContestation'])->name('contestations.traiter');
+            Route::get('/export', [$g, 'export'])->name('export');
+        });
+    });
+
     // ═════════ SOCIAL — Réseau social interne ═════════
     Route::prefix('social')->name('social.')->group(function () {
         $sc = \App\Http\Controllers\Social\SocialController::class;
@@ -974,6 +1011,20 @@ Route::middleware(['auth'])->group(function () {
         Route::get('salles', [$sl, 'index'])->name('salles.index');
         Route::get('salles/disponibilite', [$sl, 'disponibilite'])->name('salles.disponibilite');
         Route::get('salles/planning', [$sl, 'planning'])->name('salles.planning');
+
+        // Sondages et quiz : réponse et export vérifiés dans le contrôleur (répondre ne demande que la lecture)
+        $sd = \App\Http\Controllers\Intranet\SondageController::class;
+        Route::resource('sondages', $sd)->middleware('permission:read:sondage');
+        Route::post('sondages/{sondage}/repondre', [$sd, 'repondre'])->name('sondages.repondre');
+        Route::get('sondages/{sondage}/export', [$sd, 'export'])->name('sondages.export');
+
+        // Boîte à idées : modification par l'auteur tant que l'idée n'est pas étudiée (contrôleur)
+        $id = \App\Http\Controllers\Intranet\IdeeController::class;
+        Route::resource('idees', $id)->only(['index', 'create', 'store', 'show'])->middleware('permission:read:idee');
+        Route::resource('idees', $id)->only(['edit', 'update', 'destroy']);
+        Route::post('idees/{idee}/soutenir', [$id, 'soutenir'])->name('idees.soutenir');
+        Route::post('idees/{idee}/commenter', [$id, 'commenter'])->name('idees.commenter');
+        Route::post('idees/{idee}/decider', [$id, 'decider'])->name('idees.decider');
         Route::post('salles/demandes', [$sl, 'store'])->middleware('throttle:20,1')->name('salles.demandes.store');
         Route::post('salles/demandes/{reservation}/annuler', [$sl, 'annuler'])->name('salles.demandes.annuler');
 

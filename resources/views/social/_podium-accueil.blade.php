@@ -9,6 +9,10 @@
     // Ordre visuel du podium : 2e, 1er, 3e
     $__podium = collect([1, 0, 2])->map(fn($i) => $__top->get($i))->filter();
     $__cinquieme = $__top->get(4)['points'] ?? null;
+    // Challenge en cours : missions de la semaine et échéances
+    $__ch = \App\Models\Challenge\Challenge::courant();
+    $__missions = $__ch ? \App\Models\Challenge\Mission::where('challenge_id', $__ch->id)->enCours()->orderBy('parcours')->orderBy('fin')->limit(3)->get() : collect();
+    $__vendredi = today()->isAfter(today()->copy()->startOfWeek()->addDays(4)) ? today()->copy()->next(\Carbon\Carbon::FRIDAY) : today()->copy()->startOfWeek()->addDays(4);
 @endphp
 <div class="ic-card pd-card h-100">
     <div class="ic-card-header">
@@ -17,7 +21,7 @@
             Les plus actifs
             <small class="pd-mois">{{ mb_strtolower(\App\Services\Engagement::nomMois($__p)) }}</small>
         </h6>
-        <a href="{{ route('social.classement') }}" class="ic-view-all" style="background:#FFFBEB; color:#B45309; white-space:nowrap;">Classement <i class="fas fa-arrow-right ms-1"></i></a>
+        <a href="{{ $__ch ? route('challenge.index') : route('social.classement') }}" class="ic-view-all" style="background:#FFFBEB; color:#B45309; white-space:nowrap;">Classement <i class="fas fa-arrow-right ms-1"></i></a>
     </div>
     @if($__top->isEmpty())
         <div class="empty-state">
@@ -61,28 +65,26 @@
             @endif
         </div>
     @endif
+    @if($__ch)
+        {{-- Encart du challenge : missions, règles, échéances --}}
+        <div class="pd-challenge">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="pd-ch-titre">{{ $__ch->nom }}</span>
+                <span class="ms-auto small text-muted text-nowrap">{{ number_format($__ch->cagnotte, 0, ',', ' ') }} F / mois</span>
+            </div>
+            @forelse($__missions as $__m)
+                <a href="{{ $__m->lien ?: route('challenge.moi') }}" class="pd-mission" @if($__m->lien && str_starts_with($__m->lien, 'http')) target="_blank" rel="noopener" @endif>
+                    <i class="fas {{ $__m->parcours === 'externe' ? 'fa-bullhorn' : 'fa-flag-checkered' }}" style="color:{{ $__m->parcours === 'externe' ? '#DB2777' : '#4F46E5' }};"></i>
+                    <span class="text-truncate">{{ $__m->titre }}</span>
+                </a>
+            @empty
+                <div class="small text-muted mb-1">Missions publiées chaque lundi.</div>
+            @endforelse
+            <div class="d-flex flex-wrap gap-2 small mt-2 text-muted">
+                <span><i class="far fa-calendar me-1"></i>Classement {{ $__vendredi->isToday() ? 'aujourd\'hui' : $__vendredi->translatedFormat('l') }}</span>
+                <span>·</span><a href="{{ route('challenge.moi') }}">Mon challenge</a><span>·</span><a href="{{ route('challenge.reglement') }}">Règles</a>
+            </div>
+        </div>
+    @endif
 </div>
-@once
-<style>
-.cl-av { border-radius:50%; background:linear-gradient(135deg,#4F46E5,#7C3AED); color:#fff; font-weight:700; display:inline-flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0; }
-.cl-av img { width:100%; height:100%; object-fit:cover; }
-.pd-mois { font-size:.7rem; font-weight:500; color:#94A3B8; white-space:nowrap; }
-.pd-podium { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); align-items:end; gap:.6rem; padding:1.1rem 1.25rem 0; }
-.pd-marche { display:flex; flex-direction:column; align-items:center; gap:.3rem; text-align:center; text-decoration:none; color:inherit; min-width:0; }
-.pd-marche:hover .pd-nom { color:#4F46E5; }
-.pd-nom { font-size:.78rem; font-weight:700; color:#0F172A; line-height:1.2; max-width:100%; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
-.pd-pts { font-variant-numeric:tabular-nums; font-weight:800; color:#4F46E5; font-size:.8rem; }
-.pd-socle { width:100%; border-radius:10px 10px 0 0; display:flex; justify-content:center; padding-top:.45rem; font-weight:800; font-size:1.25rem; color:#fff; margin-top:.2rem; }
-.pd-m1 .pd-socle { height:80px; background:linear-gradient(180deg,#F59E0B,#D97706); }
-.pd-m2 .pd-socle { height:58px; background:linear-gradient(180deg,#94A3B8,#64748B); }
-.pd-m3 .pd-socle { height:44px; background:linear-gradient(180deg,#D6A06B,#B45309); }
-.pd-m1 .cl-av { box-shadow:0 0 0 3px #FDE68A; }
-.pd-couronne { color:#D97706; font-size:.85rem; line-height:1; }
-.pd-suite { border-top:1px solid #F1F5F9; padding:.35rem 1.25rem; }
-.pd-ligne { display:flex; align-items:center; gap:.6rem; padding:.4rem 0; font-size:.82rem; color:#1E293B; text-decoration:none; }
-.pd-ligne:hover .pd-n { color:#4F46E5; }
-.pd-rg { width:18px; text-align:center; font-weight:800; color:#94A3B8; }
-.pd-n { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.pd-moi { margin:0 1.25rem 1rem; padding:.6rem .75rem; border-radius:12px; background:#F5F3FF; font-size:.78rem; color:#4C1D95; display:flex; justify-content:space-between; gap:.5rem; flex-wrap:wrap; }
-</style>
-@endonce
+@include('social._podium-styles')

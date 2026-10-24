@@ -13,6 +13,9 @@ class ClassementController extends Controller
 {
     public function index(Request $request)
     {
+        // « Les plus actifs » = le challenge quand il y en a un (classement plafonné, prix, missions)
+        if (\App\Models\Challenge\Challenge::affiche()) return redirect()->route('challenge.index', $request->only('mois'));
+
         // Badges du mois écoulé : attribués à la première consultation (aucune tâche planifiée nécessaire)
         Engagement::attribuerBadges(now()->subMonthNoOverflow()->format('Y-m'));
 
