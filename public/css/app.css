@@ -93,6 +93,7 @@ body {
     flex-shrink: 0;
     box-shadow: 0 4px 12px rgba(79,70,229,.4);
 }
+.sb-brand-icone { background:none; object-fit:cover; padding:0; box-shadow:0 4px 12px rgba(0,0,0,.25); }
 
 .sb-brand-text {
     display: flex;

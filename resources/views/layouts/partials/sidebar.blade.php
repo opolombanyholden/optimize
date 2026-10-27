@@ -45,9 +45,8 @@
 
     {{-- Brand --}}
     <div class="sb-brand">
-        <div class="sb-brand-logo">
-            <i class="fas fa-bolt"></i>
-        </div>
+        {{-- Icône de l'application (Administration › Configuration, sinon BRAND_ICONES, sinon générique) --}}
+        <img class="sb-brand-logo sb-brand-icone" src="{{ \App\Http\Controllers\PwaController::icone('icone-192.png') }}" alt="" width="34" height="34">
         <div class="sb-brand-text">
             <span class="sb-brand-name"><span>Optimi</span>Ze</span>
             <span class="sb-brand-sub">Intranet · Portail</span>
