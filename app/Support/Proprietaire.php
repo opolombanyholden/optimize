@@ -25,6 +25,13 @@ class Proprietaire
         return config('proprietes.entites', []);
     }
 
+    /** Règles de propriété de l'entité pour une action : les écritures peuvent n'appartenir qu'à l'auteur. */
+    public static function regles(string $entite, string $action = 'read'): array
+    {
+        $e = self::entites()[$entite] ?? [null, []];
+        return $action !== 'read' && isset($e[2]) ? $e[2] : $e[1];
+    }
+
     public static function modele(string $entite): ?string
     {
         return self::entites()[$entite][0] ?? null;
@@ -51,6 +58,13 @@ class Proprietaire
         }
     }
 
+    /** L'utilisateur a-t-il l'un de ces droits sur tout le monde (pas seulement sur ses données) ? Tableaux de bord d'ensemble. */
+    public static function accesGlobal(?User $user, array $permissions): bool
+    {
+        foreach ($permissions as $p) if (self::possede($user, $p)) return true;
+        return false;
+    }
+
     /** Pour `action:entite` : l'utilisateur n'a que la version « propre » ? */
     public static function seulementPropre(?User $user, string $permission): bool
     {
@@ -59,11 +73,11 @@ class Proprietaire
         return !self::possede($user, "{$action}:{$entite}") && self::possede($user, "{$action}:{$entite}".self::SUFFIXE);
     }
 
-    public static function estProprietaire(?User $user, Model $modele, ?string $entite = null): bool
+    public static function estProprietaire(?User $user, Model $modele, ?string $entite = null, string $action = 'read'): bool
     {
         $entite ??= self::entitePourModele($modele);
         if (!$user || !$entite) return false;
-        foreach (self::entites()[$entite][1] as $regle) {
+        foreach (self::regles($entite, $action) as $regle) {
             [$type, $valeur] = array_pad(explode(':', $regle, 2), 2, null);
             $ok = match ($type) {
                 'soi'     => $modele->getKey() === $user->getKey(),
@@ -71,6 +85,7 @@ class Proprietaire
                 'employe' => $modele->getAttribute('employee_id') !== null
                              && DB::table('employees')->where('id', $modele->getAttribute('employee_id'))->where('user_id', $user->getKey())->exists(),
                 'rel'     => $modele->{$valeur}()->whereKey($user->getKey())->exists(),
+                'valideur' => method_exists($modele, 'estValideur') && $modele->estValideur($user),
                 default   => false,
             };
             if ($ok) return true;
@@ -82,9 +97,9 @@ class Proprietaire
      * Les champs de propriété envoyés (employee_id, created_by, user_id…) désignent bien l'utilisateur.
      * Un champ absent est accepté : seul un changement de propriétaire est refusé.
      */
-    public static function donneesRestentAMoi(User $user, string $entite, array $donnees): bool
+    public static function donneesRestentAMoi(User $user, string $entite, array $donnees, string $action = 'update'): bool
     {
-        foreach (self::entites()[$entite][1] as $regle) {
+        foreach (self::regles($entite, $action) as $regle) {
             [$type, $valeur] = array_pad(explode(':', $regle, 2), 2, null);
             if ($type === 'employe' && array_key_exists('employee_id', $donnees)
                 && !DB::table('employees')->where('id', $donnees['employee_id'])->where('user_id', $user->getKey())->exists()) {
@@ -111,6 +126,8 @@ class Proprietaire
                     'col'     => $w->orWhere("{$table}.{$valeur}", $id),
                     'employe' => $w->orWhereIn("{$table}.employee_id", DB::table('employees')->select('id')->where('user_id', $id)),
                     'rel'     => $w->orWhereHas($valeur, fn($r) => $r->whereKey($id)),
+                    'valideur' => $w->orWhereHas('valideurs', fn($v) => $v->where(fn($x) => $x->where('valideur_type', 'user')->where('valideur_id', $id))
+                        ->orWhere(fn($x) => $x->where('valideur_type', 'groupe')->whereIn('valideur_id', DB::table('intranet_groupe_user')->select('groupe_id')->where('user_id', $id)))),
                     default   => null,
                 };
             }

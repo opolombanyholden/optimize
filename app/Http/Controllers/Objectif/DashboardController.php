@@ -12,6 +12,10 @@ class DashboardController extends Controller
 {
     public function index(AlertesService $alertes)
     {
+        // Pilotage d'ensemble : un agent qui ne voit que ses objectifs arrive sur leur liste
+        if (!\App\Support\Proprietaire::accesGlobal(auth()->user(), ['read:objectif', 'read:kpi', 'read:evaluation', 'read:plan_action'])) {
+            return redirect()->route('objectifs.objectifs.index');
+        }
         $objectifs = Objectif::with(['kpi', 'sousObjectifs', 'projets', 'responsable'])->get();
         $kpis      = Kpi::with('objectif')->get();
 

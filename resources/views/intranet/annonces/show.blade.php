@@ -163,12 +163,12 @@
             <a href="{{ route('intranet.annonces.index') }}" class="btn btn-light">
                 <i class="fas fa-arrow-left me-2"></i> Retour
             </a>
-            @can('update:annonce')
+            @can('update:annonce', $annonce)
             <a href="{{ route('intranet.annonces.edit', $annonce) }}" class="btn btn-intranet">
                 <i class="fas fa-pen-to-square me-2"></i> Modifier
             </a>
             @endcan
-            @can('delete:annonce')
+            @can('delete:annonce', $annonce)
             <form action="{{ route('intranet.annonces.destroy', $annonce) }}" method="POST" class="d-inline"
                   onsubmit="return confirm('Supprimer définitivement cette annonce ?');">
                 @csrf @method('DELETE')

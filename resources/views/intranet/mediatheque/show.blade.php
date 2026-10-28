@@ -66,12 +66,12 @@
                 <i class="fas fa-download me-2"></i> Télécharger
             </a>
             @endif
-            @can('update:media')
+            @can('update:media', $media)
             <a href="{{ route('intranet.mediatheque.edit', $media) }}" class="btn btn-light">
                 <i class="fas fa-pen-to-square me-2"></i> Modifier
             </a>
             @endcan
-            @can('delete:media')
+            @can('delete:media', $media)
             <form action="{{ route('intranet.mediatheque.destroy', $media) }}" method="POST" class="d-inline"
                   onsubmit="return confirm('Supprimer ?');">
                 @csrf @method('DELETE')

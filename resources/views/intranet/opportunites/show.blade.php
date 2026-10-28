@@ -39,7 +39,7 @@
             @if($opportunite->contact?->email)
             <a href="{{ route('intranet.mails.create', ['a' => trim($opportunite->contact->prenoms.' '.$opportunite->contact->nom).' <'.$opportunite->contact->email.'>', 'opportunite' => $opportunite->id, 'contact' => $opportunite->contact_id]) }}" class="btn btn-light" title="Écrire au contact"><i class="fas fa-envelope"></i></a>
             @endif
-            @can('update:opportunite')
+            @can('update:opportunite', $opportunite)
             <a href="{{ route('intranet.opportunites.edit', $opportunite) }}" class="btn btn-intranet">
                 <i class="fas fa-pen-to-square me-2"></i> Modifier
             </a>

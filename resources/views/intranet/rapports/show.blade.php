@@ -29,10 +29,10 @@
         </div>
         <div class="contact-detail-actions">
             <button onclick="window.print()" class="btn btn-light"><i class="fas fa-print me-2"></i> Imprimer</button>
-            @can('update:rapport')
+            @can('update:rapport', $rapport)
             <a href="{{ route('intranet.rapports.edit', $rapport) }}" class="btn btn-intranet"><i class="fas fa-pen-to-square me-2"></i> Modifier</a>
             @endcan
-            @can('delete:rapport')
+            @can('delete:rapport', $rapport)
             <form action="{{ route('intranet.rapports.destroy', $rapport) }}" method="POST" class="d-inline" onsubmit="return confirm('Supprimer ?');">
                 @csrf @method('DELETE')
                 <button class="btn btn-danger-soft"><i class="fas fa-trash"></i></button>

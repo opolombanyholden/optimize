@@ -23,7 +23,7 @@
         </p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
-        @can('update:dysfonctionnement')
+        @can('update:dysfonctionnement', $dysfonctionnement)
             <a href="{{ route('mg.dysfonctionnements.edit', $dysfonctionnement) }}" class="btn btn-outline-secondary"><i class="fas fa-pen me-1"></i> Modifier</a>
             @if($dysfonctionnement->peutEtrePrisEnCharge())
                 <form action="{{ route('mg.dysfonctionnements.prendre-en-charge', $dysfonctionnement) }}" method="POST" class="d-inline">@csrf
@@ -174,7 +174,7 @@
 </div>
 
 {{-- ═════════ MODALES ═════════ --}}
-@can('update:dysfonctionnement')
+@can('update:dysfonctionnement', $dysfonctionnement)
 @if($dysfonctionnement->peutEtreResolu())
 <div class="modal fade" id="modal-resoudre" tabindex="-1">
     <div class="modal-dialog">

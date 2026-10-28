@@ -45,12 +45,12 @@
                 <i class="fas fa-download me-2"></i> Télécharger
             </a>
             @endif
-            @can('update:ressource')
+            @can('update:ressource', $ressource)
             <a href="{{ route('intranet.ressources.edit', $ressource) }}" class="btn btn-light">
                 <i class="fas fa-pen-to-square me-2"></i> Modifier
             </a>
             @endcan
-            @can('delete:ressource')
+            @can('delete:ressource', $ressource)
             <form action="{{ route('intranet.ressources.destroy', $ressource) }}" method="POST" class="d-inline"
                   onsubmit="return confirm('Supprimer ?');">
                 @csrf @method('DELETE')

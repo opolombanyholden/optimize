@@ -42,7 +42,7 @@
             @if($contact->email)
             <a href="{{ route('intranet.mails.create', ['a' => trim($contact->prenoms.' '.$contact->nom).' <'.$contact->email.'>', 'contact' => $contact->id]) }}" class="btn btn-light" title="Envoyer un mail"><i class="fas fa-envelope"></i></a>
             @endif
-            @can('update:contact')
+            @can('update:contact', $contact)
             <form action="{{ route('intranet.contacts.favori', $contact) }}" method="POST" class="d-inline">
                 @csrf
                 <button class="btn btn-light" title="Favori">

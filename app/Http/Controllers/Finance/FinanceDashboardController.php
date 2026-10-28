@@ -14,6 +14,8 @@ class FinanceDashboardController extends Controller
 {
     public function index()
     {
+        // Chiffres de toute l'organisation : réservés aux droits Finance sur tout le monde (pas aux seuls droits « propres »)
+        abort_unless(\App\Support\Proprietaire::accesGlobal(auth()->user(), ['read:exercice', 'read:budget', 'read:grandlivre', 'read:compte', 'read:client', 'read:facture', 'read:operation']), 403);
         $now       = now();
         $startMois = $now->copy()->startOfMonth();
         $moisPrec  = $now->copy()->subMonth();

@@ -397,12 +397,12 @@
             <a href="{{ route('intranet.evenements.index') }}" class="btn btn-light">
                 <i class="fas fa-arrow-left me-2"></i> Retour
             </a>
-            @can('update:evenement')
+            @can('update:evenement', $evenement)
             <a href="{{ route('intranet.evenements.edit', $evenement) }}" class="btn btn-intranet">
                 <i class="fas fa-pen-to-square me-2"></i> Modifier
             </a>
             @endcan
-            @can('delete:evenement')
+            @can('delete:evenement', $evenement)
             <form action="{{ route('intranet.evenements.destroy', $evenement) }}" method="POST" class="d-inline"
                   onsubmit="return confirm('Supprimer cet événement ?');">
                 @csrf @method('DELETE')

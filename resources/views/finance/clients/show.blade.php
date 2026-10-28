@@ -19,7 +19,7 @@
     </div>
     <div class="d-flex gap-2">
         <a href="{{ route('finance.clients.index') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i> Retour</a>
-        @can('update:client')
+        @can('update:client', $client)
             <a href="{{ route('finance.clients.edit', $client) }}" class="btn btn-primary"><i class="fas fa-pen me-1"></i> Modifier</a>
         @endcan
     </div>

@@ -198,12 +198,12 @@
             <a href="{{ route('intranet.news.index') }}" class="btn btn-light">
                 <i class="fas fa-arrow-left me-2"></i> Retour
             </a>
-            @can('update:news')
+            @can('update:news', $news)
             <a href="{{ route('intranet.news.edit', $news) }}" class="btn btn-intranet">
                 <i class="fas fa-pen-to-square me-2"></i> Modifier
             </a>
             @endcan
-            @can('delete:news')
+            @can('delete:news', $news)
             <form action="{{ route('intranet.news.destroy', $news) }}" method="POST" class="d-inline"
                   onsubmit="return confirm('Supprimer définitivement cet article ?');">
                 @csrf @method('DELETE')

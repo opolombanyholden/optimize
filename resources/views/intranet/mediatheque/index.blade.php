@@ -243,10 +243,10 @@
                     <ul class="dropdown-menu dropdown-menu-end ged-dropdown">
                         <li><a class="dropdown-item" href="{{ route('intranet.mediatheque.show', $m) }}"><i class="fas fa-eye"></i> Voir</a></li>
                         <li><a class="dropdown-item" href="{{ route('intranet.mediatheque.download', $m) }}"><i class="fas fa-download"></i> Télécharger</a></li>
-                        @can('update:media')
+                        @can('update:media', $m)
                         <li><a class="dropdown-item" href="{{ route('intranet.mediatheque.edit', $m) }}"><i class="fas fa-pen-to-square"></i> Modifier</a></li>
                         @endcan
-                        @can('delete:media')
+                        @can('delete:media', $m)
                         <li><hr class="dropdown-divider"></li>
                         <li>
                             <form action="{{ route('intranet.mediatheque.destroy', $m) }}" method="POST" onsubmit="return confirm('Supprimer ?');">

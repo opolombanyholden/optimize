@@ -156,8 +156,8 @@
                     <ul class="dropdown-menu dropdown-menu-end ged-dropdown">
                         <li><a class="dropdown-item" href="{{ route('intranet.archives.show', $a) }}"><i class="fas fa-eye"></i> Voir</a></li>
                         <li><a class="dropdown-item" href="{{ route('intranet.archives.download', $a) }}"><i class="fas fa-download"></i> Télécharger</a></li>
-                        @can('update:archive')<li><a class="dropdown-item" href="{{ route('intranet.archives.edit', $a) }}"><i class="fas fa-pen-to-square"></i> Modifier</a></li>@endcan
-                        @can('delete:archive')
+                        @can('update:archive', $a)<li><a class="dropdown-item" href="{{ route('intranet.archives.edit', $a) }}"><i class="fas fa-pen-to-square"></i> Modifier</a></li>@endcan
+                        @can('delete:archive', $a)
                         <li><hr class="dropdown-divider"></li>
                         <li><form action="{{ route('intranet.archives.destroy', $a) }}" method="POST" onsubmit="return confirm('Supprimer ?');">@csrf @method('DELETE')<button class="dropdown-item text-danger"><i class="fas fa-trash"></i> Supprimer</button></form></li>
                         @endcan

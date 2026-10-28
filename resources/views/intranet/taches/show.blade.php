@@ -56,7 +56,7 @@
             @endif
         </div>
         <div class="contact-detail-actions">
-            @can('update:tache_intranet')
+            @can('update:tache_intranet', $tache)
                 @if($tache->peutModifier())
                 <a href="{{ route('intranet.taches.edit', $tache) }}" class="btn btn-intranet"><i class="fas fa-pen-to-square me-2"></i> Modifier</a>
                 @elseif($tache->est_verrouille)

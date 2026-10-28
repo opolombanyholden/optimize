@@ -73,7 +73,7 @@
                     </td>
                     <td class="text-end">
                         <a href="{{ route('finance.clients.show', $c) }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-eye"></i></a>
-                        @can('update:client')
+                        @can('update:client', $c)
                             <a href="{{ route('finance.clients.edit', $c) }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-pen"></i></a>
                         @endcan
                     </td>

@@ -35,7 +35,7 @@
         </div>
 
         <div class="contact-detail-actions">
-            @can('update:courrier')
+            @can('update:courrier', $courrier)
             <a href="{{ route('intranet.courriers.edit', $courrier) }}" class="btn btn-intranet">
                 <i class="fas fa-pen-to-square me-2"></i> Modifier
             </a>
@@ -132,7 +132,7 @@
         </button>
         @endif
 
-        @can('update:courrier')
+        @can('update:courrier', $courrier)
         @if($courrier->type === 'sortant' && ! $courrier->accuse_reception)
         <button type="button" class="btn-action ar" data-bs-toggle="modal" data-bs-target="#modalAr">
             <i class="fas fa-check-double"></i> Enregistrer accusé de réception
@@ -299,7 +299,7 @@
 </div>
 @endcan
 
-@can('update:courrier')
+@can('update:courrier', $courrier)
 <div class="modal fade" id="modalAr" tabindex="-1">
     <div class="modal-dialog">
         <form action="{{ route('intranet.courriers.accuser-reception', $courrier) }}" method="POST" enctype="multipart/form-data" class="modal-content">

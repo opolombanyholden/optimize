@@ -55,17 +55,17 @@ class PermissionOuPropre
 
         foreach ($liste as $p) {
             if (!Proprietaire::seulementPropre($user, $p)) continue;
-            $entite = explode(':', $p)[1];
+            [$act, $entite] = explode(':', $p);
             $classe = Proprietaire::modele($entite);
 
             // Les enregistrements ciblés par la route doivent appartenir à l'utilisateur
             $cibles = array_filter($request->route()?->parameters() ?? [], fn($v) => $v instanceof Model && $v instanceof $classe);
             foreach ($cibles as $m) {
-                if (!Proprietaire::estProprietaire($user, $m, $entite)) continue 2;
+                if (!Proprietaire::estProprietaire($user, $m, $entite, $act)) continue 2;
             }
 
             // Interdit de « donner » l'enregistrement à quelqu'un d'autre (employee_id, created_by…)
-            if (!Proprietaire::donneesRestentAMoi($user, $entite, $request->all())) continue;
+            if (!Proprietaire::donneesRestentAMoi($user, $entite, $request->all(), $act)) continue;
 
             Proprietaire::restreindre($entite);
             return $next($request);
@@ -90,7 +90,7 @@ class PermissionOuPropre
         if (isset($standard[$fin])) return $standard[$fin];
         if (!$ecriture) return null;
         // Écritures qui relèvent de la consultation ou de la participation : le droit `read` suffit
-        if (preg_match('/apercu|preview|rsvp|recherch|filtr|generer/', $fin)) return null;
+        if (preg_match('/apercu|preview|rsvp|recherch|filtr|generer|soumettr/', $fin)) return null;
 
         foreach ([
             'validate' => '/valid|approuv|approb|rejet|refus|sign|visa/',

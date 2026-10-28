@@ -42,11 +42,11 @@
 
             {{-- Actions --}}
             <div class="d-flex gap-2">
-                @can('update:wiki')
+                @can('update:wiki', $article)
                 <a href="{{ route('intranet.wiki.edit', $article) }}" class="btn btn-light btn-sm"><i class="fas fa-pen-to-square me-1"></i> Modifier</a>
                 @endcan
                 <a href="{{ route('intranet.wiki.index', ['categorie' => $article->categorie_id]) }}" class="btn btn-light btn-sm"><i class="fas fa-arrow-left me-1"></i> Retour</a>
-                @can('delete:wiki')
+                @can('delete:wiki', $article)
                 <form action="{{ route('intranet.wiki.destroy', $article) }}" method="POST" class="d-inline" onsubmit="return confirm('Supprimer cet article ?');">
                     @csrf @method('DELETE')
                     <button class="btn btn-light btn-sm" style="color:#DC2626;"><i class="fas fa-trash"></i></button>

@@ -20,8 +20,23 @@ use Spatie\Activitylog\Models\Activity;
 
 class RhDashboardController extends Controller
 {
+    /** Droits RH sur tout le personnel : sans eux (droits « propres » seulement), pas de chiffres d'ensemble ni de journal. */
+    private const LECTURE_GLOBALE = ['read:employee', 'read:absence', 'read:paie', 'read:recrutement', 'read:payement', 'read:payement_global', 'read:sanction', 'read:depart', 'read:performance'];
+
+    private static function vueGlobale(): bool
+    {
+        return \App\Support\Proprietaire::accesGlobal(auth()->user(), self::LECTURE_GLOBALE);
+    }
+
     public function index()
     {
+        // Un agent qui n'a accès qu'à ses propres données arrive sur sa fiche
+        if (!self::vueGlobale()) {
+            $fiche = Employee::where('user_id', auth()->id())->value('id');
+            abort_unless($fiche && \App\Support\Proprietaire::possede(auth()->user(), 'read:employee:propre'), 403);
+            return redirect()->route('rh.employees.show', $fiche);
+        }
+
         $now       = now();
         $startMois = $now->copy()->startOfMonth();
         $moisPrec  = $now->copy()->subMonth();
@@ -157,6 +172,7 @@ class RhDashboardController extends Controller
      */
     public function auditLog(Request $request)
     {
+        abort_unless(self::vueGlobale(), 403);
         $logs = Activity::query()
             ->whereIn('log_name', ['employee', 'paie', 'payement', 'sanction', 'depart'])
             ->when($request->log_name, fn($q, $l) => $q->where('log_name', $l))

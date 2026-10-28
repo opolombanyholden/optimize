@@ -114,9 +114,9 @@ class AppServiceProvider extends ServiceProvider
             }
 
             if (!\App\Support\Proprietaire::seulementPropre($user, $permission)) return null;
-            $entite = explode(':', $permission)[1];
+            [$action, $entite] = explode(':', $permission);
 
-            if ($modele) return \App\Support\Proprietaire::estProprietaire($user, $modele, $entite) ? true : null;
+            if ($modele) return \App\Support\Proprietaire::estProprietaire($user, $modele, $entite, $action) ? true : null;
             return \App\Support\Proprietaire::estRestreinte($entite) ? true : null;
         });
     }

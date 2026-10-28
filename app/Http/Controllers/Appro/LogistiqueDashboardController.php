@@ -17,8 +17,15 @@ use Illuminate\Support\Facades\DB;
 
 class LogistiqueDashboardController extends Controller
 {
+    /** Droits Achats / MG sur tout le monde : sans eux, pas de chiffres d'ensemble. */
+    private const LECTURE_GLOBALE = ['read:commande', 'read:fournisseur', 'read:produit', 'read:approvisionnement', 'read:dysfonctionnement', 'read:intervention', 'read:immobilisation'];
+
     public function index()
     {
+        // Un agent arrive sur ses commandes internes
+        if (!\App\Support\Proprietaire::accesGlobal(auth()->user(), self::LECTURE_GLOBALE)) {
+            return redirect()->route('appro.commandes-internes.index');
+        }
         $now       = now();
         $startMois = $now->copy()->startOfMonth();
         $moisPrec  = $now->copy()->subMonth();
@@ -210,6 +217,7 @@ class LogistiqueDashboardController extends Controller
      */
     public function stockRuptureCheck()
     {
+        abort_unless(\App\Support\Proprietaire::accesGlobal(auth()->user(), ['update:produit', 'update:commande', 'update:dysfonctionnement']), 403);
         $articles = Produit::where('est_stockable', true)
             ->whereRaw('stock_actuel <= COALESCE(seuil_alerte, stock_minimum, 0)')
             ->orderBy('stock_actuel')

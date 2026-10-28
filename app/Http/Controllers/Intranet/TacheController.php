@@ -215,6 +215,11 @@ class TacheController extends Controller
     // ─── SOUMISSION POUR VALIDATION ────────────────────
     public function soumettre(Request $request, Tache $tache)
     {
+        // Soumet sa tâche : la personne qui la réalise (responsable, assignée), son auteur ou un gestionnaire des tâches
+        $u = $request->user();
+        abort_unless($tache->responsable_id === $u->id || $tache->assignes()->whereKey($u->id)->exists()
+            || $tache->created_by === $u->id || $u->hasPermissionTo('update:tache_intranet'), 403, 'Cette tâche ne vous est pas confiée.');
+
         // Justificatifs lors de la soumission
         $request->validate(['justificatifs' => 'nullable|array|max:20', 'justificatifs.*' => \App\Support\Fichiers::regles('piece', 51200)]);
         if ($request->hasFile('justificatifs')) {
@@ -272,6 +277,7 @@ class TacheController extends Controller
     public function approuver(Request $request, Tache $tache)
     {
         abort_unless($tache->estValideur(), 403, 'Vous n\'êtes pas valideur de cette tâche.');
+        abort_unless($tache->statut_validation === 'soumis', 422, 'Cette tâche n\'est pas en attente de validation.');
         $tache->approuverTache($request->input('commentaire'));
         $this->notifierResultat($tache, 'Tâche approuvée', $request->input('commentaire'));
         return back()->with('success', 'Tâche approuvée.');
@@ -280,6 +286,7 @@ class TacheController extends Controller
     public function rejeter(Request $request, Tache $tache)
     {
         abort_unless($tache->estValideur(), 403);
+        abort_unless($tache->statut_validation === 'soumis', 422, 'Cette tâche n\'est pas en attente de validation.');
         $request->validate(['motif' => 'required|string']);
         $tache->rejeterTache($request->input('motif'));
         $this->notifierResultat($tache, 'Tâche rejetée', 'Motif : '.$request->input('motif'));
@@ -289,6 +296,7 @@ class TacheController extends Controller
     public function demanderRevisions(Request $request, Tache $tache)
     {
         abort_unless($tache->estValideur(), 403);
+        abort_unless($tache->statut_validation === 'soumis', 422, 'Cette tâche n\'est pas en attente de validation.');
         $request->validate(['commentaire' => 'required|string']);
         $tache->demanderRevisionsTache($request->input('commentaire'));
         $this->notifierResultat($tache, 'Révisions demandées', $request->input('commentaire'));
@@ -298,6 +306,7 @@ class TacheController extends Controller
     public function evaluer(Request $request, Tache $tache)
     {
         abort_unless($tache->estValideur(), 403);
+        abort_unless($tache->statut_validation === 'approuve', 422, 'Seule une tâche approuvée peut être évaluée.');
         $request->validate([
             'note'         => 'required|integer|min:1|max:5',
             'appreciation' => 'nullable|string',

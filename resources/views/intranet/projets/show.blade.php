@@ -53,7 +53,7 @@
                 </ul>
             </div>
 
-            @can('update:projet_intranet')
+            @can('update:projet_intranet', $projet)
             <a href="{{ route('intranet.projets.edit', $projet) }}" class="btn btn-light"><i class="fas fa-pen-to-square me-2"></i> Modifier</a>
             @endcan
         </div>

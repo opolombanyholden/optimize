@@ -32,10 +32,10 @@
             @if($archive->fichier)
             <a href="{{ route('intranet.archives.download', $archive) }}" class="btn btn-intranet"><i class="fas fa-download me-2"></i> Télécharger</a>
             @endif
-            @can('update:archive')
+            @can('update:archive', $archive)
             <a href="{{ route('intranet.archives.edit', $archive) }}" class="btn btn-light"><i class="fas fa-pen-to-square me-2"></i> Modifier</a>
             @endcan
-            @can('delete:archive')
+            @can('delete:archive', $archive)
             <form action="{{ route('intranet.archives.destroy', $archive) }}" method="POST" class="d-inline" onsubmit="return confirm('Supprimer ?');">
                 @csrf @method('DELETE')
                 <button class="btn btn-danger-soft"><i class="fas fa-trash"></i></button>

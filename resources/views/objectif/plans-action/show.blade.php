@@ -36,7 +36,7 @@
     </div>
     <div class="d-flex gap-2">
         <a href="{{ route('objectifs.plans-action.index') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i> Retour</a>
-        @can('update:plan_action')
+        @can('update:plan_action', $plan)
             <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalEditPlan">
                 <i class="fas fa-pen me-1"></i> Modifier
             </button>
@@ -179,7 +179,7 @@
 </div>
 
 {{-- Modal Edit (reuse pattern from index) --}}
-@can('update:plan_action')
+@can('update:plan_action', $plan)
 <div class="modal fade" id="modalEditPlan" tabindex="-1">
     <div class="modal-dialog modal-lg">
         <form action="{{ route('objectifs.plans-action.update', $plan) }}" method="POST" class="modal-content">

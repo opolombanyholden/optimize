@@ -161,12 +161,12 @@
                         </a></li>
                         @endif
                         @endif
-                        @can('update:ressource')
+                        @can('update:ressource', $item)
                         <li><a class="dropdown-item" href="{{ route('intranet.ressources.edit', $item) }}">
                             <i class="fas fa-pen-to-square"></i> Modifier
                         </a></li>
                         @endcan
-                        @can('delete:ressource')
+                        @can('delete:ressource', $item)
                         <li><hr class="dropdown-divider"></li>
                         <li>
                             <form action="{{ route('intranet.ressources.destroy', $item) }}" method="POST"
