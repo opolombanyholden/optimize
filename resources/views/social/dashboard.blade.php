@@ -213,6 +213,13 @@
 .sc-agenda-dot { width:8px; height:8px; border-radius:50%; margin-top:.45rem; flex-shrink:0; }
 .sc-agenda-title { font-size:.82rem; font-weight:600; color:var(--sc-text); line-height:1.25; }
 .sc-agenda-meta { font-size:.72rem; color:var(--sc-text-muted); margin-top:.2rem; }
+
+/* Liens du tableau de bord */
+a.sc-lien { color:inherit; text-decoration:none; }
+a.sc-lien:hover { color:var(--sc-primary); text-decoration:underline; }
+a.sc-lien-avatar { display:block; flex-shrink:0; border-radius:50%; }
+a.sc-lien:focus-visible, a.sc-lien-avatar:focus-visible { outline:2px solid var(--sc-primary); outline-offset:2px; }
+.sc-post-stats a.sc-lien:hover { color:var(--sc-primary); }
 </style>
 @endpush
 
@@ -290,18 +297,20 @@
         <div class="sc-card">
             <div class="sc-post">
                 <div class="sc-post-head">
+                    @if($auteur)<a href="{{ route('intranet.annuaire.collaborateurs.show', $auteur) }}" class="sc-lien-avatar" title="Voir la fiche de {{ trim($auteur->prenoms.' '.$auteur->name) }}">@endif
                     @if($photoUrl)
                         <img src="{{ $photoUrl }}" alt="" class="sc-avatar" loading="lazy">
                     @else
                         <div class="sc-avatar sc-avatar-fb">{{ $initiales ?: '?' }}</div>
                     @endif
+                    @if($auteur)</a>@endif
                     <div style="flex:1; min-width:0;">
                         <div class="sc-post-author">
-                            {{ $auteur?->prenoms }} {{ $auteur?->name ?? '—' }}
+                            @if($auteur)<a href="{{ route('intranet.annuaire.collaborateurs.show', $auteur) }}" class="sc-lien">{{ $auteur->prenoms }} {{ $auteur->name }}</a>@else—@endif
                             @if($isPrive)<span class="sc-post-vis" title="Publication ciblée"><i class="fas fa-lock"></i> Ciblé</span>
                             @else<span class="sc-post-vis pub" title="Public"><i class="fas fa-globe"></i></span>@endif
                         </div>
-                        <div class="sc-post-date"><i class="fas fa-clock me-1"></i>{{ $post->created_at?->diffForHumans() }}</div>
+                        <div class="sc-post-date"><a href="{{ route('social.posts.show', $post) }}" class="sc-lien" title="Ouvrir la publication"><i class="fas fa-clock me-1"></i>{{ $post->created_at?->diffForHumans() }}</a></div>
                     </div>
                     @if($isMine)
                     <div class="sc-post-menu d-flex gap-1">
@@ -369,8 +378,8 @@
                 @endif
 
                 <div class="sc-post-stats">
-                    <span><i class="fas fa-heart" style="color:#F59E0B;"></i> {{ $post->likes_count ?? 0 }} j'aime</span>
-                    <span><i class="fas fa-comment" style="color:#1E40AF;"></i> {{ $post->commentaires_count ?? 0 }} commentaire{{ ($post->commentaires_count ?? 0) > 1 ? 's' : '' }}</span>
+                    <a href="{{ route('social.posts.show', $post) }}" class="sc-lien"><i class="fas fa-heart" style="color:#F59E0B;"></i> {{ $post->likes_count ?? 0 }} j'aime</a>
+                    <a href="{{ route('social.posts.show', $post) }}" class="sc-lien"><i class="fas fa-comment" style="color:#1E40AF;"></i> {{ $post->commentaires_count ?? 0 }} commentaire{{ ($post->commentaires_count ?? 0) > 1 ? 's' : '' }}</a>
                 </div>
 
                 <div class="sc-post-actions">
@@ -402,7 +411,7 @@
                             <div class="sc-avatar sc-avatar-fb">{{ $caInit ?: '?' }}</div>
                         @endif
                         <div class="sc-comment-bubble">
-                            <span class="sc-comment-author">{{ $ca?->prenoms }} {{ $ca?->name ?? '—' }}</span>
+                            <span class="sc-comment-author">@if($ca)<a href="{{ route('intranet.annuaire.collaborateurs.show', $ca) }}" class="sc-lien">{{ $ca->prenoms }} {{ $ca->name }}</a>@else—@endif</span>
                             {{ $com->contenu }}
                         </div>
                     </div>
@@ -438,7 +447,7 @@
         @include('social._top-actifs')
         <div class="sc-side-card mb-3">
             <div class="sc-side-title">
-                <i class="fas fa-calendar-days" style="color:#0891B2;"></i> Prochains Event
+                <i class="fas fa-calendar-days" style="color:#0891B2;"></i> <a href="{{ route('intranet.evenements.index', ['statut' => 'avenir']) }}" class="sc-lien">Prochains Event</a>
             </div>
             @forelse($prochainsEvenements as $ev)
             @php
@@ -479,14 +488,16 @@
                 $dejaEnvoye = $wishesDejaEnvoyes->contains($emp->id);
             @endphp
             <div class="sc-bday-row">
+                @if($emp->user)<a href="{{ route('intranet.annuaire.collaborateurs.show', $emp->user) }}" class="sc-lien-avatar" title="Voir la fiche de {{ $emp->prenoms }} {{ $emp->noms }}">@endif
                 @if($photoUrl)
                     <img src="{{ $photoUrl }}" alt="" class="sc-bday-avatar" loading="lazy">
                 @else
                     <div class="sc-bday-avatar sc-bday-avatar-fb">{{ $initiales ?: '?' }}</div>
                 @endif
+                @if($emp->user)</a>@endif
                 <div style="flex:1; min-width:0;">
                     <div class="sc-bday-name">
-                        @if($jours === 0)🎂 @endif{{ $emp->prenoms }} {{ $emp->noms }}
+                        @if($jours === 0)🎂 @endif @if($emp->user)<a href="{{ route('intranet.annuaire.collaborateurs.show', $emp->user) }}" class="sc-lien">{{ $emp->prenoms }} {{ $emp->noms }}</a>@else{{ $emp->prenoms }} {{ $emp->noms }}@endif
                     </div>
                     <div class="sc-bday-meta">{{ $labelDate }}@if($nbWishes > 0) · <i class="fas fa-heart" style="color:#F59E0B;"></i> {{ $nbWishes }}@endif</div>
                 </div>
@@ -504,7 +515,7 @@
         <div class="sc-side-card mb-3">
             <div class="sc-side-title">
                 <i class="fas fa-list-check" style="color:#2563EB;"></i>
-                Tâches à faire
+                <a href="{{ route('intranet.taches.index', ['mes_taches' => 1]) }}" class="sc-lien">Tâches à faire</a>
                 @if($mesTaches->count())
                 <span style="font-size:.65rem; color:#94A3B8; font-weight:500;">({{ $mesTaches->count() }})</span>
                 @endif

@@ -8,6 +8,20 @@
 </ol>
 @endsection
 
+@push('styles')
+<style>
+a.pmp-kpi-card, a.dash-mini-stat, a.dash-risk-item, a.contact-mini-avatar { text-decoration:none; color:inherit; cursor:pointer; transition:transform .15s, box-shadow .15s, background .15s; }
+a.contact-mini-avatar { color:#fff; display:inline-flex; align-items:center; justify-content:center; }
+a.pmp-kpi-card:hover, a.dash-mini-stat:hover { transform:translateY(-2px); box-shadow:0 6px 16px rgba(15,23,42,.08); }
+a.dash-risk-item:hover { background:#F5F3FF; border-radius:8px; }
+a.contact-mini-avatar:hover { transform:scale(1.08); }
+a.dash-mini-stat { display:block; }
+a.pmp-kpi-card:focus-visible, a.dash-mini-stat:focus-visible, a.dash-risk-item:focus-visible, a.contact-mini-avatar:focus-visible, a.dash-lien:focus-visible { outline:2px solid #0D9488; outline-offset:2px; }
+a.dash-lien { color:inherit; text-decoration:none; }
+a.dash-lien:hover { text-decoration:underline; }
+</style>
+@endpush
+
 @section('content')
 <div class="page-intranet" style="--accent: {{ $projet->statut_couleur }};">
 
@@ -96,48 +110,48 @@
 
     {{-- KPI principaux --}}
     <div class="pmp-kpi-grid mb-4">
-        <div class="pmp-kpi-card">
+        <a href="{{ route('projet.taches.index', $projet) }}" class="pmp-kpi-card" title="Voir les tâches du projet">
             <div class="pmp-kpi-icon" style="background:#0D9488;"><i class="fas fa-list-check"></i></div>
             <div class="pmp-kpi-body">
                 <div class="pmp-kpi-value">{{ $kpi['taches_terminees'] }}/{{ $kpi['taches_total'] }}</div>
                 <div class="pmp-kpi-label">Tâches terminées</div>
             </div>
-        </div>
-        <div class="pmp-kpi-card" style="{{ $kpi['taches_en_retard'] > 0 ? 'border-left:3px solid #DC2626;' : '' }}">
+        </a>
+        <a href="{{ route('intranet.taches.index', ['projet' => $projet->id, 'en_retard' => 1]) }}" class="pmp-kpi-card" style="{{ $kpi['taches_en_retard'] > 0 ? 'border-left:3px solid #DC2626;' : '' }}" title="Voir les tâches en retard du projet">
             <div class="pmp-kpi-icon" style="background:{{ $kpi['taches_en_retard'] > 0 ? '#DC2626' : '#94A3B8' }};"><i class="fas fa-triangle-exclamation"></i></div>
             <div class="pmp-kpi-body">
                 <div class="pmp-kpi-value" style="{{ $kpi['taches_en_retard'] > 0 ? 'color:#DC2626;' : '' }}">{{ $kpi['taches_en_retard'] }}</div>
                 <div class="pmp-kpi-label">Tâches en retard</div>
             </div>
-        </div>
-        <div class="pmp-kpi-card">
+        </a>
+        <a href="{{ route('projet.jalons.index', $projet) }}" class="pmp-kpi-card" title="Voir les jalons">
             <div class="pmp-kpi-icon" style="background:#F59E0B;"><i class="fas fa-flag-checkered"></i></div>
             <div class="pmp-kpi-body">
                 <div class="pmp-kpi-value">{{ $kpi['jalons_atteints'] }}/{{ $kpi['jalons_total'] }}</div>
                 <div class="pmp-kpi-label">Jalons atteints</div>
             </div>
-        </div>
-        <div class="pmp-kpi-card" style="{{ $kpi['risques_critiques'] > 0 ? 'border-left:3px solid #DC2626;' : '' }}">
+        </a>
+        <a href="{{ route('projet.risques.index', $projet) }}" class="pmp-kpi-card" style="{{ $kpi['risques_critiques'] > 0 ? 'border-left:3px solid #DC2626;' : '' }}" title="Voir le registre des risques">
             <div class="pmp-kpi-icon" style="background:{{ $kpi['risques_critiques'] > 0 ? '#DC2626' : '#94A3B8' }};"><i class="fas fa-shield-halved"></i></div>
             <div class="pmp-kpi-body">
                 <div class="pmp-kpi-value">{{ $kpi['risques_ouverts'] }} <small style="color:#DC2626;">({{ $kpi['risques_critiques'] }} crit.)</small></div>
                 <div class="pmp-kpi-label">Risques ouverts</div>
             </div>
-        </div>
-        <div class="pmp-kpi-card" style="{{ $kpi['problemes_ouverts'] > 0 ? 'border-left:3px solid #F59E0B;' : '' }}">
+        </a>
+        <a href="{{ route('projet.problemes.index', $projet) }}" class="pmp-kpi-card" style="{{ $kpi['problemes_ouverts'] > 0 ? 'border-left:3px solid #F59E0B;' : '' }}" title="Voir les problèmes">
             <div class="pmp-kpi-icon" style="background:{{ $kpi['problemes_ouverts'] > 0 ? '#F59E0B' : '#94A3B8' }};"><i class="fas fa-circle-exclamation"></i></div>
             <div class="pmp-kpi-body">
                 <div class="pmp-kpi-value">{{ $kpi['problemes_ouverts'] }}</div>
                 <div class="pmp-kpi-label">Problèmes ouverts</div>
             </div>
-        </div>
-        <div class="pmp-kpi-card" style="{{ ($phasesEnAttente + $jalonsEnAttente) > 0 ? 'border-left:3px solid #6366F1;' : '' }}">
+        </a>
+        <a href="{{ ($phasesEnAttente + $jalonsEnAttente) > 0 ? '#pmp-validations' : route('projet.jalons.index', $projet) }}" class="pmp-kpi-card" style="{{ ($phasesEnAttente + $jalonsEnAttente) > 0 ? 'border-left:3px solid #6366F1;' : '' }}" title="Voir les clôtures en attente">
             <div class="pmp-kpi-icon" style="background:{{ ($phasesEnAttente + $jalonsEnAttente) > 0 ? '#6366F1' : '#94A3B8' }};"><i class="fas fa-user-check"></i></div>
             <div class="pmp-kpi-body">
                 <div class="pmp-kpi-value" style="{{ ($phasesEnAttente + $jalonsEnAttente) > 0 ? 'color:#6366F1;' : '' }}">{{ $phasesEnAttente + $jalonsEnAttente }}</div>
                 <div class="pmp-kpi-label">Clôtures en attente</div>
             </div>
-        </div>
+        </a>
     </div>
 
     <div class="row g-4">
@@ -146,7 +160,7 @@
 
             {{-- Tableau de bord des validations --}}
             @if($projet->phases->filter(fn($p) => $p->statut_cloture !== 'ouvert' || $p->valideurs->count())->count() || $projet->jalons->filter(fn($j) => $j->statut_cloture !== 'ouvert' || $j->valideurs->count())->count())
-            <div class="contact-detail-card mb-4" style="border-left:4px solid #6366F1;">
+            <div class="contact-detail-card mb-4" id="pmp-validations" style="border-left:4px solid #6366F1;">
                 <h4 class="contact-detail-card-title">
                     <i class="fas fa-user-check" style="color:#6366F1;"></i> Validation & Clôture
                 </h4>
@@ -309,17 +323,17 @@
                 </h4>
                 <div class="row g-3 mb-3">
                     <div class="col-md-6">
-                        <div class="dash-mini-stat" style="border-left:3px solid #DC2626;">
+                        <a href="{{ route('projet.risques.index', $projet) }}" class="dash-mini-stat" style="border-left:3px solid #DC2626;">
                             <div class="dash-mini-value">{{ $kpi['risques_ouverts'] }}</div>
                             <div class="dash-mini-label">Risques ouverts</div>
                             <div class="dash-mini-sub">dont {{ $kpi['risques_critiques'] }} critiques</div>
-                        </div>
+                        </a>
                     </div>
                     <div class="col-md-6">
-                        <div class="dash-mini-stat" style="border-left:3px solid #F59E0B;">
+                        <a href="{{ route('projet.problemes.index', $projet) }}" class="dash-mini-stat" style="border-left:3px solid #F59E0B;">
                             <div class="dash-mini-value">{{ $kpi['problemes_ouverts'] }}</div>
                             <div class="dash-mini-label">Problèmes ouverts</div>
-                        </div>
+                        </a>
                     </div>
                 </div>
 
@@ -331,7 +345,7 @@
                     @foreach($topRisques as $r)
                     @php $score = $r->probabilite * $r->impact; $niveau = $r->niveau; @endphp
                     <tr>
-                        <td><strong>{{ Str::limit($r->titre, 35) }}</strong></td>
+                        <td><a href="{{ route('projet.risques.index', $projet) }}" class="dash-lien"><strong>{{ Str::limit($r->titre, 35) }}</strong></a></td>
                         <td>{{ $r->probabilite }}</td>
                         <td>{{ $r->impact }}</td>
                         <td><strong>{{ $score }}</strong></td>
@@ -380,7 +394,7 @@
             <div class="contact-detail-card mb-4" style="border-left:4px solid #7C3AED;">
                 <h4 class="contact-detail-card-title"><i class="fas fa-code-compare" style="color:#7C3AED;"></i> Changements en attente</h4>
                 @foreach($projet->changements->where('statut', 'soumis')->take(5) as $ch)
-                <div class="dash-risk-item">
+                <a href="{{ route('projet.changements.index', $projet) }}" class="dash-risk-item">
                     <div class="dash-risk-score" style="background:#7C3AED;">
                         <i class="fas fa-code-compare" style="font-size:.7rem;"></i>
                     </div>
@@ -391,7 +405,7 @@
                             @if($ch->impact_delai_jours)<span style="color:#DC2626;">{{ $ch->impact_delai_jours }}j</span>@endif
                         </div>
                     </div>
-                </div>
+                </a>
                 @endforeach
                 <a href="{{ route('projet.changements.index', $projet) }}" class="d-block mt-2" style="font-size:.75rem;color:#7C3AED;text-decoration:none;font-weight:600;">Voir toutes les demandes</a>
             </div>
@@ -429,15 +443,15 @@
             <div class="contact-detail-card mb-4">
                 <h4 class="contact-detail-card-title"><i class="fas fa-users"></i> Équipe ({{ $kpi['membres'] }})</h4>
                 <ul class="contact-info-list">
-                    @if($projet->chefProjet)<li><strong>Chef de projet :</strong> {{ $projet->chefProjet->prenoms }} {{ $projet->chefProjet->name }}</li>@endif
-                    @if($projet->sponsor)<li><strong>Sponsor :</strong> {{ $projet->sponsor->prenoms }} {{ $projet->sponsor->name }}</li>@endif
+                    @if($projet->chefProjet)<li><strong>Chef de projet :</strong> <a href="{{ route('intranet.annuaire.collaborateurs.show', $projet->chefProjet) }}" class="dash-lien">{{ $projet->chefProjet->prenoms }} {{ $projet->chefProjet->name }}</a></li>@endif
+                    @if($projet->sponsor)<li><strong>Sponsor :</strong> <a href="{{ route('intranet.annuaire.collaborateurs.show', $projet->sponsor) }}" class="dash-lien">{{ $projet->sponsor->prenoms }} {{ $projet->sponsor->name }}</a></li>@endif
                 </ul>
                 @if($projet->membres->count())
                 <div class="d-flex flex-wrap gap-1 mt-2">
                     @foreach($projet->membres->take(10) as $m)
-                    <div class="contact-mini-avatar contact-avatar-letters" style="background:{{ ['#7C3AED','#059669','#D97706','#0891B2','#0D9488','#4F46E5'][$loop->index % 6] }};width:30px;height:30px;font-size:.6rem;" title="{{ $m->prenoms }} {{ $m->name }}">
+                    <a href="{{ route('intranet.annuaire.collaborateurs.show', $m) }}" class="contact-mini-avatar contact-avatar-letters" style="background:{{ ['#7C3AED','#059669','#D97706','#0891B2','#0D9488','#4F46E5'][$loop->index % 6] }};width:30px;height:30px;font-size:.6rem;" title="{{ $m->prenoms }} {{ $m->name }}">
                         {{ strtoupper(substr($m->prenoms ?? $m->name, 0, 1)) }}{{ strtoupper(substr($m->name, 0, 1)) }}
-                    </div>
+                    </a>
                     @endforeach
                     @if($projet->membres->count() > 10)
                     <div class="contact-mini-avatar contact-avatar-letters" style="background:#94A3B8;width:30px;height:30px;font-size:.55rem;">+{{ $projet->membres->count() - 10 }}</div>
@@ -452,8 +466,8 @@
                 <ul class="contact-info-list">
                     @if($projet->date_debut)<li><strong>Début :</strong> {{ $projet->date_debut->format('d/m/Y') }}</li>@endif
                     @if($projet->date_fin)<li class="{{ $projet->estEnRetard() ? 'text-danger fw-bold' : '' }}"><strong>Fin prévue :</strong> {{ $projet->date_fin->format('d/m/Y') }}</li>@endif
-                    <li><strong>Phases WBS :</strong> {{ $kpi['phases'] }}</li>
-                    <li><strong>Jalons en retard :</strong> <span style="color:{{ $kpi['jalons_en_retard'] > 0 ? '#DC2626' : '#16A34A' }};">{{ $kpi['jalons_en_retard'] }}</span></li>
+                    <li><a href="{{ route('projet.wbs.index', $projet) }}" class="dash-lien"><strong>Phases WBS :</strong> {{ $kpi['phases'] }}</a></li>
+                    <li><a href="{{ route('projet.jalons.index', $projet) }}" class="dash-lien"><strong>Jalons en retard :</strong> <span style="color:{{ $kpi['jalons_en_retard'] > 0 ? '#DC2626' : '#16A34A' }};">{{ $kpi['jalons_en_retard'] }}</span></a></li>
                 </ul>
             </div>
 

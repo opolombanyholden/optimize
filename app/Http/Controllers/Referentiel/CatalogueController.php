@@ -26,6 +26,7 @@ class CatalogueController extends Controller
             })
             ->when($request->type, fn($q, $t) => $q->where('type_article', $t))
             ->when($request->alerte === 'oui', fn($q) => $q->alertStock())
+            ->when($request->stock === 'rupture', fn($q) => $q->rupture())
             ->orderBy('designation')
             ->paginate(20)
             ->withQueryString();

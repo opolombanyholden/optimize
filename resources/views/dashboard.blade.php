@@ -51,6 +51,15 @@
 /* ── QUICK STATS BAR ───────────────────────────────────────── */
 .portal-quick-stats { display:flex; align-items:center; background:#F8FAFC; border-radius:14px; padding:.9rem 1.5rem; flex-wrap:wrap; margin-top:1.25rem; }
 .portal-qs-item     { display:flex; align-items:center; gap:.65rem; flex:1; min-width:140px; }
+/* Informations cliquables : liens qui gardent l'apparence des cartes */
+a.dash-pastille { text-decoration:none; transition:filter .15s; } a.dash-pastille:hover { filter:brightness(.95); text-decoration:underline; }
+a.portal-qs-item, a.annonce-item, a.event-item, a.projet-item { text-decoration:none; color:inherit; cursor:pointer; }
+a.projet-item { display:block; }
+a.portal-qs-item { border-radius:10px; padding:.35rem .5rem; margin:-.35rem -.5rem; transition:background .15s; }
+a.portal-qs-item:hover { background:#F8FAFC; }
+a.event-item, a.projet-item { transition:background .15s; }
+a.event-item:hover, a.projet-item:hover { background:#FAFBFF; }
+a.portal-qs-item:focus-visible, a.annonce-item:focus-visible, a.event-item:focus-visible, a.projet-item:focus-visible { outline:2px solid #4F46E5; outline-offset:-2px; }
 .portal-qs-icon     { width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:.95rem; flex-shrink:0; }
 .portal-qs-val      { font-size:1.05rem; font-weight:700; color:#1E293B; display:block; line-height:1.1; }
 .portal-qs-lbl      { font-size:.7rem; color:#94A3B8; display:block; text-transform:uppercase; letter-spacing:.04em; font-weight:500; }
@@ -303,45 +312,45 @@
 
     {{-- Quick stats intranet --}}
     <div class="portal-quick-stats">
-        <div class="portal-qs-item">
+        <a href="{{ route('intranet.annonces.index') }}" class="portal-qs-item">
             <div class="portal-qs-icon" style="background:#F5F3FF; color:#7C3AED;"><i class="fas fa-bullhorn"></i></div>
             <div>
                 <span class="portal-qs-val">{{ $totalAnnonces }}</span>
                 <span class="portal-qs-lbl">Annonces</span>
             </div>
-        </div>
+        </a>
         <div class="portal-qs-divider"></div>
-        <div class="portal-qs-item">
+        <a href="{{ route('intranet.evenements.index', ['statut' => 'avenir']) }}" class="portal-qs-item">
             <div class="portal-qs-icon" style="background:#ECFEFF; color:#0891B2;"><i class="fas fa-calendar-days"></i></div>
             <div>
                 <span class="portal-qs-val">{{ $evenementsAVenir }}</span>
                 <span class="portal-qs-lbl">Événements à venir</span>
             </div>
-        </div>
+        </a>
         <div class="portal-qs-divider"></div>
-        <div class="portal-qs-item">
+        <a href="{{ route('intranet.projets.index', ['statut' => \App\Models\Intranet\Statut::where('libelle', 'En cours')->value('id')]) }}" class="portal-qs-item">
             <div class="portal-qs-icon" style="background:#EEF2FF; color:#4F46E5;"><i class="fas fa-diagram-project"></i></div>
             <div>
                 <span class="portal-qs-val">{{ $projetsEnCours }}</span>
                 <span class="portal-qs-lbl">Projets en cours</span>
             </div>
-        </div>
+        </a>
         <div class="portal-qs-divider"></div>
-        <div class="portal-qs-item">
+        <a href="{{ route('intranet.taches.index') }}" class="portal-qs-item">
             <div class="portal-qs-icon" style="background:{{ $tachesEnCours > 0 ? '#FFFBEB' : '#F8FAFC' }}; color:{{ $tachesEnCours > 0 ? '#D97706' : '#94A3B8' }};"><i class="fas fa-list-check"></i></div>
             <div>
                 <span class="portal-qs-val" style="{{ $tachesEnCours > 0 ? 'color:#D97706' : '' }}">{{ $tachesEnCours }}</span>
                 <span class="portal-qs-lbl">Tâches actives</span>
             </div>
-        </div>
+        </a>
         <div class="portal-qs-divider"></div>
-        <div class="portal-qs-item">
+        <a href="{{ route('intranet.courriers.index') }}" class="portal-qs-item">
             <div class="portal-qs-icon" style="background:{{ $courriersEnAttente > 0 ? '#FEE2E2' : '#F8FAFC' }}; color:{{ $courriersEnAttente > 0 ? '#DC2626' : '#94A3B8' }};"><i class="fas fa-envelope"></i></div>
             <div>
                 <span class="portal-qs-val" style="{{ $courriersEnAttente > 0 ? 'color:#DC2626' : '' }}">{{ $courriersEnAttente }}</span>
                 <span class="portal-qs-lbl">Courriers en attente</span>
             </div>
-        </div>
+        </a>
     </div>
 </div>
 
@@ -367,7 +376,7 @@
                 <a href="{{ route('intranet.annonces.index') }}" class="ic-view-all" style="background:#F5F3FF; color:#7C3AED;">Tout voir <i class="fas fa-arrow-right ms-1"></i></a>
             </div>
             @forelse($dernieresAnnonces as $annonce)
-            <div class="annonce-item">
+            <a href="{{ route('intranet.annonces.show', $annonce) }}" class="annonce-item">
                 <span class="annonce-dot" style="background:{{ $annonce->is_urgent ? '#DC2626' : '#7C3AED' }};"></span>
                 <div style="flex:1; min-width:0;">
                     <div class="annonce-title">
@@ -382,7 +391,7 @@
                         <i class="fas fa-clock me-1"></i>{{ $annonce->created_at?->diffForHumans() }}
                     </div>
                 </div>
-            </div>
+            </a>
             @empty
             <div class="empty-state">
                 <i class="fas fa-bullhorn"></i>
@@ -403,7 +412,7 @@
                 <a href="{{ route('intranet.evenements.index') }}" class="ic-view-all" style="background:#ECFEFF; color:#0891B2;">Tout voir <i class="fas fa-arrow-right ms-1"></i></a>
             </div>
             @forelse($prochainsEvenements as $evt)
-            <div class="event-item">
+            <a href="{{ route('intranet.evenements.show', $evt) }}" class="event-item">
                 <div class="event-date-block">
                     <div class="event-date-day">{{ $evt->date_debut->format('d') }}</div>
                     <div class="event-date-month">{{ $evt->date_debut->translatedFormat('M') }}</div>
@@ -422,7 +431,7 @@
                     </span>
                     @endif
                 </div>
-            </div>
+            </a>
             @empty
             <div class="empty-state">
                 <i class="fas fa-calendar-check"></i>
@@ -452,7 +461,7 @@
                 <a href="{{ route('intranet.projets.index') }}" class="ic-view-all" style="background:#EEF2FF; color:#4F46E5;">Tout voir <i class="fas fa-arrow-right ms-1"></i></a>
             </div>
             @forelse($derniersProjets as $projet)
-            <div class="projet-item">
+            <a href="{{ route('intranet.projets.show', $projet) }}" class="projet-item">
                 <div class="d-flex justify-content-between align-items-start mb-1">
                     <div class="projet-name">{{ $projet->nom }}</div>
                     @if($projet->statut)
@@ -476,7 +485,7 @@
                         @endif
                     </span>
                 </div>
-            </div>
+            </a>
             @empty
             <div class="empty-state">
                 <i class="fas fa-diagram-project"></i>
@@ -574,9 +583,9 @@
                 <h6>
                     <span class="ic-color-dot" style="background:#0891B2; box-shadow:0 0 5px #0891B2;"></span>
                     CRM — Opportunités
-                    <span style="font-size:.72rem; background:#ECFEFF; color:#0891B2; padding:.2rem .6rem; border-radius:8px; font-weight:600;">
+                    <a href="{{ route('intranet.opportunites.index', ['statut' => 'ouvert']) }}" class="dash-pastille" style="font-size:.72rem; background:#ECFEFF; color:#0891B2; padding:.2rem .6rem; border-radius:8px; font-weight:600;">
                         {{ $totalOpportunitesOuvertes }} ouverte(s)
-                    </span>
+                    </a>
                 </h6>
                 <a href="{{ route('intranet.pipeline') }}" class="ic-view-all" style="background:#ECFEFF; color:#0891B2;">Pipeline <i class="fas fa-arrow-right ms-1"></i></a>
             </div>
@@ -614,13 +623,13 @@
 
             <div style="padding:.75rem 1.25rem; background:#F0FDFF; border-top:1px solid #F1F5F9; display:flex; gap:.75rem; align-items:center; flex-wrap:wrap;">
                 <span style="font-size:.75rem; color:#64748B; font-weight:600;"><i class="fas fa-chart-line me-1"></i>Pipeline :</span>
-                <span style="font-size:.72rem; background:#EEF2FF; color:#4F46E5; padding:.2rem .65rem; border-radius:8px; font-weight:600;">
+                <a href="{{ route('intranet.pipeline') }}" class="dash-pastille" style="font-size:.72rem; background:#EEF2FF; color:#4F46E5; padding:.2rem .65rem; border-radius:8px; font-weight:600;">
                     {{ number_format($valeurPipeline, 0, ',', ' ') }} XAF
-                </span>
+                </a>
                 @if($opportunitesGagneesMois > 0)
-                <span style="font-size:.72rem; background:#ECFDF5; color:#059669; padding:.2rem .65rem; border-radius:8px; font-weight:600;">
+                <a href="{{ route('intranet.opportunites.index', ['statut' => 'gagnee']) }}" class="dash-pastille" style="font-size:.72rem; background:#ECFDF5; color:#059669; padding:.2rem .65rem; border-radius:8px; font-weight:600;">
                     <i class="fas fa-trophy me-1"></i>{{ $opportunitesGagneesMois }} gagnée(s) ce mois
-                </span>
+                </a>
                 @endif
             </div>
         </div>
@@ -654,6 +663,7 @@
                         </div>
                         <i class="fas fa-chevron-right lg-kpi-arrow"></i>
                     </a>
+                    @can('read:commande')
                     <a href="{{ route('appro.commandes.index') }}" class="lg-kpi {{ ($commandesEnCours ?? 0) > 0 ? 'is-warn' : '' }}">
                         <div class="lg-kpi-icon"><i class="fas fa-cart-flatbed"></i></div>
                         <div class="lg-kpi-body">
@@ -662,6 +672,7 @@
                         </div>
                         <i class="fas fa-chevron-right lg-kpi-arrow"></i>
                     </a>
+                    @endcan
                 </div>
             </div>
 
@@ -669,7 +680,7 @@
             <div class="lg-subgroup" style="border-top:1px solid #F1F5F9;">
                 <div class="lg-subgroup-title"><i class="fas fa-wrench"></i> Moyens généraux</div>
                 <div class="lg-kpis">
-                    <a href="{{ route('mg.dysfonctionnements.index') }}" class="lg-kpi {{ $dysfonctionnementsSignales > 0 ? 'is-alert' : '' }}">
+                    <a href="{{ route('mg.dysfonctionnements.index', ['statut' => \App\Models\Dysfonctionnement::STATUT_SIGNALE]) }}" class="lg-kpi {{ $dysfonctionnementsSignales > 0 ? 'is-alert' : '' }}">
                         <div class="lg-kpi-icon"><i class="fas fa-triangle-exclamation"></i></div>
                         <div class="lg-kpi-body">
                             <div class="lg-kpi-val">{{ $dysfonctionnementsSignales }}</div>
@@ -677,7 +688,7 @@
                         </div>
                         <i class="fas fa-chevron-right lg-kpi-arrow"></i>
                     </a>
-                    <a href="{{ route('mg.dysfonctionnements.index') }}" class="lg-kpi {{ $dysfonctionnementsEnTraitement > 0 ? 'is-info' : '' }}">
+                    <a href="{{ route('mg.dysfonctionnements.index', ['statut' => \App\Models\Dysfonctionnement::STATUT_PRIS_EN_CHARGE]) }}" class="lg-kpi {{ $dysfonctionnementsEnTraitement > 0 ? 'is-info' : '' }}">
                         <div class="lg-kpi-icon"><i class="fas fa-hand-holding"></i></div>
                         <div class="lg-kpi-body">
                             <div class="lg-kpi-val">{{ $dysfonctionnementsEnTraitement }}</div>
@@ -685,7 +696,8 @@
                         </div>
                         <i class="fas fa-chevron-right lg-kpi-arrow"></i>
                     </a>
-                    <a href="{{ route('mg.interventions.index') }}" class="lg-kpi {{ $interventionsEnCours > 0 ? 'is-cyan' : '' }}">
+                    @can('read:intervention')
+                    <a href="{{ route('mg.interventions.index', ['statut' => \App\Models\Intervention::STATUT_EN_COURS]) }}" class="lg-kpi {{ $interventionsEnCours > 0 ? 'is-cyan' : '' }}">
                         <div class="lg-kpi-icon"><i class="fas fa-tools"></i></div>
                         <div class="lg-kpi-body">
                             <div class="lg-kpi-val">{{ $interventionsEnCours }}</div>
@@ -693,6 +705,7 @@
                         </div>
                         <i class="fas fa-chevron-right lg-kpi-arrow"></i>
                     </a>
+                    @endcan
                 </div>
             </div>
         </div>
@@ -738,7 +751,7 @@
             </div>
             @endforelse
 
-            @if($kpisCritiques->count())
+            @if($kpisCritiques->count() && auth()->user()->can('read:kpi'))
             <div style="padding:.75rem 1.25rem; background:#FEF2F2; border-top:1px solid #F1F5F9; display:flex; gap:.75rem; align-items:center; flex-wrap:wrap;">
                 <span style="font-size:.75rem; color:#DC2626; font-weight:600;"><i class="fas fa-bell me-1"></i>KPI en alerte :</span>
                 <a href="{{ route('objectifs.kpi.index') }}" style="font-size:.72rem; background:#FEE2E2; color:#DC2626; padding:.2rem .65rem; border-radius:8px; font-weight:600; text-decoration:none;">

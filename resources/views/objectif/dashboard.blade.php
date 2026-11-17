@@ -122,6 +122,16 @@
 .ob-donut-center span { font-size: .68rem; color: var(--ob-mute); text-transform: uppercase; letter-spacing: .05em; margin-top: .2rem; }
 .ob-donut-legend { flex: 1; min-width: 160px; display: flex; flex-direction: column; gap: .55rem; }
 .ob-legend-item { display: flex; align-items: center; justify-content: space-between; font-size: .78rem; }
+/* Éléments cliquables : même apparence, lien vers la liste ou la fiche */
+a.ob-legend-item { text-decoration: none; color: inherit; cursor: pointer; border-radius: 6px; padding: .15rem .3rem; margin: 0 -.3rem; transition: background .15s; }
+a.ob-legend-item:hover { background: #F8FAFC; }
+.ob-ligne-lien { position: relative; cursor: pointer; transition: background .15s; }
+.ob-ligne-lien:hover { background: #FAFAFA; }
+a.ob-lien-etire { text-decoration: none; }
+a.ob-lien-etire::after { content: ''; position: absolute; inset: 0; }
+a.ob-kpi-title { display: block; color: var(--ob-ink); }
+a.ob-kpi-title:hover { color: var(--ob-primary); }
+a.ob-legend-item:focus-visible, a.ob-lien-etire:focus-visible { outline: 2px solid var(--ob-brand, #4F46E5); outline-offset: 2px; }
 .ob-legend-key { display: inline-flex; align-items: center; gap: .5rem; color: var(--ob-ink-2); text-transform: capitalize; }
 .ob-legend-dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
 .ob-legend-val { font-weight: 700; color: var(--ob-ink); }
@@ -169,13 +179,13 @@
         'type'=>'danger', 'ico'=>'fa-hourglass-half',
         'title'=>$stats['objectifs_en_retard'].' objectif'.($stats['objectifs_en_retard']>1?'s':'').' en retard',
         'sub'=>'Date de fin dépassée',
-        'url'=>route('objectifs.objectifs.index')
+        'url'=>route('objectifs.objectifs.index', ['en_retard' => 1])
     ]);
     if ($stats['kpi_en_alerte'] > 0) $alerts->push([
         'type'=>'danger', 'ico'=>'fa-chart-simple',
         'title'=>$stats['kpi_en_alerte'].' KPI en alerte',
         'sub'=>'Sous 50 % de la cible',
-        'url'=>route('objectifs.kpi.index')
+        'url'=>route('objectifs.kpi.index', ['etat' => 'en_alerte'])
     ]);
     if (($compteurAlertes['plans_retard'] ?? 0) > 0) $alerts->push([
         'type'=>'warn', 'ico'=>'fa-list-ul',
@@ -231,7 +241,7 @@
     </a>
 
     {{-- KPI 2 — Objectifs actifs --}}
-    <a href="{{ route('objectifs.objectifs.index', ['type' => 'strategique']) }}" class="ob-kpi">
+    <a href="{{ route('objectifs.objectifs.index', ['statut' => 'actif']) }}" class="ob-kpi">
         <div class="ob-kpi-head">
             <span class="ob-kpi-lbl">Objectifs actifs</span>
             <span class="ob-kpi-ico" style="background:#E0E7FF; color:var(--ob-info);"><i class="fas fa-list-check"></i></span>
@@ -241,7 +251,7 @@
     </a>
 
     {{-- KPI 3 — KPI au-dessus cible --}}
-    <a href="{{ route('objectifs.kpi.index') }}" class="ob-kpi">
+    <a href="{{ route('objectifs.kpi.index', ['etat' => 'au_dessus']) }}" class="ob-kpi">
         <div class="ob-kpi-head">
             <span class="ob-kpi-lbl">KPI au-dessus cible</span>
             <span class="ob-kpi-ico" style="background:#D1FAE5; color:var(--ob-ok);"><i class="fas fa-chart-line"></i></span>
@@ -253,7 +263,7 @@
     </a>
 
     {{-- KPI 4 — Évaluations finalisées --}}
-    <a href="{{ route('objectifs.evaluations.index') }}" class="ob-kpi">
+    <a href="{{ route('objectifs.evaluations.index', ['statut' => 'finalise']) }}" class="ob-kpi">
         <div class="ob-kpi-head">
             <span class="ob-kpi-lbl">Évaluations finalisées</span>
             <span class="ob-kpi-ico" style="background:#FEF3C7; color:var(--ob-warn);"><i class="fas fa-star-half-stroke"></i></span>
@@ -282,9 +292,9 @@
                 $color = $prog >= 70 ? 'var(--ob-ok)' : ($prog >= 40 ? 'var(--ob-warn)' : 'var(--ob-danger)');
                 $enRetard = $obj->estEnRetard();
             @endphp
-            <div class="ob-obj-row">
+            <div class="ob-obj-row ob-ligne-lien">
                 <div class="ob-obj-head">
-                    <a href="{{ route('objectifs.objectifs.show', $obj) }}" class="ob-obj-name">
+                    <a href="{{ route('objectifs.objectifs.show', $obj) }}" class="ob-obj-name ob-lien-etire">
                         {{ \Illuminate\Support\Str::limit($obj->titre, 42) }}
                     </a>
                     <span class="ob-obj-pct" style="color:{{ $color }};">{{ $prog }}%</span>
@@ -318,7 +328,7 @@
             foreach ($repartitionPortee as $portee => $n) {
                 if ($n <= 0) { $i++; continue; }
                 $len = ($n / $totalP) * $c;
-                $segments[] = ['label'=>$portee ?: 'Non défini', 'n'=>$n, 'pct'=>round($n/$totalP*100), 'len'=>$len, 'off'=>$off, 'color'=>$palette[$i % count($palette)]];
+                $segments[] = ['cle'=>$portee, 'label'=>$portee ?: 'Non défini', 'n'=>$n, 'pct'=>round($n/$totalP*100), 'len'=>$len, 'off'=>$off, 'color'=>$palette[$i % count($palette)]];
                 $off += $len; $i++;
             }
         @endphp
@@ -338,10 +348,10 @@
             </div>
             <div class="ob-donut-legend">
                 @forelse($segments as $s)
-                <div class="ob-legend-item">
+                <a href="{{ route('objectifs.objectifs.index', $s['cle'] ? ['portee' => $s['cle']] : []) }}" class="ob-legend-item">
                     <span class="ob-legend-key"><span class="ob-legend-dot" style="background:{{ $s['color'] }};"></span>{{ $s['label'] }}</span>
                     <span><span class="ob-legend-val">{{ $s['n'] }}</span><span class="ob-legend-pct">{{ $s['pct'] }}%</span></span>
-                </div>
+                </a>
                 @empty
                 <div class="ob-empty" style="padding:.5rem 0;">Aucune donnée</div>
                 @endforelse
@@ -365,8 +375,8 @@
         <div class="ob-card-tight">
             @forelse($kpisCritiques as $kpi)
             @php $prog = (int) $kpi->progression; @endphp
-            <div class="ob-kpi-row">
-                <div class="ob-kpi-title">{{ \Illuminate\Support\Str::limit($kpi->titre, 45) }}</div>
+            <div class="ob-kpi-row ob-ligne-lien">
+                <a href="{{ route('objectifs.kpi.show', $kpi) }}" class="ob-kpi-title ob-lien-etire">{{ \Illuminate\Support\Str::limit($kpi->titre, 45) }}</a>
                 <div class="ob-kpi-values">
                     <span>Actuel : <strong>{{ number_format($kpi->valeur_actuelle, 0, ',', ' ') }} {{ $kpi->unite }}</strong></span>
                     <span>Cible : <strong>{{ number_format($kpi->valeur_cible, 0, ',', ' ') }} {{ $kpi->unite }}</strong></span>
@@ -393,8 +403,8 @@
         <div class="ob-card-tight">
             @forelse($kpisAuTop as $kpi)
             @php $prog = (int) $kpi->progression; @endphp
-            <div class="ob-kpi-row">
-                <div class="ob-kpi-title">{{ \Illuminate\Support\Str::limit($kpi->titre, 45) }}</div>
+            <div class="ob-kpi-row ob-ligne-lien">
+                <a href="{{ route('objectifs.kpi.show', $kpi) }}" class="ob-kpi-title ob-lien-etire">{{ \Illuminate\Support\Str::limit($kpi->titre, 45) }}</a>
                 <div class="ob-kpi-values">
                     <span>Actuel : <strong>{{ number_format($kpi->valeur_actuelle, 0, ',', ' ') }} {{ $kpi->unite }}</strong></span>
                     <span>Cible : <strong>{{ number_format($kpi->valeur_cible, 0, ',', ' ') }} {{ $kpi->unite }}</strong></span>
@@ -431,9 +441,9 @@
                 };
                 $pct = $stats['objectifs_total'] > 0 ? round($n / $stats['objectifs_total'] * 100) : 0;
             @endphp
-            <div class="ob-obj-row" style="padding:.6rem 1.1rem;">
+            <div class="ob-obj-row ob-ligne-lien" style="padding:.6rem 1.1rem;">
                 <div class="ob-obj-head">
-                    <span style="text-transform:capitalize; font-weight:600; color:var(--ob-ink-2);">{{ $statut ?: 'Sans statut' }}</span>
+                    <a href="{{ route('objectifs.objectifs.index', $statut ? ['statut' => $statut] : []) }}" class="ob-lien-etire" style="text-transform:capitalize; font-weight:600; color:var(--ob-ink-2);">{{ $statut ?: 'Sans statut' }}</a>
                     <span style="font-weight:700; color:{{ $col }};">{{ $n }} <span style="color:var(--ob-mute); font-weight:500; font-size:.7rem;">({{ $pct }}%)</span></span>
                 </div>
                 <div class="ob-obj-prog"><div class="ob-obj-prog-fill" style="width:{{ $pct }}%; background:{{ $col }};"></div></div>
@@ -455,11 +465,17 @@
         </div>
         <div class="ob-card-tight">
             @forelse($alertesListe as $al)
-            <div class="ob-obj-row" style="padding:.6rem 1.1rem;">
+            <div class="ob-obj-row {{ !empty($al['url']) ? 'ob-ligne-lien' : '' }}" style="padding:.6rem 1.1rem;">
                 <div class="ob-obj-head">
+                    @if(!empty($al['url']))
+                    <a href="{{ $al['url'] }}" class="ob-lien-etire" style="font-weight:600; color:var(--ob-ink); font-size:.82rem; flex:1;">
+                        {{ \Illuminate\Support\Str::limit($al['titre'] ?? $al['message'] ?? 'Alerte', 55) }}
+                    </a>
+                    @else
                     <div style="font-weight:600; color:var(--ob-ink); font-size:.82rem; flex:1;">
                         {{ \Illuminate\Support\Str::limit($al['titre'] ?? $al['message'] ?? 'Alerte', 55) }}
                     </div>
+                    @endif
                     @if(!empty($al['niveau']))
                     <span class="ob-badge {{ $al['niveau'] === 'critique' ? 'ob-badge-danger' : ($al['niveau'] === 'attention' ? 'ob-badge-warn' : 'ob-badge-mute') }}">
                         {{ $al['niveau'] }}

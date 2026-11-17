@@ -209,6 +209,16 @@
     .fi-head h1 { font-size: 1rem; }
     .fi-head-actions .fi-btn { padding: .45rem .65rem; font-size: .72rem; }
 }
+/* ── Éléments cliquables ── */
+a.fi-bar-col, a.fi-podium-row, a.fi-ligne-row { text-decoration:none; color:inherit; cursor:pointer; }
+a.fi-podium-row { border-radius:6px; margin:0 -.4rem; padding:.2rem .4rem; transition:background .15s; }
+a.fi-podium-row:hover { background:#F8FAFC; color:inherit; }
+a.fi-ligne-row { display:block; transition:background .15s; }
+a.fi-ligne-row:hover { background:#FAFAFA; color:inherit; }
+a.fi-bar-col:hover .fi-bar-fill { opacity:.85; }
+.fi-list-row { position:relative; }
+.fi-list-row:hover { background:#FAFAFA; }
+.fi-shell a:focus-visible { outline:2px solid var(--fi-brand); outline-offset:2px; }
 </style>
 @endpush
 
@@ -259,7 +269,7 @@
         $alerts->push(['type'=>'danger', 'ico'=>'fa-triangle-exclamation',
             'title'=>$lignesDepassees->count().' ligne'.($lignesDepassees->count()>1?'s':'').' en dépassement',
             'sub'=>'Budget dépassé — décision urgente',
-            'url'=>route('finance.budgets.index')]);
+            'url'=>route('finance.budgets.index', array_filter(['exercice_id' => $exerciceEnCours?->id]))]);
     }
     if ($nbFacturesEchues > 0) {
         $alerts->push(['type'=>'danger', 'ico'=>'fa-file-invoice-dollar',
@@ -271,19 +281,19 @@
         $alerts->push(['type'=>'warn', 'ico'=>'fa-hourglass-half',
             'title'=>$exercicesSoumis->count().' planification'.($exercicesSoumis->count()>1?'s':'').' à valider',
             'sub'=>'Top management — approbation',
-            'url'=>route('finance.exercices.index')]);
+            'url'=>$exercicesSoumis->count() === 1 ? route('finance.exercices.show', $exercicesSoumis->first()) : route('finance.exercices.index')]);
     }
     if ($exercicesAttenteCloture->count() > 0) {
         $alerts->push(['type'=>'warn', 'ico'=>'fa-calendar-xmark',
             'title'=>$exercicesAttenteCloture->count().' exercice'.($exercicesAttenteCloture->count()>1?'s':'').' à clôturer',
             'sub'=>'Date de fin dépassée',
-            'url'=>route('finance.exercices.index')]);
+            'url'=>$exercicesAttenteCloture->count() === 1 ? route('finance.exercices.show', $exercicesAttenteCloture->first()) : route('finance.exercices.index', ['statut' => 2])]);
     }
     if ($lignesEnAlerte->count() > 0) {
         $alerts->push(['type'=>'warn', 'ico'=>'fa-gauge-high',
             'title'=>$lignesEnAlerte->count().' ligne'.($lignesEnAlerte->count()>1?'s':'').' à 90%+',
             'sub'=>'Consommation avancée du budget',
-            'url'=>route('finance.budgets.index')]);
+            'url'=>route('finance.budgets.index', array_filter(['exercice_id' => $exerciceEnCours?->id]))]);
     }
     if ($ecrituresBrouillon > 0) {
         $alerts->push(['type'=>'info', 'ico'=>'fa-pen-nib',
@@ -310,7 +320,7 @@
 {{-- ═════════════════ KPIS PRINCIPAUX ═════════════════ --}}
 <div class="fi-kpi-grid">
     {{-- KPI 1 — Taux d'exécution budgétaire --}}
-    <a href="{{ route('finance.budgets.index') }}" class="fi-kpi">
+    <a href="{{ route('finance.budgets.index', array_filter(['exercice_id' => $exerciceEnCours?->id])) }}" class="fi-kpi">
         <div class="fi-kpi-head">
             <span class="fi-kpi-lbl">Taux d'exécution</span>
             <span class="fi-kpi-ico"><i class="fas fa-gauge-high"></i></span>
@@ -324,7 +334,7 @@
     </a>
 
     {{-- KPI 2 — Dépenses ce mois (débits comptables) --}}
-    <a href="{{ route('finance.grand-livre.index') }}" class="fi-kpi">
+    <a href="{{ route('finance.grand-livre.index', ['date_debut' => now()->startOfMonth()->toDateString(), 'date_fin' => now()->toDateString()]) }}" class="fi-kpi">
         <div class="fi-kpi-head">
             <span class="fi-kpi-lbl">Dépenses ce mois</span>
             <span class="fi-kpi-ico" style="background:#FEE2E2; color:var(--fi-danger);"><i class="fas fa-money-bill-trend-up"></i></span>
@@ -381,14 +391,14 @@
         <div class="fi-chart-bars">
             <div class="fi-bars">
                 @foreach($depensesMois as $i => $d)
-                <div class="fi-bar-col {{ $i === count($depensesMois)-1 ? 'is-current' : '' }}"
-                     title="{{ $d['label'] }} : {{ number_format($d['montant']/1000, 0, ',', ' ') }} K XAF">
+                <a href="{{ route('finance.grand-livre.index', ['date_debut' => $d['debut'], 'date_fin' => $d['fin']]) }}" class="fi-bar-col {{ $i === count($depensesMois)-1 ? 'is-current' : '' }}"
+                     title="{{ $d['label'] }} : {{ number_format($d['montant']/1000, 0, ',', ' ') }} K XAF — voir les écritures">
                     <div class="fi-bar-val">{{ $d['montant'] > 0 ? round($d['montant']/1000) : '' }}</div>
                     <div class="fi-bar-outer">
                         <div class="fi-bar-fill" style="height:{{ max(2, ($d['montant'] / $depensesMax) * 100) }}%;"></div>
                     </div>
                     <div class="fi-bar-label">{{ $d['label'] }}</div>
-                </div>
+                </a>
                 @endforeach
             </div>
             <div class="fi-chart-total">
@@ -409,19 +419,22 @@
         </div>
         <div class="fi-podium">
             @forelse($topClients as $i => $c)
-            <div class="fi-podium-row">
+            @php
+                $label = '—'; $orga = null;
+                if ($c->tiers_source === 'organisation' && $c->tiers_id) {
+                    $orga = \App\Models\Intranet\ContactOrganisation::find($c->tiers_id);
+                    $label = $orga?->raison_sociale ?? $orga?->nom ?? 'Tiers #'.$c->tiers_id;
+                } else {
+                    $label = 'Tiers #'.$c->tiers_id;
+                }
+                $lienTiers = $orga && auth()->user()->can('read:organisation_crm', $orga)
+                    ? route('intranet.organisations.show', $orga)
+                    : route('finance.factures.index', ['sens' => 'recette']);
+            @endphp
+            <a href="{{ $lienTiers }}" class="fi-podium-row">
                 <div class="fi-podium-rank">{{ $i+1 }}</div>
                 <div class="fi-podium-info">
                     <div class="fi-podium-name">
-                        @php
-                            $label = '—';
-                            if ($c->tiers_source === 'organisation' && $c->tiers_id) {
-                                $orga = \App\Models\Intranet\ContactOrganisation::find($c->tiers_id);
-                                $label = $orga?->raison_sociale ?? $orga?->nom ?? 'Tiers #'.$c->tiers_id;
-                            } else {
-                                $label = 'Tiers #'.$c->tiers_id;
-                            }
-                        @endphp
                         {{ \Illuminate\Support\Str::limit($label, 35) }}
                     </div>
                     <div class="fi-podium-bar"><div class="fi-podium-bar-fill" style="width:{{ min(100, ($c->total / $topClientsMax) * 100) }}%;"></div></div>
@@ -430,7 +443,7 @@
                     <strong>{{ number_format($c->total / 1000, 0, ',', ' ') }} K</strong>
                     <span>{{ $c->nb }} fact.</span>
                 </div>
-            </div>
+            </a>
             @empty
             <div class="fi-empty"><i class="fas fa-users"></i>Aucune facture client sur 12 mois</div>
             @endforelse
@@ -455,7 +468,7 @@
             @php
                 $color = $l['taux'] >= 100 ? 'var(--fi-danger)' : ($l['taux'] >= 90 ? 'var(--fi-warn)' : 'var(--fi-brand)');
             @endphp
-            <div class="fi-ligne-row">
+            <a href="{{ route('finance.budgets.show', $l['id']) }}" class="fi-ligne-row">
                 <div class="fi-ligne-head">
                     <div class="fi-ligne-name">{{ \Illuminate\Support\Str::limit($l['libelle'], 45) }}</div>
                     <div class="fi-ligne-taux" style="color:{{ $color }};">{{ $l['taux'] }}%</div>
@@ -464,7 +477,7 @@
                     Engagé <strong>{{ number_format($l['engage']/1000, 0, ',', ' ') }} K</strong> / {{ number_format($l['budget']/1000, 0, ',', ' ') }} K XAF
                 </div>
                 <div class="fi-ligne-prog"><div class="fi-ligne-prog-fill" style="width:{{ min(100, $l['taux']) }}%; background:{{ $color }};"></div></div>
-            </div>
+            </a>
             @empty
             <div class="fi-empty"><i class="fas fa-inbox"></i>Aucune ligne budgétaire</div>
             @endforelse
@@ -485,7 +498,7 @@
             @forelse($lignesDepassees as $l)
             <div class="fi-list-row">
                 <div class="fi-list-row-main">
-                    <div style="color:var(--fi-ink); font-weight:600;">{{ \Illuminate\Support\Str::limit($l['libelle'], 45) }}</div>
+                    <a href="{{ route('finance.budgets.show', $l['id']) }}" class="stretched-link">{{ \Illuminate\Support\Str::limit($l['libelle'], 45) }}</a>
                     <div class="fi-list-row-meta">
                         Budget {{ number_format($l['budget']/1000, 0, ',', ' ') }} K · <span style="color:var(--fi-danger);font-weight:700;">Dépassé de {{ number_format($l['depassement']/1000, 0, ',', ' ') }} K</span>
                     </div>
@@ -521,7 +534,7 @@
             @endphp
             <div class="fi-list-row">
                 <div class="fi-list-row-main">
-                    <a href="{{ route('finance.factures.show', $f) }}">{{ $f->numero ?? '#'.$f->id }}</a>
+                    <a href="{{ route('finance.factures.show', $f) }}" class="stretched-link">{{ $f->numero ?? '#'.$f->id }}</a>
                     <div class="fi-list-row-meta">
                         <span class="fi-sens {{ $f->sens }}">{{ ucfirst($f->sens) }}</span>
                         · Échue depuis {{ abs($jours) }} j
@@ -552,7 +565,7 @@
             @forelse($dernieresEcritures as $e)
             <div class="fi-list-row">
                 <div class="fi-list-row-main">
-                    <a href="{{ route('finance.grand-livre.index') }}">{{ \Illuminate\Support\Str::limit($e->libelle ?: $e->description ?: 'Écriture #'.$e->id, 45) }}</a>
+                    <a href="{{ route('finance.grand-livre.show', $e->id) }}" class="stretched-link">{{ \Illuminate\Support\Str::limit($e->libelle ?: $e->description ?: 'Écriture #'.$e->id, 45) }}</a>
                     <div class="fi-list-row-meta">
                         {{ $e->date_ecriture ? \Carbon\Carbon::parse($e->date_ecriture)->format('d/m/Y') : '—' }}
                         @if($e->compte) · {{ \Illuminate\Support\Str::limit($e->compte->libelle ?? $e->compte->numero ?? '', 20) }}@endif

@@ -7,7 +7,25 @@
 </ol>
 @endsection
 
+@push('styles')
+<style>
+a.pmp-kpi-card, a.dash-alert-card, a.pmp-jalon-mini, a.dash-risk-item, a.dash-rep-item { text-decoration:none; color:inherit; cursor:pointer; transition:transform .15s, box-shadow .15s, background .15s; }
+a.pmp-kpi-card:hover, a.dash-alert-card:hover { transform:translateY(-2px); box-shadow:0 6px 16px rgba(15,23,42,.08); }
+a.pmp-jalon-mini:hover, a.dash-risk-item:hover, a.dash-rep-item:hover { background:#F0FDFA; }
+a.dash-rep-item, a.dash-risk-item { border-radius:8px; }
+a.pmp-kpi-card:focus-visible, a.dash-alert-card:focus-visible, a.pmp-jalon-mini:focus-visible, a.dash-risk-item:focus-visible, a.dash-rep-item:focus-visible, a.dash-lien:focus-visible { outline:2px solid #0D9488; outline-offset:2px; }
+a.dash-lien { color:inherit; text-decoration:none; }
+a.dash-lien:hover { text-decoration:underline; }
+</style>
+@endpush
+
 @section('content')
+@php
+    $idStatut = \App\Models\Intranet\Statut::pluck('id', 'libelle');
+    $idUrgente = \App\Models\Intranet\Priorite::where('libelle', 'Urgente')->value('id');
+    $lienTaches = fn(array $f = []) => route('intranet.taches.index', $f);
+    $lienProjets = fn(array $f = []) => route('intranet.projets.index', $f);
+@endphp
 <div class="page-intranet" style="--accent: #0D9488;">
 
     <div class="page-header-intranet d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
@@ -25,48 +43,48 @@
 
     {{-- ═══ KPI PRINCIPAUX ═══════════════════════════════ --}}
     <div class="pmp-kpi-grid mb-4">
-        <div class="pmp-kpi-card">
+        <a href="{{ $lienProjets() }}" class="pmp-kpi-card" title="Voir tous les projets">
             <div class="pmp-kpi-icon" style="background:#0D9488;"><i class="fas fa-diagram-project"></i></div>
             <div class="pmp-kpi-body">
                 <div class="pmp-kpi-value">{{ $stats['total'] }}</div>
                 <div class="pmp-kpi-label">Projets</div>
             </div>
-        </div>
-        <div class="pmp-kpi-card" style="border-left:3px solid #0891B2;">
+        </a>
+        <a href="{{ $lienProjets(array_filter(['statut' => $idStatut['En cours'] ?? null])) }}" class="pmp-kpi-card" style="border-left:3px solid #0891B2;" title="Voir les projets en cours">
             <div class="pmp-kpi-icon" style="background:#0891B2;"><i class="fas fa-spinner"></i></div>
             <div class="pmp-kpi-body">
                 <div class="pmp-kpi-value">{{ $stats['en_cours'] }}</div>
                 <div class="pmp-kpi-label">En cours</div>
             </div>
-        </div>
-        <div class="pmp-kpi-card">
+        </a>
+        <a href="{{ $lienProjets(array_filter(['statut' => $idStatut['Terminé'] ?? null])) }}" class="pmp-kpi-card" title="Voir les projets terminés">
             <div class="pmp-kpi-icon" style="background:#16A34A;"><i class="fas fa-check-circle"></i></div>
             <div class="pmp-kpi-body">
                 <div class="pmp-kpi-value">{{ $stats['termines'] }}</div>
                 <div class="pmp-kpi-label">Terminés</div>
             </div>
-        </div>
-        <div class="pmp-kpi-card" style="{{ $stats['en_retard'] > 0 ? 'border-left:3px solid #DC2626;' : '' }}">
+        </a>
+        <a href="#dash-projets" class="pmp-kpi-card" style="{{ $stats['en_retard'] > 0 ? 'border-left:3px solid #DC2626;' : '' }}" title="Voir les projets (les projets en retard sont marqués ⚠️)">
             <div class="pmp-kpi-icon" style="background:{{ $stats['en_retard'] > 0 ? '#DC2626' : '#94A3B8' }};"><i class="fas fa-triangle-exclamation"></i></div>
             <div class="pmp-kpi-body">
                 <div class="pmp-kpi-value" style="{{ $stats['en_retard'] > 0 ? 'color:#DC2626;' : '' }}">{{ $stats['en_retard'] }}</div>
                 <div class="pmp-kpi-label">En retard</div>
             </div>
-        </div>
-        <div class="pmp-kpi-card">
+        </a>
+        <a href="{{ $lienTaches(array_filter(['statut' => $idStatut['Terminé'] ?? null])) }}" class="pmp-kpi-card" title="Voir les tâches terminées">
             <div class="pmp-kpi-icon" style="background:#7C3AED;"><i class="fas fa-list-check"></i></div>
             <div class="pmp-kpi-body">
                 <div class="pmp-kpi-value">{{ $tachesTerminees }}/{{ $tachesTotal }}</div>
                 <div class="pmp-kpi-label">Tâches terminées</div>
             </div>
-        </div>
-        <div class="pmp-kpi-card" style="{{ $tachesEnRetard > 0 ? 'border-left:3px solid #F59E0B;' : '' }}">
+        </a>
+        <a href="{{ $lienTaches(['en_retard' => 1]) }}" class="pmp-kpi-card" style="{{ $tachesEnRetard > 0 ? 'border-left:3px solid #F59E0B;' : '' }}" title="Voir les tâches en retard">
             <div class="pmp-kpi-icon" style="background:{{ $tachesEnRetard > 0 ? '#F59E0B' : '#94A3B8' }};"><i class="fas fa-clock"></i></div>
             <div class="pmp-kpi-body">
                 <div class="pmp-kpi-value">{{ $tachesEnRetard }}</div>
                 <div class="pmp-kpi-label">Tâches en retard</div>
             </div>
-        </div>
+        </a>
     </div>
 
     {{-- ═══ ALERTES ══════════════════════════════════════ --}}
@@ -75,10 +93,10 @@
         <h3 class="dash-section-title"><i class="fas fa-bell" style="color:#DC2626;"></i> Alertes nécessitant votre attention</h3>
         <div class="dash-alerts-grid">
             @if($tachesUrgentes > 0)
-            <div class="dash-alert-card urgent">
+            <a href="{{ $lienTaches(array_filter(['priorite' => $idUrgente])) }}" class="dash-alert-card urgent">
                 <div class="dash-alert-icon"><i class="fas fa-bolt"></i></div>
                 <div><strong>{{ $tachesUrgentes }} tâche(s) urgente(s)</strong><br><small>Priorité maximale, action requise</small></div>
-            </div>
+            </a>
             @endif
             @if($jalonsEnRetard > 0)
             <div class="dash-alert-card warning">
@@ -87,13 +105,13 @@
             </div>
             @endif
             @foreach($risquesCritiques->take(3) as $rc)
-            <div class="dash-alert-card critical">
+            <{!! $rc->projet ? 'a href="'.e(route('projet.risques.index', $rc->projet)).'"' : 'div' !!} class="dash-alert-card critical">
                 <div class="dash-alert-icon"><i class="fas fa-shield-exclamation"></i></div>
                 <div>
                     <strong>Risque critique : {{ Str::limit($rc->titre, 40) }}</strong>
                     <br><small>{{ $rc->projet?->nom }} — Score {{ $rc->probabilite * $rc->impact }}</small>
                 </div>
-            </div>
+            </{{ $rc->projet ? 'a' : 'div' }}>
             @endforeach
         </div>
     </div>
@@ -162,8 +180,8 @@
             @endif
 
             {{-- Tous les projets --}}
-            <div class="contact-detail-card">
-                <h4 class="contact-detail-card-title"><i class="fas fa-folder-tree"></i> Projets ({{ $projets->count() }})</h4>
+            <div class="contact-detail-card" id="dash-projets">
+                <h4 class="contact-detail-card-title"><i class="fas fa-folder-tree"></i> <a href="{{ $lienProjets() }}" class="dash-lien">Projets ({{ $projets->count() }})</a></h4>
                 @if($projets->count())
                 <div class="projets-grid" style="gap:.85rem;">
                     @foreach($projets as $p)
@@ -219,7 +237,7 @@
                         ];
                     @endphp
                     @foreach($repartitionStatut as $statut => $count)
-                    <div class="dash-rep-item">
+                    <{!! isset($idStatut[$statut]) ? 'a href="'.e($lienProjets(['statut' => $idStatut[$statut]])).'"' : 'div' !!} class="dash-rep-item">
                         <div class="dash-rep-bar">
                             <div class="dash-rep-fill" style="width:{{ $stats['total'] > 0 ? round($count / $stats['total'] * 100) : 0 }}%;background:{{ $statutColors[$statut] ?? '#94A3B8' }};"></div>
                         </div>
@@ -228,18 +246,18 @@
                             {{ $statut }}
                         </div>
                         <div class="dash-rep-value">{{ $count }}</div>
-                    </div>
+                    </{{ isset($idStatut[$statut]) ? 'a' : 'div' }}>
                     @endforeach
                 </div>
             </div>
 
             {{-- Jalons prochains --}}
-            <div class="contact-detail-card mb-4">
+            <div class="contact-detail-card mb-4" id="dash-jalons">
                 <h4 class="contact-detail-card-title"><i class="fas fa-flag-checkered"></i> Prochains jalons</h4>
                 @if($jalonsProchains->count())
                 <div class="d-flex flex-column gap-2">
                     @foreach($jalonsProchains as $j)
-                    <div class="pmp-jalon-mini">
+                    <{!! $j->projet ? 'a href="'.e(route('projet.jalons.show', [$j->projet, $j])).'"' : 'div' !!} class="pmp-jalon-mini">
                         <div class="pmp-jalon-date">
                             <div class="pmp-jalon-day">{{ $j->date_prevue->format('d') }}</div>
                             <div class="pmp-jalon-month">{{ $j->date_prevue->translatedFormat('M') }}</div>
@@ -248,7 +266,7 @@
                             <div class="pmp-jalon-title">{{ $j->titre }}</div>
                             <div class="pmp-jalon-phase">{{ $j->projet?->nom }}</div>
                         </div>
-                    </div>
+                    </{{ $j->projet ? 'a' : 'div' }}>
                     @endforeach
                 </div>
                 @else
@@ -269,10 +287,10 @@
                     </div>
                 </div>
                 <ul class="contact-info-list">
-                    <li><strong>Total :</strong> {{ $tachesTotal }}</li>
-                    <li><strong>Terminées :</strong> <span style="color:#16A34A;">{{ $tachesTerminees }}</span></li>
-                    <li><strong>En retard :</strong> <span style="color:#DC2626;">{{ $tachesEnRetard }}</span></li>
-                    <li><strong>Urgentes :</strong> <span style="color:#F59E0B;">{{ $tachesUrgentes }}</span></li>
+                    <li><a href="{{ $lienTaches() }}" class="dash-lien"><strong>Total :</strong> {{ $tachesTotal }}</a></li>
+                    <li><a href="{{ $lienTaches(array_filter(['statut' => $idStatut['Terminé'] ?? null])) }}" class="dash-lien"><strong>Terminées :</strong> <span style="color:#16A34A;">{{ $tachesTerminees }}</span></a></li>
+                    <li><a href="{{ $lienTaches(['en_retard' => 1]) }}" class="dash-lien"><strong>En retard :</strong> <span style="color:#DC2626;">{{ $tachesEnRetard }}</span></a></li>
+                    <li><a href="{{ $lienTaches(array_filter(['priorite' => $idUrgente])) }}" class="dash-lien"><strong>Urgentes :</strong> <span style="color:#F59E0B;">{{ $tachesUrgentes }}</span></a></li>
                 </ul>
             </div>
 
@@ -281,13 +299,13 @@
             <div class="contact-detail-card" style="border-left:4px solid #DC2626;">
                 <h4 class="contact-detail-card-title" style="color:#DC2626;"><i class="fas fa-shield-exclamation"></i> Risques critiques ({{ $risquesCritiques->count() }})</h4>
                 @foreach($risquesCritiques->take(5) as $r)
-                <div class="dash-risk-item">
+                <{!! $r->projet ? 'a href="'.e(route('projet.risques.index', $r->projet)).'"' : 'div' !!} class="dash-risk-item">
                     <div class="dash-risk-score">{{ $r->probabilite * $r->impact }}</div>
                     <div>
                         <div class="dash-risk-title">{{ $r->titre }}</div>
                         <div class="dash-risk-project">{{ $r->projet?->nom }}</div>
                     </div>
-                </div>
+                </{{ $r->projet ? 'a' : 'div' }}>
                 @endforeach
             </div>
             @endif

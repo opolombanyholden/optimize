@@ -232,6 +232,16 @@
     .rh-donut-wrap { flex-direction: column; align-items: stretch; }
     .rh-donut { align-self: center; }
 }
+/* ── Éléments cliquables ── */
+a.rh-podium-row, a.rh-legend-item, a.rh-bar-col, a.rh-birthday { text-decoration:none; color:inherit; cursor:pointer; border-radius:6px; transition:background .15s; }
+a.rh-podium-row:hover, a.rh-legend-item:hover, a.rh-birthday:hover { background:#F8FAFC; color:inherit; }
+a.rh-podium-row { margin:0 -.4rem; padding:.2rem .4rem; }
+a.rh-legend-item { margin:0 -.35rem; padding:.15rem .35rem; }
+.rh-list-row, .rh-cdd-row { position:relative; }
+.rh-list-row:hover, .rh-cdd-row:hover { background:#FAFAFA; }
+.rh-shell a:focus-visible { outline:2px solid var(--rh-brand); outline-offset:2px; }
+.rh-act-tile { transition:border-color .15s, transform .15s; }
+.rh-act-tile:hover { border-color:var(--rh-brand) !important; transform:translateY(-1px); }
 </style>
 @endpush
 
@@ -279,7 +289,7 @@
         'type'=>'danger', 'ico'=>'fa-hourglass-half',
         'title'=>$absencesRetardApprobation.' absence'.($absencesRetardApprobation>1?'s':'').' en attente > 3j',
         'sub'=>'Approbation urgente',
-        'url'=>route('rh.absences.index')
+        'url'=>route('rh.absences.index', ['statut' => 0])
     ]);
     if ($nbCddProchainement > 0) $alerts->push([
         'type'=>'warn', 'ico'=>'fa-calendar-xmark',
@@ -291,13 +301,13 @@
         'type'=>'warn', 'ico'=>'fa-file-invoice-dollar',
         'title'=>$bulletinsBrouillon.' bulletin'.($bulletinsBrouillon>1?'s':'').' brouillon',
         'sub'=>'À valider',
-        'url'=>route('rh.paie.index')
+        'url'=>route('rh.paie.index', ['statut' => 0])
     ]);
     if ($departsEnCours > 0) $alerts->push([
         'type'=>'warn', 'ico'=>'fa-door-open',
         'title'=>$departsEnCours.' départ'.($departsEnCours>1?'s':'').' en cours',
         'sub'=>'Processus à finaliser',
-        'url'=>route('rh.departs.index')
+        'url'=>route('rh.departs.index', ['statut' => 1])
     ]);
     if ($sanctionsActives > 0) $alerts->push([
         'type'=>'info', 'ico'=>'fa-gavel',
@@ -330,7 +340,7 @@
 {{-- ═════════════════ KPIS PRINCIPAUX ═════════════════ --}}
 <div class="rh-kpi-grid">
     {{-- KPI 1 — Effectif actif --}}
-    <a href="{{ route('rh.employees.index') }}" class="rh-kpi">
+    <a href="{{ route('rh.employees.index', ['statut' => 1]) }}" class="rh-kpi">
         <div class="rh-kpi-head">
             <span class="rh-kpi-lbl">Effectif actif</span>
             <span class="rh-kpi-ico"><i class="fas fa-users"></i></span>
@@ -338,7 +348,7 @@
         <div class="rh-kpi-val">{{ $effectifActif }}</div>
         <div class="rh-kpi-foot">
             <span class="rh-kpi-sub">
-                @if($embauchesMois > 0)<span style="color:var(--rh-brand); font-weight:700;">+{{ $embauchesMois }}</span> embauche{{ $embauchesMois>1?'s':'' }} ce mois@else Aucune embauche ce mois @endif
+                @if($embauchesMois > 0)<span style="color:var(--rh-brand); font-weight:700;">+{{ $embauchesMois }}</span> embauche{{ $embauchesMois>1?'s':'' }} ce mois @else Aucune embauche ce mois @endif
             </span>
         </div>
     </a>
@@ -367,7 +377,7 @@
     </a>
 
     {{-- KPI 3 — Absences --}}
-    <a href="{{ route('rh.absences.index') }}" class="rh-kpi">
+    <a href="{{ route('rh.absences.index', ['statut' => 0]) }}" class="rh-kpi">
         <div class="rh-kpi-head">
             <span class="rh-kpi-lbl">Absences en attente</span>
             <span class="rh-kpi-ico" style="background:#FEE2E2; color:var(--rh-danger);"><i class="fas fa-plane-departure"></i></span>
@@ -379,7 +389,7 @@
     </a>
 
     {{-- KPI 4 — Bulletins --}}
-    <a href="{{ route('rh.paie.index') }}" class="rh-kpi">
+    <a href="{{ route('rh.paie.index', ['mois' => now()->month]) }}" class="rh-kpi">
         <div class="rh-kpi-head">
             <span class="rh-kpi-lbl">Bulletins ce mois</span>
             <span class="rh-kpi-ico" style="background:#E0E7FF; color:var(--rh-info);"><i class="fas fa-file-invoice-dollar"></i></span>
@@ -412,14 +422,14 @@
         <div class="rh-chart-bars">
             <div class="rh-bars">
                 @foreach($masseSix as $i => $m)
-                <div class="rh-bar-col {{ $i === count($masseSix)-1 ? 'is-current' : '' }}"
-                     title="{{ $m['label'] }} : {{ number_format($m['montant']/1000, 0, ',', ' ') }} K XAF">
+                <a href="{{ route('rh.paie.index', ['mois' => $m['mois']]) }}" class="rh-bar-col {{ $i === count($masseSix)-1 ? 'is-current' : '' }}"
+                     title="{{ $m['label'] }} : {{ number_format($m['montant']/1000, 0, ',', ' ') }} K XAF — voir les bulletins">
                     <div class="rh-bar-val">{{ $m['montant'] > 0 ? round($m['montant']/1000) : '' }}</div>
                     <div class="rh-bar-outer">
                         <div class="rh-bar-fill" style="height:{{ max(2, ($m['montant'] / $masseMax) * 100) }}%;"></div>
                     </div>
                     <div class="rh-bar-label">{{ $m['label'] }}</div>
-                </div>
+                </a>
                 @endforeach
             </div>
             <div class="rh-chart-total">
@@ -440,7 +450,7 @@
         </div>
         <div class="rh-podium">
             @forelse($topDepartements as $d)
-            <div class="rh-podium-row">
+            <a href="{{ $d->departement !== 'Non renseigné' ? route('rh.employees.index', ['statut' => 1, 'departement' => $d->departement]) : route('rh.employees.index', ['statut' => 1]) }}" class="rh-podium-row" title="Voir les employés">
                 <div class="rh-podium-rank">{{ $loop->iteration }}</div>
                 <div class="rh-podium-info">
                     <div class="rh-podium-name">{{ \Illuminate\Support\Str::limit($d->departement, 35) }}</div>
@@ -450,7 +460,7 @@
                     <strong>{{ $d->n }}</strong>
                     <span>{{ round($d->n / max(1,$effectifActif) * 100) }}%</span>
                 </div>
-            </div>
+            </a>
             @empty
             <div class="rh-empty"><i class="fas fa-building"></i>Aucun département renseigné</div>
             @endforelse
@@ -505,10 +515,10 @@
             </div>
             <div class="rh-donut-legend">
                 @forelse($segments as $s)
-                <div class="rh-legend-item">
+                <a href="{{ $s['type'] !== 'Non renseigné' ? route('rh.employees.index', ['statut' => 1, 'type_contrat' => $s['type']]) : route('rh.employees.index', ['statut' => 1]) }}" class="rh-legend-item" title="Voir les employés">
                     <span class="rh-legend-key"><span class="rh-legend-dot" style="background:{{ $s['color'] }};"></span>{{ \Illuminate\Support\Str::limit($s['type'], 20) }}</span>
                     <span><span class="rh-legend-val">{{ $s['n'] }}</span><span class="rh-legend-pct">{{ $s['pct'] }}%</span></span>
-                </div>
+                </a>
                 @empty
                 <div class="rh-empty" style="padding:.5rem 0;">Aucune donnée</div>
                 @endforelse
@@ -536,7 +546,7 @@
             <div class="rh-cdd-row">
                 <div class="rh-cdd-head">
                     <div class="rh-cdd-name">
-                        <a href="{{ route('rh.employees.show', $emp) }}">{{ $emp->prenoms }} {{ $emp->noms }}</a>
+                        <a href="{{ route('rh.employees.show', $emp) }}" class="stretched-link">{{ $emp->prenoms }} {{ $emp->noms }}</a>
                     </div>
                     <span class="rh-cdd-jrs" style="color:{{ $color }};"><i class="fas fa-clock"></i> {{ $jrs }}j</span>
                 </div>
@@ -653,7 +663,7 @@
             @endphp
             <div class="rh-list-row">
                 <div class="rh-list-row-main">
-                    <a href="{{ route('rh.absences.show', $a) }}">{{ \Illuminate\Support\Str::limit($a->label ?: 'Absence #'.$a->id, 42) }}</a>
+                    <a href="{{ route('rh.absences.show', $a) }}" class="stretched-link">{{ \Illuminate\Support\Str::limit($a->label ?: 'Absence #'.$a->id, 42) }}</a>
                     <div class="rh-list-row-meta">
                         @if($a->employee)<i class="fas fa-user"></i> {{ $a->employee->prenoms }} {{ $a->employee->noms }}@endif
                         @if($a->debut) · Du {{ \Carbon\Carbon::parse($a->debut)->format('d/m') }}@endif
@@ -684,7 +694,7 @@
             @forelse($derniersEmbauches as $emp)
             <div class="rh-list-row">
                 <div class="rh-list-row-main">
-                    <a href="{{ route('rh.employees.show', $emp) }}">{{ $emp->prenoms }} {{ $emp->noms }}</a>
+                    <a href="{{ route('rh.employees.show', $emp) }}" class="stretched-link">{{ $emp->prenoms }} {{ $emp->noms }}</a>
                     <div class="rh-list-row-meta">
                         {{ $emp->poste ?: '—' }} @if($emp->departement) · {{ $emp->departement }}@endif
                     </div>
@@ -714,7 +724,7 @@
         </div>
         <div class="rh-card-tight" style="max-height:280px; overflow-y:auto;">
             @forelse($anniversairesMois as $emp)
-            <div class="rh-birthday">
+            <a href="{{ route('rh.employees.show', $emp) }}" class="rh-birthday">
                 <div class="rh-birthday-day">{{ \Carbon\Carbon::parse($emp->date_naissance)->format('d') }}</div>
                 <div class="rh-birthday-info">
                     <div class="rh-birthday-name">{{ $emp->prenoms }} {{ $emp->noms }}</div>
@@ -722,7 +732,7 @@
                 </div>
                 @php $age = \Carbon\Carbon::parse($emp->date_naissance)->age; @endphp
                 <span class="rh-badge rh-badge-mute">{{ $age }} ans</span>
-            </div>
+            </a>
             @empty
             <div class="rh-empty"><i class="fas fa-cake-candles"></i>Aucun anniversaire ce mois</div>
             @endforelse
@@ -740,37 +750,37 @@
         <div class="rh-card-bd">
             <div class="row g-2 text-center">
                 <div class="col-6 col-md-4">
-                    <a href="{{ route('rh.recrutements.index') }}" style="display:block; padding:.65rem .35rem; border:1px solid var(--rh-line-2); border-radius:6px; text-decoration:none;">
+                    <a href="{{ route('rh.recrutements.index', ['statut' => 0]) }}" class="rh-act-tile" style="display:block; padding:.65rem .35rem; border:1px solid var(--rh-line-2); border-radius:6px; text-decoration:none;">
                         <div style="font-size:1.5rem; font-weight:800; color:var(--rh-info);">{{ $recrutementsOuverts }}</div>
                         <div style="font-size:.68rem; color:var(--rh-mute); text-transform:uppercase; letter-spacing:.05em; font-weight:700;">Recrutements</div>
                     </a>
                 </div>
                 <div class="col-6 col-md-4">
-                    <a href="{{ route('rh.missions.index') }}" style="display:block; padding:.65rem .35rem; border:1px solid var(--rh-line-2); border-radius:6px; text-decoration:none;">
+                    <a href="{{ route('rh.missions.index', ['statut' => 1]) }}" class="rh-act-tile" style="display:block; padding:.65rem .35rem; border:1px solid var(--rh-line-2); border-radius:6px; text-decoration:none;">
                         <div style="font-size:1.5rem; font-weight:800; color:var(--rh-brand);">{{ $missionsActives }}</div>
                         <div style="font-size:.68rem; color:var(--rh-mute); text-transform:uppercase; letter-spacing:.05em; font-weight:700;">Missions</div>
                     </a>
                 </div>
                 <div class="col-6 col-md-4">
-                    <a href="{{ route('rh.evaluations-performance.index') }}" style="display:block; padding:.65rem .35rem; border:1px solid var(--rh-line-2); border-radius:6px; text-decoration:none;">
+                    <a href="{{ route('rh.evaluations-performance.index') }}" class="rh-act-tile" style="display:block; padding:.65rem .35rem; border:1px solid var(--rh-line-2); border-radius:6px; text-decoration:none;">
                         <div style="font-size:1.5rem; font-weight:800; color:var(--rh-accent);">{{ $evaluationsEnCours }}</div>
                         <div style="font-size:.68rem; color:var(--rh-mute); text-transform:uppercase; letter-spacing:.05em; font-weight:700;">Évaluations</div>
                     </a>
                 </div>
                 <div class="col-6 col-md-4">
-                    <a href="{{ route('rh.sanctions.index') }}" style="display:block; padding:.65rem .35rem; border:1px solid var(--rh-line-2); border-radius:6px; text-decoration:none;">
+                    <a href="{{ route('rh.sanctions.index') }}" class="rh-act-tile" style="display:block; padding:.65rem .35rem; border:1px solid var(--rh-line-2); border-radius:6px; text-decoration:none;">
                         <div style="font-size:1.5rem; font-weight:800; color:var(--rh-warn);">{{ $sanctionsActives }}</div>
                         <div style="font-size:.68rem; color:var(--rh-mute); text-transform:uppercase; letter-spacing:.05em; font-weight:700;">Sanctions</div>
                     </a>
                 </div>
                 <div class="col-6 col-md-4">
-                    <a href="{{ route('rh.departs.index') }}" style="display:block; padding:.65rem .35rem; border:1px solid var(--rh-line-2); border-radius:6px; text-decoration:none;">
+                    <a href="{{ route('rh.departs.index', ['statut' => 1]) }}" class="rh-act-tile" style="display:block; padding:.65rem .35rem; border:1px solid var(--rh-line-2); border-radius:6px; text-decoration:none;">
                         <div style="font-size:1.5rem; font-weight:800; color:var(--rh-danger);">{{ $departsEnCours }}</div>
                         <div style="font-size:.68rem; color:var(--rh-mute); text-transform:uppercase; letter-spacing:.05em; font-weight:700;">Départs</div>
                     </a>
                 </div>
                 <div class="col-6 col-md-4">
-                    <a href="{{ route('rh.employees.index') }}" style="display:block; padding:.65rem .35rem; border:1px solid var(--rh-line-2); border-radius:6px; text-decoration:none;">
+                    <a href="{{ route('rh.departs.index') }}" class="rh-act-tile" style="display:block; padding:.65rem .35rem; border:1px solid var(--rh-line-2); border-radius:6px; text-decoration:none;">
                         <div style="font-size:1.5rem; font-weight:800; color:var(--rh-mute);">{{ $departsMois }}</div>
                         <div style="font-size:.68rem; color:var(--rh-mute); text-transform:uppercase; letter-spacing:.05em; font-weight:700;">Départs / mois</div>
                     </a>

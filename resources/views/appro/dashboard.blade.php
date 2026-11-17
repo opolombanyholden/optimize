@@ -177,6 +177,20 @@
 .ap-donut-center span { font-size: .68rem; color: var(--ap-mute); text-transform: uppercase; letter-spacing: .05em; margin-top: .2rem; }
 .ap-donut-legend { flex: 1; min-width: 160px; display: flex; flex-direction: column; gap: .55rem; }
 .ap-legend-item { display: flex; align-items: center; justify-content: space-between; font-size: .78rem; }
+/* Éléments cliquables : même apparence, lien vers la liste ou la fiche */
+a.ap-legend-item, a.ap-podium-row, a.ap-int-case, a.ap-pied-lien { text-decoration: none; color: inherit; cursor: pointer; border-radius: 6px; transition: background .15s; }
+a.ap-legend-item { padding: .15rem .3rem; margin: 0 -.3rem; }
+a.ap-podium-row { padding: .25rem .35rem; margin: 0 -.35rem; }
+a.ap-int-case { display: block; }
+a.ap-legend-item:hover, a.ap-podium-row:hover, a.ap-int-case:hover { background: #F8FAFC; }
+a.ap-pied-lien:hover { color: var(--ap-primary); }
+a.ap-legend-item:focus-visible, a.ap-podium-row:focus-visible, a.ap-int-case:focus-visible, a.ap-pied-lien:focus-visible,
+.ap-list-row-main a:focus-visible, a.ap-contrat-obj:focus-visible { outline: 2px solid var(--ap-primary, #4F46E5); outline-offset: 2px; }
+/* Toute la ligne ouvre la fiche (lien du titre étiré) */
+.ap-list-row, .ap-contrat-row { position: relative; }
+.ap-list-row-main a::after, a.ap-contrat-obj::after { content: ''; position: absolute; inset: 0; }
+.ap-list-row, .ap-contrat-row { cursor: pointer; }
+.ap-contrat-row:hover { background: #FAFAFA; }
 .ap-legend-key { display: inline-flex; align-items: center; gap: .5rem; color: var(--ap-ink-2); }
 .ap-legend-dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
 .ap-legend-val { font-weight: 700; color: var(--ap-ink); }
@@ -258,11 +272,11 @@
 {{-- ═════════════════ PRIORITY BAR ═════════════════ --}}
 @php
     $alerts = collect();
-    if ($stockRupture > 0) $alerts->push(['type'=>'danger', 'ico'=>'fa-boxes-stacked', 'title'=>$stockRupture.' rupture'.($stockRupture>1?'s':'').' de stock', 'sub'=>'Réapprovisionnement urgent', 'url'=>route('referentiel.catalogue.index').'?stock=rupture']);
+    if ($stockRupture > 0) $alerts->push(['type'=>'danger', 'ico'=>'fa-boxes-stacked', 'title'=>$stockRupture.' rupture'.($stockRupture>1?'s':'').' de stock', 'sub'=>'Réapprovisionnement urgent', 'url'=>route('referentiel.catalogue.index', ['stock' => 'rupture'])]);
     if ($demandesRetard > 0) $alerts->push(['type'=>'warn', 'ico'=>'fa-hourglass-half', 'title'=>$demandesRetard.' demande'.($demandesRetard>1?'s':'').' en retard', 'sub'=>'En attente depuis > 3 jours', 'url'=>route('appro.commandes-internes.index')]);
     if ($facturesEchues > 0) $alerts->push(['type'=>'danger', 'ico'=>'fa-file-invoice-dollar', 'title'=>$facturesEchues.' facture'.($facturesEchues>1?'s':'').' échue'.($facturesEchues>1?'s':''), 'sub'=>'Échéance dépassée', 'url'=>route('finance.factures.index')]);
     if ($contratsProcheExpiration > 0) $alerts->push(['type'=>'warn', 'ico'=>'fa-file-signature', 'title'=>$contratsProcheExpiration.' engagement'.($contratsProcheExpiration>1?'s':'').' à renouveler', 'sub'=>'Expiration < 60 jours', 'url'=>route('appro.contrats.index').'?expiration=proche']);
-    if ($ticketsSignales > 0) $alerts->push(['type'=>'info', 'ico'=>'fa-triangle-exclamation', 'title'=>$ticketsSignales.' ticket'.($ticketsSignales>1?'s':'').' à prendre en charge', 'sub'=>'Dysfonctionnements ouverts', 'url'=>route('mg.dysfonctionnements.index')]);
+    if ($ticketsSignales > 0) $alerts->push(['type'=>'info', 'ico'=>'fa-triangle-exclamation', 'title'=>$ticketsSignales.' ticket'.($ticketsSignales>1?'s':'').' à prendre en charge', 'sub'=>'Dysfonctionnements ouverts', 'url'=>route('mg.dysfonctionnements.index', ['statut' => \App\Models\Dysfonctionnement::STATUT_SIGNALE])]);
 @endphp
 @if($alerts->count())
 <div class="ap-alerts">
@@ -390,7 +404,7 @@
         </div>
         <div class="ap-podium">
             @forelse($topFournisseurs as $i => $f)
-            <div class="ap-podium-row">
+            <a href="{{ route('appro.commandes.index', ['fournisseur' => $f->fournisseur_id]) }}" class="ap-podium-row" title="Commandes de ce fournisseur">
                 <div class="ap-podium-rank">{{ $i+1 }}</div>
                 <div class="ap-podium-info">
                     <div class="ap-podium-name">{{ $f->fournisseur->raison_sociale ?? $f->fournisseur->nom ?? '—' }}</div>
@@ -400,7 +414,7 @@
                     <strong>{{ number_format($f->total / 1000, 0, ',', ' ') }} K</strong>
                     <span>{{ $f->nb }} cmd</span>
                 </div>
-            </div>
+            </a>
             @empty
             <div class="ap-empty"><i class="fas fa-building"></i>Aucune commande sur 12 mois</div>
             @endforelse
@@ -453,18 +467,18 @@
                 </div>
             </div>
             <div class="ap-donut-legend">
-                <div class="ap-legend-item">
+                <a href="{{ route('referentiel.catalogue.index', ['type' => \App\Models\Produit::TYPE_BIEN]) }}" class="ap-legend-item">
                     <span class="ap-legend-key"><span class="ap-legend-dot" style="background:#059669;"></span>Stock OK</span>
                     <span><span class="ap-legend-val">{{ $stockOk }}</span><span class="ap-legend-pct">{{ round($pctOk * 100) }}%</span></span>
-                </div>
-                <div class="ap-legend-item">
+                </a>
+                <a href="{{ route('referentiel.catalogue.index', ['alerte' => 'oui']) }}" class="ap-legend-item">
                     <span class="ap-legend-key"><span class="ap-legend-dot" style="background:#D97706;"></span>Seuil alerte</span>
                     <span><span class="ap-legend-val">{{ $stockAlerte }}</span><span class="ap-legend-pct">{{ round($pctAl * 100) }}%</span></span>
-                </div>
-                <div class="ap-legend-item">
+                </a>
+                <a href="{{ route('referentiel.catalogue.index', ['stock' => 'rupture']) }}" class="ap-legend-item">
                     <span class="ap-legend-key"><span class="ap-legend-dot" style="background:#DC2626;"></span>Rupture</span>
                     <span><span class="ap-legend-val">{{ $stockRupture }}</span><span class="ap-legend-pct">{{ round($pctRu * 100) }}%</span></span>
-                </div>
+                </a>
             </div>
         </div>
     </div>
@@ -616,27 +630,27 @@
         <div class="ap-card-bd">
             <div class="row g-2 text-center">
                 <div class="col-4">
-                    <div style="padding:.5rem; border:1px solid var(--ap-line-2); border-radius:6px;">
+                    <a href="{{ route('mg.interventions.index', ['statut' => \App\Models\Intervention::STATUT_PLANIFIEE]) }}" class="ap-int-case" style="padding:.5rem; border:1px solid var(--ap-line-2); border-radius:6px;">
                         <div style="font-size:1.4rem; font-weight:800; color:var(--ap-info);">{{ $interventionsPlanifiees }}</div>
                         <div style="font-size:.7rem; color:var(--ap-mute); text-transform:uppercase; letter-spacing:.05em; font-weight:700;">Planifiées</div>
-                    </div>
+                    </a>
                 </div>
                 <div class="col-4">
-                    <div style="padding:.5rem; border:1px solid var(--ap-line-2); border-radius:6px;">
+                    <a href="{{ route('mg.interventions.index', ['statut' => \App\Models\Intervention::STATUT_EN_COURS]) }}" class="ap-int-case" style="padding:.5rem; border:1px solid var(--ap-line-2); border-radius:6px;">
                         <div style="font-size:1.4rem; font-weight:800; color:var(--ap-warn);">{{ $interventionsEnCours }}</div>
                         <div style="font-size:.7rem; color:var(--ap-mute); text-transform:uppercase; letter-spacing:.05em; font-weight:700;">En cours</div>
-                    </div>
+                    </a>
                 </div>
                 <div class="col-4">
-                    <div style="padding:.5rem; border:1px solid var(--ap-line-2); border-radius:6px;">
+                    <a href="{{ route('mg.interventions.index', ['statut' => \App\Models\Intervention::STATUT_TERMINEE]) }}" class="ap-int-case" style="padding:.5rem; border:1px solid var(--ap-line-2); border-radius:6px;">
                         <div style="font-size:1.4rem; font-weight:800; color:var(--ap-ok);">{{ $interventionsTerminees }}</div>
                         <div style="font-size:.7rem; color:var(--ap-mute); text-transform:uppercase; letter-spacing:.05em; font-weight:700;">Terminées</div>
-                    </div>
+                    </a>
                 </div>
             </div>
             <div style="margin-top:.85rem; padding-top:.85rem; border-top:1px dashed var(--ap-line); font-size:.78rem; color:var(--ap-mute-2); display:flex; justify-content:space-between;">
-                <span><i class="fas fa-building"></i> {{ $immobilisationsTotal }} immobilisations suivies</span>
-                <span><i class="fas fa-users"></i> {{ $totalFournisseurs }} fournisseurs</span>
+                <a href="{{ route('mg.immobilisations.index') }}" class="ap-pied-lien"><i class="fas fa-building"></i> {{ $immobilisationsTotal }} immobilisations suivies</a>
+                <a href="{{ route('appro.fournisseurs.index') }}" class="ap-pied-lien"><i class="fas fa-users"></i> {{ $totalFournisseurs }} fournisseurs</a>
             </div>
         </div>
     </div>

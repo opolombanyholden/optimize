@@ -135,6 +135,11 @@ Les anciennes tables ERP (`absences`, `commande_fournisseurs`, `dysfonctionnemen
 - `projet._partials.modales-cloture` — workflow validation
 - `projet._partials.modales-protection` — demandes modif/suppression
 
+### Tableaux de bord cliquables
+- Chaque chiffre mène à la liste correspondante, filtrée seulement si l'index lit vraiment le paramètre ; chaque ligne mène à sa fiche (`<a class="x">` qui garde le style de la carte, pas de `onclick`).
+- Ne lier que vers ce que le lecteur peut ouvrir (`@can`) ; sur l'accueil, chiffres et listes passent par la portée « propre » et `Visibilite::restreindre` pour qu'un clic donne la même liste que le chiffre.
+- Blade : une directive collée à une lettre (`@endif@if`, `mois@else`) n'est pas compilée → toujours une espace avant `@`.
+
 ### Sidebar contextuel
 Variable `$mod` détectée par `request()->routeIs(...)` dans `resources/views/layouts/partials/sidebar.blade.php`. Quand on ajoute des routes dans un nouveau sous-ensemble, mettre à jour la détection.
 

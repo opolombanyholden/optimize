@@ -79,6 +79,7 @@ class RhDashboardController extends Controller
                 ->whereIn('statut', [1, 2])->sum('net_a_payer');
             $masseSix[] = [
                 'label'   => $d->locale('fr')->isoFormat('MMM'),
+                'mois'    => $d->month,
                 'montant' => $brut,
             ];
         }

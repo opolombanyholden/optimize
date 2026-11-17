@@ -1,5 +1,14 @@
 @extends('layouts.app')
 @section('title', 'Tableau de bord — Stock')
+@push('styles')
+<style>
+a.stock-carte-lien { color: inherit; text-decoration: none; cursor: pointer; transition: box-shadow .15s, transform .15s; }
+a.stock-carte-lien:hover { box-shadow: 0 4px 14px rgba(15,23,42,.08); transform: translateY(-1px); }
+a.stock-carte-lien:focus-visible, .stock-ligne-lien a:focus-visible { outline: 2px solid #4F46E5; outline-offset: 2px; }
+tr.stock-ligne-lien { position: relative; cursor: pointer; }
+tr.stock-ligne-lien:hover > td { background: #F8FAFC; }
+</style>
+@endpush
 @section('content')
 <div class="page-header d-flex justify-content-between align-items-start mb-4">
     <div><h1 class="h3 mb-1"><i class="fas fa-boxes-stacked text-muted me-2"></i> Gestion des stocks</h1>
@@ -12,14 +21,14 @@
 </div>
 
 <div class="row g-3 mb-4">
-    <div class="col-md-3"><div class="card data-card p-3"><small class="text-muted">Ruptures</small>
-        <h3 class="mb-0 text-danger">{{ $nbRuptures }}</h3></div></div>
-    <div class="col-md-3"><div class="card data-card p-3"><small class="text-muted">Alertes</small>
-        <h3 class="mb-0 text-warning">{{ $nbAlertes }}</h3></div></div>
-    <div class="col-md-3"><div class="card data-card p-3"><small class="text-muted">Valeur du stock (XAF)</small>
-        <h3 class="mb-0">{{ number_format((float) $valeurStock, 0, ',', ' ') }}</h3></div></div>
-    <div class="col-md-3"><div class="card data-card p-3"><small class="text-muted">Emplacements actifs</small>
-        <h3 class="mb-0">{{ $nbEmplacements }}</h3></div></div>
+    <div class="col-md-3"><a href="{{ route('referentiel.catalogue.index', ['stock' => 'rupture']) }}" class="card data-card p-3 stock-carte-lien"><small class="text-muted">Ruptures</small>
+        <h3 class="mb-0 text-danger">{{ $nbRuptures }}</h3></a></div>
+    <div class="col-md-3"><a href="{{ route('referentiel.catalogue.index', ['alerte' => 'oui']) }}" class="card data-card p-3 stock-carte-lien"><small class="text-muted">Alertes</small>
+        <h3 class="mb-0 text-warning">{{ $nbAlertes }}</h3></a></div>
+    <div class="col-md-3"><a href="{{ route('referentiel.catalogue.index', ['type' => \App\Models\Produit::TYPE_BIEN]) }}" class="card data-card p-3 stock-carte-lien"><small class="text-muted">Valeur du stock (XAF)</small>
+        <h3 class="mb-0">{{ number_format((float) $valeurStock, 0, ',', ' ') }}</h3></a></div>
+    <div class="col-md-3"><a href="{{ route('appro.stock.emplacements') }}" class="card data-card p-3 stock-carte-lien"><small class="text-muted">Emplacements actifs</small>
+        <h3 class="mb-0">{{ $nbEmplacements }}</h3></a></div>
 </div>
 
 <div class="row g-3">
@@ -32,16 +41,16 @@
                 <thead class="table-light"><tr><th>Article</th><th>Famille</th><th class="text-end">Stock</th><th>État</th></tr></thead>
                 <tbody>
                     @foreach($ruptures as $p)
-                        <tr>
-                            <td><code class="small">{{ $p->code }}</code> {{ $p->designation }}</td>
+                        <tr class="stock-ligne-lien">
+                            <td><a href="{{ route('referentiel.catalogue.show', $p) }}" class="stretched-link text-reset text-decoration-none"><code class="small">{{ $p->code }}</code> {{ $p->designation }}</a></td>
                             <td><small>{{ $p->famille?->libelle ?? '—' }}</small></td>
                             <td class="text-end fw-bold text-danger">{{ number_format((float) $p->stock_actuel, 2, ',', ' ') }}</td>
                             <td><span class="badge bg-danger">Rupture</span></td>
                         </tr>
                     @endforeach
                     @foreach($alertes->reject(fn($a) => $a->etat_stock === 'rupture')->take(10) as $p)
-                        <tr>
-                            <td><code class="small">{{ $p->code }}</code> {{ $p->designation }}</td>
+                        <tr class="stock-ligne-lien">
+                            <td><a href="{{ route('referentiel.catalogue.show', $p) }}" class="stretched-link text-reset text-decoration-none"><code class="small">{{ $p->code }}</code> {{ $p->designation }}</a></td>
                             <td><small>{{ $p->famille?->libelle ?? '—' }}</small></td>
                             <td class="text-end fw-bold text-warning">{{ number_format((float) $p->stock_actuel, 2, ',', ' ') }}</td>
                             <td><span class="badge bg-warning text-dark">Alerte</span></td>
@@ -64,9 +73,9 @@
                 <thead class="table-light"><tr><th>Date</th><th>Article</th><th>Type</th><th class="text-end">Qté</th><th>Emplacement</th></tr></thead>
                 <tbody>
                     @foreach($derniers as $m)
-                        <tr>
+                        <tr class="{{ $m->produit_id ? 'stock-ligne-lien' : '' }}">
                             <td><small>{{ $m->created_at?->format('d/m H:i') }}</small></td>
-                            <td><small>{{ $m->produit?->designation }}</small></td>
+                            <td><small>@if($m->produit_id)<a href="{{ route('appro.stock.mouvements', ['produit' => $m->produit_id]) }}" class="stretched-link text-reset text-decoration-none" title="Mouvements de cet article">{{ $m->produit?->designation }}</a>@else{{ $m->produit?->designation }}@endif</small></td>
                             <td><span class="badge bg-{{ $m->type_couleur }}">{{ \App\Models\ProduitMouvement::TYPES[$m->type] ?? $m->type }}</span></td>
                             <td class="text-end fw-semibold">{{ $m->type === 'sortie' ? '-' : '+' }}{{ number_format((float) $m->quantite, 2, ',', ' ') }}</td>
                             <td><small>{{ $m->emplacement?->libelle ?? '—' }}</small></td>

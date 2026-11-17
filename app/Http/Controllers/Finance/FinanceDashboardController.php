@@ -46,6 +46,7 @@ class FinanceDashboardController extends Controller
                 ->sortByDesc('engagement')
                 ->take(5)
                 ->map(fn($l) => [
+                    'id'      => $l->getKey(),
                     'libelle' => $l->commentaire ?: 'Ligne #'.$l->id_budgetligne,
                     'budget'  => (float) $l->budget_total,
                     'engage'  => (float) $l->engagement,
@@ -120,6 +121,8 @@ class FinanceDashboardController extends Controller
                 ->sum('montant_tc');
             $depensesMois[] = [
                 'label'   => $d->locale('fr')->isoFormat('MMM'),
+                'debut'   => $d->copy()->startOfMonth()->toDateString(),
+                'fin'     => $d->copy()->endOfMonth()->toDateString(),
                 'montant' => $montant,
             ];
         }

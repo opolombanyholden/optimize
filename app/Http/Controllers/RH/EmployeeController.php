@@ -22,6 +22,7 @@ class EmployeeController extends Controller
             ->when($request->search, fn($q, $s) => $q->where(fn($w) => $w->where('noms', 'ilike', "%{$s}%")->orWhere('prenoms', 'ilike', "%{$s}%")->orWhere('matricule', 'ilike', "%{$s}%")->orWhere('nip', 'ilike', "%{$s}%")))
             ->when($request->statut, fn($q, $s) => $q->where('statut', $s))
             ->when($request->departement, fn($q, $d) => $q->where('departement', $d))
+            ->when($request->type_contrat, fn($q, $t) => $q->where('type_contrat', $t))
             ->orderBy('noms')
             ->paginate(15);
 
