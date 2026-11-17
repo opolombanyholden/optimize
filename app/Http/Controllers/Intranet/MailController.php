@@ -46,6 +46,7 @@ class MailController extends Controller
         $dossier = (string) $request->query('dossier', 'INBOX');
         $page    = max(1, (int) $request->query('page', 1));
         $q       = trim((string) $request->query('q', ''));
+        $filtres = self::filtresListe($request);
 
         $dossiers = [];
         $liste = ['total' => 0, 'messages' => []];
@@ -53,7 +54,9 @@ class MailController extends Controller
         try {
             $boite = app(BoiteMail::class, ['compte' => $compte]);
             $dossiers = $boite->dossiers();
-            $liste = $boite->lister($dossier, $page, self::PAR_PAGE, $q ?: null);
+            $role = collect($dossiers)->firstWhere('nom', $dossier)['role'] ?? null;
+            $liste = $boite->lister($dossier, $page, self::PAR_PAGE, $q ?: null,
+                $filtres + ['sens' => in_array($role, ['sent', 'drafts'], true) ? 'a' : 'de'], $filtres['tri'] ?? 'date_desc');
             if ($dossier === 'INBOX') $this->memoriserNonLus($compte, $boite->nonLus());
             $this->noterSucces($compte);
         } catch (MailException $e) {
@@ -69,7 +72,22 @@ class MailController extends Controller
             ->get()->keyBy('message_id');
         $nbATraiter = $this->requeteATraiter($request->user())->count();
 
-        return view('intranet.mails.index', compact('comptes', 'compte', 'dossier', 'dossiers', 'liste', 'page', 'pages', 'q', 'erreur', 'suivis', 'nbATraiter'));
+        // Paramètres de la liste à conserver (pages, suppression) : recherche, filtres et tri
+        $etat = array_filter(['q' => $q] + $filtres, fn($v) => $v !== null && $v !== '');
+
+        return view('intranet.mails.index', compact('comptes', 'compte', 'dossier', 'dossiers', 'liste', 'page', 'pages', 'q', 'erreur', 'suivis', 'nbATraiter', 'filtres', 'etat'));
+    }
+
+    /** Filtres et tri de la liste des mails lus dans la requête (valeurs invalides ignorées). */
+    private static function filtresListe(Request $request): array
+    {
+        $texte = fn(string $cle) => mb_substr(trim((string) $request->input($cle, '')), 0, 120) ?: null;
+        $jour = fn(string $cle) => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->input($cle)) ? (string) $request->input($cle) : null;
+        $tri = (string) $request->input('tri', '');
+        $f = ['de' => $texte('de'), 'objet' => $texte('objet'), 'du' => $jour('du'), 'au' => $jour('au'),
+              'tri' => isset(BoiteMail::TRIS[$tri]) && $tri !== 'date_desc' ? $tri : null];
+        if ($f['du'] && $f['au'] && $f['du'] > $f['au']) [$f['du'], $f['au']] = [$f['au'], $f['du']];
+        return $f;
     }
 
     /** Vue « À traiter » : mails classés à traiter / en attente, ou prioritaires non traités (tous comptes). */
@@ -1009,6 +1027,7 @@ class MailController extends Controller
             'page'    => 'nullable|integer|min:1',
             'q'       => 'nullable|string|max:255',
         ], ['uids.required' => 'Cochez au moins un message.']);
+        $filtres = self::filtresListe($request);
         try {
             $r = app(BoiteMail::class, ['compte' => $compte])->supprimerPlusieurs($data['dossier'], $data['uids']);
         } catch (MailException $e) {
@@ -1019,7 +1038,7 @@ class MailController extends Controller
         $message = $n === 0 ? 'Aucun message supprimé (déjà supprimés ailleurs ?).'
             : ($r['corbeille'] ? ($n > 1 ? "$n messages déplacés dans la corbeille." : 'Message déplacé dans la corbeille.')
                                : ($n > 1 ? "$n messages supprimés définitivement." : 'Message supprimé définitivement.'));
-        return redirect()->route('intranet.mails.index', array_filter(['compte' => $compte->id, 'dossier' => $data['dossier'], 'q' => $data['q'] ?? null, 'page' => $data['page'] ?? null]))
+        return redirect()->route('intranet.mails.index', array_filter(['compte' => $compte->id, 'dossier' => $data['dossier'], 'q' => $data['q'] ?? null, 'page' => $data['page'] ?? null] + $filtres))
             ->with($n ? 'success' : 'error', $message);
     }
 

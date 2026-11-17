@@ -9,6 +9,14 @@
     $aCorbeille = collect($dossiers)->contains('role', 'trash');
     $estCorbeille = ($dossierCourant['role'] ?? null) === 'trash';
     $definitif = $estCorbeille || !$aCorbeille;
+    // Filtres : le correspondant est l'expéditeur, ou le destinataire dans les dossiers d'envoi
+    $libCorresp = $estEnvoyes ? 'Destinataire' : 'Expéditeur';
+    $tris = ['date_desc' => 'Plus récents', 'date_asc' => 'Plus anciens',
+             'de_asc' => $libCorresp.' A → Z', 'de_desc' => $libCorresp.' Z → A',
+             'objet_asc' => 'Objet A → Z', 'objet_desc' => 'Objet Z → A'];
+    $triCourant = $filtres['tri'] ?? 'date_desc';
+    $nbFiltres = collect([$filtres['de'], $filtres['objet'], $filtres['du'] || $filtres['au'] ? 1 : null])->filter()->count();
+    $chercheOuFiltre = $q || $nbFiltres;
 @endphp
 
 @section('title', $titre.' — Mails')
@@ -32,12 +40,18 @@
             <h1 class="h6 mb-0 me-auto fw-bold" style="color:#1E293B;">{{ $titre }}
                 <span class="text-muted fw-normal" style="font-size:.78rem;">· {{ $liste['total'] }} message(s)</span>
             </h1>
-            <form method="GET" class="d-flex gap-1">
-                <input type="hidden" name="compte" value="{{ $compte->id }}">
-                <input type="hidden" name="dossier" value="{{ $dossier }}">
-                <input type="search" name="q" value="{{ $q }}" class="form-control form-control-sm" style="width:220px;" placeholder="Rechercher…">
-                <button class="btn btn-sm btn-outline-secondary" title="Rechercher"><i class="fas fa-search"></i></button>
-            </form>
+            <div class="d-flex gap-1 flex-wrap wm-outils">
+                <input type="search" name="q" form="wmFiltres" value="{{ $q }}" class="form-control form-control-sm wm-recherche" placeholder="Rechercher…" aria-label="Rechercher dans les mails">
+                <button class="btn btn-sm btn-outline-secondary" form="wmFiltres" title="Rechercher"><i class="fas fa-search"></i></button>
+                <select name="tri" form="wmFiltres" class="form-select form-select-sm wm-tri" aria-label="Trier les mails" onchange="this.form.submit()">
+                    @foreach($tris as $cle => $lib)
+                    <option value="{{ $cle }}" @selected($triCourant === $cle)>{{ $lib }}</option>
+                    @endforeach
+                </select>
+                <button type="button" class="btn btn-sm {{ $nbFiltres ? 'btn-primary' : 'btn-outline-secondary' }}" data-bs-toggle="collapse" data-bs-target="#wmPanneauFiltres" aria-expanded="{{ $nbFiltres ? 'true' : 'false' }}" aria-controls="wmPanneauFiltres">
+                    <i class="fas fa-filter me-1"></i>Filtres @if($nbFiltres)<span class="badge text-bg-light ms-1">{{ $nbFiltres }}</span>@endif
+                </button>
+            </div>
             <a href="{{ route('intranet.mails.index', ['compte' => $compte->id, 'dossier' => $dossier]) }}" class="btn btn-sm btn-outline-secondary" title="Actualiser"><i class="fas fa-rotate-right"></i></a>
             @if($estCorbeille && !empty($liste['messages']))
             <form action="{{ route('intranet.mails.vider-corbeille', $compte) }}" method="POST" onsubmit="return confirm('Vider la corbeille ? Ses {{ $liste['total'] }} message(s) seront supprimés définitivement.');">@csrf
@@ -45,6 +59,41 @@
             </form>
             @endif
         </div>
+
+        <div class="collapse {{ $nbFiltres ? 'show' : '' }}" id="wmPanneauFiltres">
+            <form id="wmFiltres" method="GET" action="{{ route('intranet.mails.index') }}" class="wm-filtres">
+                <input type="hidden" name="compte" value="{{ $compte->id }}">
+                <input type="hidden" name="dossier" value="{{ $dossier }}">
+                <div class="wm-filtre">
+                    <label for="wmFDe">{{ $libCorresp }}</label>
+                    <input type="text" id="wmFDe" name="de" value="{{ $filtres['de'] }}" class="form-control form-control-sm" placeholder="Nom ou adresse mail">
+                </div>
+                <div class="wm-filtre">
+                    <label for="wmFObjet">Objet</label>
+                    <input type="text" id="wmFObjet" name="objet" value="{{ $filtres['objet'] }}" class="form-control form-control-sm" placeholder="Mot de l'objet">
+                </div>
+                <div class="wm-filtre wm-filtre-date">
+                    <label for="wmFDu">Du</label>
+                    <input type="date" id="wmFDu" name="du" value="{{ $filtres['du'] }}" class="form-control form-control-sm">
+                </div>
+                <div class="wm-filtre wm-filtre-date">
+                    <label for="wmFAu">Au</label>
+                    <input type="date" id="wmFAu" name="au" value="{{ $filtres['au'] }}" class="form-control form-control-sm">
+                </div>
+                <div class="wm-filtre-actions">
+                    <button class="btn btn-sm btn-primary"><i class="fas fa-check me-1"></i>Filtrer</button>
+                    @if($nbFiltres)
+                    <a href="{{ route('intranet.mails.index', array_filter(['compte' => $compte->id, 'dossier' => $dossier, 'q' => $q ?: null, 'tri' => $filtres['tri']])) }}" class="btn btn-sm btn-outline-secondary">Effacer les filtres</a>
+                    @endif
+                </div>
+            </form>
+        </div>
+
+        @if(!empty($liste['tri_limite']))
+            <div class="alert alert-warning mx-3 mt-2 mb-0 py-2" style="font-size:.8rem;">
+                <i class="fas fa-circle-info me-1"></i>Trop de messages pour les trier par {{ str_starts_with($triCourant, 'objet') ? 'objet' : mb_strtolower($libCorresp) }} : ils sont affichés du plus récent au plus ancien. Affinez avec les filtres (période, {{ mb_strtolower($libCorresp) }}…) pour trier.
+            </div>
+        @endif
 
         @if($erreur)
             <div class="alert alert-danger m-3" style="font-size:.85rem;">
@@ -54,14 +103,14 @@
             </div>
         @elseif(empty($liste['messages']))
             <div class="empty-state">
-                <i class="fas {{ $q ? 'fa-magnifying-glass' : 'fa-inbox' }}"></i>
-                <p>{{ $q ? 'Aucun message ne correspond à « '.$q.' ».' : 'Aucun message dans ce dossier.' }}</p>
+                <i class="fas {{ $chercheOuFiltre ? 'fa-magnifying-glass' : 'fa-inbox' }}"></i>
+                <p>{{ $nbFiltres ? 'Aucun message ne correspond à ces critères.' : ($q ? 'Aucun message ne correspond à « '.$q.' ».' : 'Aucun message dans ce dossier.') }}</p>
             </div>
         @else
             <form id="wmSelection" action="{{ route('intranet.mails.supprimer', $compte) }}" method="POST" data-definitif="{{ $definitif ? 1 : 0 }}">@csrf
             <input type="hidden" name="dossier" value="{{ $dossier }}">
             <input type="hidden" name="page" value="{{ $page }}">
-            @if($q)<input type="hidden" name="q" value="{{ $q }}">@endif
+            @foreach($etat as $cle => $val)<input type="hidden" name="{{ $cle }}" value="{{ $val }}">@endforeach
             <div class="wm-selbar">
                 <input type="checkbox" class="form-check-input wm-check" id="wmTout" title="Tout sélectionner" aria-label="Sélectionner tous les messages de la page">
                 <label for="wmTout" class="wm-selbar-info" id="wmSelInfo">Tout sélectionner</label>
@@ -100,8 +149,8 @@
             <div class="d-flex justify-content-between align-items-center p-3" style="font-size:.8rem;">
                 <span class="text-muted">Page {{ $page }} / {{ $pages }}</span>
                 <div class="btn-group">
-                    <a class="btn btn-sm btn-outline-secondary {{ $page <= 1 ? 'disabled' : '' }}" href="{{ route('intranet.mails.index', ['compte' => $compte->id, 'dossier' => $dossier, 'q' => $q ?: null, 'page' => $page - 1]) }}"><i class="fas fa-chevron-left"></i></a>
-                    <a class="btn btn-sm btn-outline-secondary {{ $page >= $pages ? 'disabled' : '' }}" href="{{ route('intranet.mails.index', ['compte' => $compte->id, 'dossier' => $dossier, 'q' => $q ?: null, 'page' => $page + 1]) }}"><i class="fas fa-chevron-right"></i></a>
+                    <a class="btn btn-sm btn-outline-secondary {{ $page <= 1 ? 'disabled' : '' }}" href="{{ route('intranet.mails.index', ['compte' => $compte->id, 'dossier' => $dossier, 'page' => $page - 1] + $etat) }}"><i class="fas fa-chevron-left"></i></a>
+                    <a class="btn btn-sm btn-outline-secondary {{ $page >= $pages ? 'disabled' : '' }}" href="{{ route('intranet.mails.index', ['compte' => $compte->id, 'dossier' => $dossier, 'page' => $page + 1] + $etat) }}"><i class="fas fa-chevron-right"></i></a>
                 </div>
             </div>
             @endif

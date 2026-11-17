@@ -189,24 +189,48 @@ class BoiteMail
 
     // ═══ Liste ════════════════════════════════════════════════
 
+    /** Tris proposés : clé => [critère IMAP SORT, ordre inverse ?]. */
+    public const TRIS = [
+        'date_desc'  => ['DATE', true],
+        'date_asc'   => ['DATE', false],
+        'de_asc'     => ['FROM', false],
+        'de_desc'    => ['FROM', true],
+        'objet_asc'  => ['SUBJECT', false],
+        'objet_desc' => ['SUBJECT', true],
+    ];
+
+    /** Sans tri côté serveur, au-delà de ce nombre de résultats le tri par expéditeur / objet n'est pas fait (trop lent). */
+    private const TRI_LOCAL_MAX = 400;
+
     /**
-     * Messages d'un dossier, du plus récent au plus ancien.
-     * @return array{total:int, messages:array<int, array>}
+     * Messages d'un dossier, filtrés et triés (par défaut du plus récent au plus ancien).
+     * $filtres : de (adresse ou nom du correspondant), objet, du / au (AAAA-MM-JJ),
+     *            sens = 'a' pour les dossiers d'envoi (le correspondant est alors le destinataire).
+     * @return array{total:int, messages:array<int, array>, tri_limite:bool}
      */
-    public function lister(string $dossier, int $page = 1, int $parPage = 25, ?string $recherche = null): array
+    public function lister(string $dossier, int $page = 1, int $parPage = 25, ?string $recherche = null, array $filtres = [], string $tri = 'date_desc'): array
     {
-        return $this->imap(function () use ($dossier, $page, $parPage, $recherche) {
+        return $this->imap(function () use ($dossier, $page, $parPage, $recherche, $filtres, $tri) {
             $folder = $this->dossierImap($dossier);
+            $tri = isset(self::TRIS[$tri]) ? $tri : 'date_desc';
 
             $requete = $folder->query();
-            $recherche = trim((string) $recherche);
-            $recherche !== '' ? $requete->whereText($recherche) : $requete->whereAll();
+            $propre = fn($v) => trim(preg_replace('/["\\\\\x00-\x1F]+/u', ' ', (string) $v));
+            $criteres = 0;
+            if (($r = $propre($recherche)) !== '') { $requete->whereText($r); $criteres++; }
+            $versA = ($filtres['sens'] ?? 'de') === 'a';
+            if (($v = $propre($filtres['de'] ?? '')) !== '') { $versA ? $requete->whereTo($v) : $requete->whereFrom($v); $criteres++; }
+            if (($v = $propre($filtres['objet'] ?? '')) !== '') { $requete->whereSubject($v); $criteres++; }
+            // Date du mail (en-tête Date, celle affichée), pas la date de réception sur le serveur
+            if ($d = self::jour($filtres['du'] ?? null)) { $requete->where('CUSTOM SENTSINCE '.$d->format('d-M-Y')); $criteres++; }
+            if ($d = self::jour($filtres['au'] ?? null)) { $requete->where('CUSTOM SENTBEFORE '.$d->copy()->addDay()->format('d-M-Y')); $criteres++; }
+            if (!$criteres) $requete->whereAll();
 
-            // UID croissants ≈ ordre d'arrivée → du plus récent au plus ancien
-            $uids = $requete->search()->map(fn($u) => (int) $u)->sortDesc()->values()->all();
+            $uids = $requete->search()->map(fn($u) => (int) $u)->values()->all();
+            [$uids, $triLimite] = $this->trier($folder, $requete->getRawQuery() ?: 'ALL', $uids, $tri, $versA);
             $total = count($uids);
             $tranche = array_slice($uids, ($page - 1) * $parPage, $parPage);
-            if (!$tranche) return ['total' => $total, 'messages' => []];
+            if (!$tranche) return ['total' => $total, 'messages' => [], 'tri_limite' => $triLimite];
 
             $parUid = [];
             $msgs = $folder->query()->whereUidIn($tranche)->setFetchBody(false)->leaveUnread()->get();
@@ -222,8 +246,8 @@ class BoiteMail
                     'uid'     => $uid,
                     'message_id' => $mid !== '' ? '<'.$mid.'>' : null,
                     'sujet'   => trim((string) $m->getSubject()) ?: '(sans objet)',
-                    'de'      => self::adresses($m->getFrom())[0] ?? ['nom' => '', 'email' => ''],
-                    'a'       => self::adresses($m->getTo())[0] ?? ['nom' => '', 'email' => ''],
+                    'de'      => self::adresses($m->getFrom(), $m, 'from')[0] ?? ['nom' => '', 'email' => ''],
+                    'a'       => self::adresses($m->getTo(), $m, 'to')[0] ?? ['nom' => '', 'email' => ''],
                     'date'    => self::date($m),
                     'vu'      => $m->hasFlag('seen'),
                     'suivi'   => $m->hasFlag('flagged'),
@@ -232,8 +256,66 @@ class BoiteMail
                     'pieces'  => str_contains($type, 'multipart/mixed'),
                 ];
             }
-            return ['total' => $total, 'messages' => $messages];
+            return ['total' => $total, 'messages' => $messages, 'tri_limite' => $triLimite];
         });
+    }
+
+    /**
+     * Ordonne les UID trouvés avec la commande SORT du serveur (RFC 5256) si elle existe. Sinon : date → ordre
+     * d'arrivée (UID) ; expéditeur / objet → tri ici en lisant les en-têtes, jusqu'à TRI_LOCAL_MAX résultats.
+     * @return array{0: int[], 1: bool} UID triés, tri demandé non appliqué (trop de résultats)
+     */
+    private function trier(Folder $folder, string $criteres, array $uids, string $tri, bool $versA = false): array
+    {
+        [$cle, $inverse] = self::TRIS[$tri];
+        if ($cle === 'FROM' && $versA) $cle = 'TO';
+        $parUid = function () use ($uids, $inverse) { $inverse ? rsort($uids) : sort($uids); return [$uids, false]; };
+        if (count($uids) < 2) return $parUid();
+
+        $connexion = $this->client()->getConnection();
+        try {
+            $capacites = array_map('strtoupper', array_filter(\Illuminate\Support\Arr::flatten((array) $connexion->getCapabilities()->validatedData()), 'is_string'));
+        } catch (\Throwable) {
+            $capacites = [];
+        }
+        if (in_array('SORT', $capacites, true)) {
+            // Nom affiché plutôt que l'adresse quand le serveur sait le faire (RFC 5957), comme dans la liste
+            if ($cle !== 'SUBJECT' && in_array('SORT=DISPLAY', $capacites, true)) $cle = 'DISPLAY'.$cle;
+            try {
+                $reponse = $connexion->requestAndResponse('UID SORT', ['('.($inverse ? 'REVERSE ' : '').$cle.')', 'UTF-8', $criteres]);
+                foreach ((array) $reponse->data() as $ligne) {
+                    if (is_array($ligne) && ($ligne[0] ?? null) === 'SORT') {
+                        return [array_map('intval', array_slice($ligne, 1)), false];
+                    }
+                }
+            } catch (\Throwable) {
+                // serveur qui annonce SORT mais le refuse : tri local ci-dessous
+            }
+        }
+
+        $cle = preg_replace('/^DISPLAY/', '', $cle);
+        if ($cle === 'DATE') return $parUid();
+        if (count($uids) > self::TRI_LOCAL_MAX) {
+            rsort($uids);
+            return [$uids, true];
+        }
+        $valeurs = [];
+        foreach ($folder->query()->whereUidIn($uids)->setFetchBody(false)->leaveUnread()->get() as $m) {
+            $valeurs[(int) $m->getUid()] = $cle !== 'SUBJECT'
+                ? (function ($a) { return mb_strtolower(($a['nom'] ?? '') !== '' ? $a['nom'] : ($a['email'] ?? '')); })(self::adresses($cle === 'TO' ? $m->getTo() : $m->getFrom(), $m, $cle === 'TO' ? 'to' : 'from')[0] ?? [])
+                : mb_strtolower(preg_replace('/^\s*((re|fwd?|tr|réf)\s*:\s*)+/iu', '', (string) $m->getSubject()));
+        }
+        usort($uids, function ($x, $y) use ($valeurs, $inverse) {
+            $c = strnatcasecmp($valeurs[$x] ?? '', $valeurs[$y] ?? '') ?: $x <=> $y;
+            return $inverse ? -$c : $c;
+        });
+        return [$uids, false];
+    }
+
+    private static function jour(?string $valeur): ?Carbon
+    {
+        if (!$valeur || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $valeur)) return null;
+        try { return Carbon::createFromFormat('Y-m-d', $valeur)->startOfDay(); } catch (\Throwable) { return null; }
     }
 
     // ═══ Lecture ══════════════════════════════════════════════
@@ -296,10 +378,10 @@ class BoiteMail
                 'uid'         => $uid,
                 'dossier'     => $dossier,
                 'sujet'       => trim((string) $m->getSubject()) ?: '(sans objet)',
-                'de'          => self::adresses($m->getFrom()),
-                'repondre_a'  => self::adresses($m->getReplyTo()),
-                'a'           => self::adresses($m->getTo()),
-                'cc'          => self::adresses($m->getCc()),
+                'de'          => self::adresses($m->getFrom(), $m, 'from'),
+                'repondre_a'  => self::adresses($m->getReplyTo(), $m, 'reply-to'),
+                'a'           => self::adresses($m->getTo(), $m, 'to'),
+                'cc'          => self::adresses($m->getCc(), $m, 'cc'),
                 'date'        => self::date($m),
                 'message_id'  => ($id = trim((string) $m->getMessageId(), '<> ')) !== '' ? '<'.$id.'>' : '',
                 'references'  => self::references($m) ?: null,
@@ -453,14 +535,40 @@ class BoiteMail
     // ═══ Décodage ═════════════════════════════════════════════
 
     /** @return array<int, array{nom:string, email:string}> */
-    private static function adresses($attribut): array
+    private static function adresses($attribut, ?Message $m = null, string $champ = ''): array
     {
+        $noms = $m && $champ !== '' ? self::nomsEnTete($m, $champ) : [];
         $res = [];
         foreach ($attribut?->all() ?? [] as $a) {
             if (!is_object($a) || empty($a->mail) || !str_contains($a->mail, '@')) continue;
-            $res[] = ['nom' => trim((string) $a->personal, " \"'"), 'email' => strtolower($a->mail)];
+            $email = strtolower($a->mail);
+            $res[] = ['nom' => $noms[$email] ?? trim((string) $a->personal, " \"'"), 'email' => $email];
         }
         return $res;
+    }
+
+    /**
+     * Noms affichés lus dans l'en-tête brut (From, To…) et décodés par iconv : sans l'extension imap,
+     * la bibliothèque perd les lettres accentuées des noms encodés (« Zoé » → « Zo »).
+     * @return array<string, string> adresse → nom
+     */
+    private static function nomsEnTete(Message $m, string $champ): array
+    {
+        try {
+            $brut = (string) $m->getHeader()?->raw;
+        } catch (\Throwable) {
+            return [];
+        }
+        if ($brut === '' || !preg_match('/^'.preg_quote($champ, '/').':(.*(?:\r?\n[ \t].*)*)/im', $brut, $r)) return [];
+        $ligne = @iconv_mime_decode('X:'.preg_replace('/\r?\n[ \t]+/', ' ', $r[1]), ICONV_MIME_DECODE_CONTINUE_ON_ERROR, 'UTF-8');
+        if (!is_string($ligne) || !mb_check_encoding($ligne, 'UTF-8')) return [];
+        $noms = [];
+        preg_match_all('/(?:"((?:[^"\\\\]|\\\\.)*)"|([^,<>"]*?))\s*<([^<>@\s]+@[^<>\s]+)>/u', substr($ligne, 2), $t, PREG_SET_ORDER);
+        foreach ($t as $x) {
+            $nom = trim(stripslashes(($x[1] ?? '') !== '' ? $x[1] : ($x[2] ?? '')), " \t'");
+            if ($nom !== '') $noms[strtolower(trim($x[3]))] = $nom;
+        }
+        return $noms;
     }
 
     private static function date(Message $m): ?Carbon

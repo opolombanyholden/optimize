@@ -10,6 +10,13 @@
 .wm-folders i { width:16px; text-align:center; font-size:.8rem; }
 .wm-main { background:#fff; border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.06); min-width:0; }
 .wm-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; padding:.75rem 1rem; border-bottom:1px solid #F1F5F9; }
+.wm-recherche { width:200px; }
+.wm-tri { width:auto; min-width:150px; }
+.wm-filtres { display:flex; flex-wrap:wrap; align-items:flex-end; gap:.6rem; padding:.7rem 1rem; background:#F8FAFC; border-bottom:1px solid #F1F5F9; }
+.wm-filtre { display:flex; flex-direction:column; gap:.2rem; flex:1 1 180px; min-width:0; }
+.wm-filtre-date { flex:0 1 150px; }
+.wm-filtre label { font-size:.72rem; font-weight:600; color:#64748B; margin:0; }
+.wm-filtre-actions { display:flex; gap:.4rem; flex-wrap:wrap; }
 .wm-row { display:grid; grid-template-columns:18px 22px 210px 1fr auto 28px; gap:.75rem; align-items:center; padding:.6rem 1rem; border-bottom:1px solid #F1F5F9; color:#475569; text-decoration:none; font-size:.84rem; }
 .wm-lien { display:contents; color:inherit; text-decoration:none; }
 .wm-row.choisi { background:#EEF2FF; }
@@ -32,6 +39,9 @@
 .wm-folders .wm-compteur { margin-left:auto; font-size:.7rem; background:#FEE2E2; color:#B91C1C; border-radius:999px; padding:0 .45rem; font-weight:600; }
 .wm-flag.on { color:#F59E0B; }
 @media (max-width: 991.98px) {
+    .wm-outils { width:100%; }
+    .wm-recherche { flex:1 1 140px; width:auto; }
+    .wm-filtre, .wm-filtre-date { flex:1 1 45%; }
     .wm-wrap { grid-template-columns:1fr; }
     .wm-side { position:static; }
     .wm-folders { display:flex; flex-wrap:wrap; gap:.25rem; }
