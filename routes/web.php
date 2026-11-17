@@ -1340,6 +1340,8 @@ Route::middleware(['auth'])->group(function () {
             // Listes de diffusion (avant les routes {compte}/{uid})
             Route::resource('listes', \App\Http\Controllers\Intranet\MailListeController::class)
                 ->parameters(['listes' => 'liste'])->except('show');
+            Route::post('{compte}/supprimer',                 [$ml, 'supprimerPlusieurs'])->whereNumber('compte')->middleware('throttle:30,1')->name('supprimer');
+            Route::post('{compte}/vider-corbeille',           [$ml, 'viderCorbeille'])->whereNumber('compte')->middleware('throttle:10,1')->name('vider-corbeille');
             Route::post('{compte}/{uid}/classer',             [$ml, 'classer'])->whereNumber('uid')->name('classer');
             Route::post('{compte}/{uid}/crm',                 [$ml, 'journaliserCrm'])->whereNumber('uid')->name('crm');
             Route::get('{compte}/{uid}',                      [$ml, 'show'])->whereNumber('uid')->name('show');

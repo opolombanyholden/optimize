@@ -987,12 +987,55 @@ class MailController extends Controller
         $this->autoriser($request, $compte);
         $dossier = (string) $request->input('dossier', 'INBOX');
         try {
-            app(BoiteMail::class, ['compte' => $compte])->supprimer($dossier, $uid);
+            $boite = app(BoiteMail::class, ['compte' => $compte]);
+            $definitif = in_array($boite->dossierParRole('trash'), [null, $dossier], true);
+            $boite->supprimer($dossier, $uid);
         } catch (MailException $e) {
             return back()->with('error', $e->getMessage());
         }
         Cache::forget($this->cleNonLus($compte));
-        return redirect()->route('intranet.mails.index', ['compte' => $compte->id, 'dossier' => $dossier])->with('success', 'Mail supprimé.');
+        return redirect()->route('intranet.mails.index', ['compte' => $compte->id, 'dossier' => $dossier])
+            ->with('success', $definitif ? 'Message supprimé définitivement.' : 'Message déplacé dans la corbeille.');
+    }
+
+    /** Supprime les messages cochés dans la liste (corbeille, ou définitivement depuis la corbeille). */
+    public function supprimerPlusieurs(Request $request, MailCompte $compte)
+    {
+        $this->autoriser($request, $compte);
+        $data = $request->validate([
+            'dossier' => 'required|string|max:255',
+            'uids'    => 'required|array|min:1|max:500',
+            'uids.*'  => 'integer|min:1',
+            'page'    => 'nullable|integer|min:1',
+            'q'       => 'nullable|string|max:255',
+        ], ['uids.required' => 'Cochez au moins un message.']);
+        try {
+            $r = app(BoiteMail::class, ['compte' => $compte])->supprimerPlusieurs($data['dossier'], $data['uids']);
+        } catch (MailException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+        Cache::forget($this->cleNonLus($compte));
+        $n = $r['nombre'];
+        $message = $n === 0 ? 'Aucun message supprimé (déjà supprimés ailleurs ?).'
+            : ($r['corbeille'] ? ($n > 1 ? "$n messages déplacés dans la corbeille." : 'Message déplacé dans la corbeille.')
+                               : ($n > 1 ? "$n messages supprimés définitivement." : 'Message supprimé définitivement.'));
+        return redirect()->route('intranet.mails.index', array_filter(['compte' => $compte->id, 'dossier' => $data['dossier'], 'q' => $data['q'] ?? null, 'page' => $data['page'] ?? null]))
+            ->with($n ? 'success' : 'error', $message);
+    }
+
+    /** Vide la corbeille du compte. */
+    public function viderCorbeille(Request $request, MailCompte $compte)
+    {
+        $this->autoriser($request, $compte);
+        try {
+            $boite = app(BoiteMail::class, ['compte' => $compte]);
+            $n = $boite->viderCorbeille();
+            $corbeille = $boite->dossierParRole('trash');
+        } catch (MailException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+        return redirect()->route('intranet.mails.index', ['compte' => $compte->id, 'dossier' => $corbeille])
+            ->with('success', $n ? ($n > 1 ? "Corbeille vidée : $n messages supprimés définitivement." : 'Corbeille vidée : 1 message supprimé définitivement.') : 'La corbeille était déjà vide.');
     }
 
     public function marquer(Request $request, MailCompte $compte, int $uid)

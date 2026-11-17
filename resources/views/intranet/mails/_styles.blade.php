@@ -10,7 +10,15 @@
 .wm-folders i { width:16px; text-align:center; font-size:.8rem; }
 .wm-main { background:#fff; border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.06); min-width:0; }
 .wm-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; padding:.75rem 1rem; border-bottom:1px solid #F1F5F9; }
-.wm-row { display:grid; grid-template-columns:22px 210px 1fr auto; gap:.75rem; align-items:center; padding:.6rem 1rem; border-bottom:1px solid #F1F5F9; color:#475569; text-decoration:none; font-size:.84rem; }
+.wm-row { display:grid; grid-template-columns:18px 22px 210px 1fr auto 28px; gap:.75rem; align-items:center; padding:.6rem 1rem; border-bottom:1px solid #F1F5F9; color:#475569; text-decoration:none; font-size:.84rem; }
+.wm-lien { display:contents; color:inherit; text-decoration:none; }
+.wm-row.choisi { background:#EEF2FF; }
+.wm-check { margin:0; cursor:pointer; }
+.wm-selbar { display:flex; align-items:center; gap:.75rem; padding:.45rem 1rem; border-bottom:1px solid #F1F5F9; background:#FAFBFC; font-size:.8rem; }
+.wm-selbar-info { color:#64748B; cursor:pointer; margin:0; }
+.wm-row-suppr { border:0; background:transparent; color:#94A3B8; width:28px; height:28px; border-radius:6px; opacity:0; transition:opacity .15s; }
+.wm-row:hover .wm-row-suppr, .wm-row-suppr:focus-visible { opacity:1; }
+.wm-row-suppr:hover { background:#FEE2E2; color:#DC2626; }
 .wm-row:hover { background:#F8FAFC; color:#1E293B; }
 .wm-row.unread { color:#0F172A; font-weight:600; background:#FCFCFF; }
 .wm-row.unread .wm-from::before { content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:#4F46E5; margin-right:.4rem; vertical-align:middle; }
@@ -27,8 +35,10 @@
     .wm-wrap { grid-template-columns:1fr; }
     .wm-side { position:static; }
     .wm-folders { display:flex; flex-wrap:wrap; gap:.25rem; }
-    .wm-row { grid-template-columns:18px 1fr auto; }
-    .wm-row .wm-subject { grid-column:2 / -1; font-weight:inherit; }
+    .wm-row { grid-template-columns:18px 18px 1fr auto 28px; }
+    .wm-row .wm-subject { grid-row:2; grid-column:3 / -1; font-weight:inherit; }
+    .wm-row .wm-date { grid-row:1; grid-column:4; }
+    .wm-row-suppr { grid-row:1; grid-column:5; opacity:1; }
 }
 </style>
 @endpush

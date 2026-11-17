@@ -365,6 +365,48 @@ class BoiteMail
     }
 
     /**
+     * Supprime plusieurs messages d'un dossier en une commande : vers la corbeille, ou définitivement
+     * si on est déjà dans la corbeille (ou s'il n'y en a pas).
+     * @return array{nombre:int, corbeille:bool}
+     */
+    public function supprimerPlusieurs(string $dossier, array $uids): array
+    {
+        $uids = array_values(array_unique(array_filter(array_map('intval', $uids), fn($u) => $u > 0)));
+        foreach ($uids as $uid) Cache::forget($this->cleLecture($dossier, $uid));
+        $corbeille = $this->dossierParRole('trash');
+        $versCorbeille = $corbeille && $corbeille !== $dossier;
+        if (!$uids) return ['nombre' => 0, 'corbeille' => $versCorbeille];
+
+        return $this->imap(function () use ($dossier, $uids, $corbeille, $versCorbeille) {
+            $source = $this->dossierImap($dossier);
+            // Seulement les messages encore présents (un autre appareil a pu les supprimer entre-temps)
+            $presents = $source->query()->whereUidIn($uids)->search()->map(fn($u) => (int) $u)->intersect($uids)->values()->all();
+            if (!$presents) return ['nombre' => 0, 'corbeille' => $versCorbeille];
+
+            $this->client()->openFolder($source->path, true);
+            $imap = $this->client()->getConnection();
+            if ($versCorbeille) {
+                if (!$imap->moveManyMessages($presents, $this->dossierImap($corbeille)->path)->boolean()) {
+                    throw new MailException('Déplacement vers la corbeille impossible.');
+                }
+            } else {
+                foreach ($presents as $uid) $imap->store(['\\Deleted'], $uid, $uid);
+                $imap->expunge();
+            }
+            return ['nombre' => count($presents), 'corbeille' => $versCorbeille];
+        });
+    }
+
+    /** Vide la corbeille : supprime définitivement tous ses messages. Retourne leur nombre. */
+    public function viderCorbeille(): int
+    {
+        $corbeille = $this->dossierParRole('trash');
+        if (!$corbeille) throw new MailException('Aucune corbeille sur ce compte de messagerie.');
+        $uids = $this->imap(fn() => $this->dossierImap($corbeille)->query()->whereAll()->search()->map(fn($u) => (int) $u)->all());
+        return $this->supprimerPlusieurs($corbeille, $uids)['nombre'];
+    }
+
+    /**
      * Enregistre un brouillon dans le dossier « Brouillons » et supprime la version précédente.
      * @return array{uid:int, dossier:string}
      */
