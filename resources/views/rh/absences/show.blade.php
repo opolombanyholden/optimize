@@ -18,9 +18,13 @@
         <p class="text-muted mb-0">Demande d'absence de {{ $absence->employee?->noms }} {{ $absence->employee?->prenoms }}</p>
     </div>
     <div class="d-flex gap-2">
+        @modifiable($absence)
         <a href="{{ route('rh.absences.edit', $absence) }}" class="btn btn-primary">
             <i class="fas fa-pen me-1"></i>Modifier
         </a>
+        @else
+        @include('intranet._partials.verrou', ['modele' => $absence])
+        @endmodifiable
         <a href="{{ route('rh.absences.index') }}" class="btn btn-outline-secondary">
             <i class="fas fa-arrow-left me-1"></i>Retour
         </a>

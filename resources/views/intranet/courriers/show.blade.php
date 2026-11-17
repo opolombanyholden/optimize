@@ -36,9 +36,13 @@
 
         <div class="contact-detail-actions">
             @can('update:courrier', $courrier)
+            @modifiable($courrier)
             <a href="{{ route('intranet.courriers.edit', $courrier) }}" class="btn btn-intranet">
                 <i class="fas fa-pen-to-square me-2"></i> Modifier
             </a>
+            @else
+            @include('intranet._partials.verrou', ['modele' => $courrier])
+            @endmodifiable
             @endcan
         </div>
     </div>

@@ -57,7 +57,9 @@
         </div>
         <div class="contact-detail-actions">
             @can('update:tache_intranet', $tache)
-                @if($tache->peutModifier())
+                @if(\App\Support\Verrou::estVerrouille(auth()->user(), $tache))
+                @include('intranet._partials.verrou', ['modele' => $tache])
+                @elseif($tache->peutModifier())
                 <a href="{{ route('intranet.taches.edit', $tache) }}" class="btn btn-intranet"><i class="fas fa-pen-to-square me-2"></i> Modifier</a>
                 @elseif($tache->est_verrouille)
                 <button class="btn btn-warning btn-sm" onclick="demanderModification({{ $tache->id }}, 'tache', '{{ addslashes($tache->titre) }}')">

@@ -95,10 +95,12 @@
                     <button class="ged-action-btn" data-bs-toggle="dropdown"><i class="fas fa-ellipsis-vertical"></i></button>
                     <ul class="dropdown-menu dropdown-menu-end ged-dropdown">
                         <li><a class="dropdown-item" href="{{ route('intranet.rapports.show', $r) }}"><i class="fas fa-eye"></i> Voir</a></li>
-                        @can('update:rapport', $r)<li><a class="dropdown-item" href="{{ route('intranet.rapports.edit', $r) }}"><i class="fas fa-pen-to-square"></i> Modifier</a></li>@endcan
+                        @can('update:rapport', $r)@modifiable($r)<li><a class="dropdown-item" href="{{ route('intranet.rapports.edit', $r) }}"><i class="fas fa-pen-to-square"></i> Modifier</a></li>@endmodifiable @endcan
                         @can('delete:rapport', $r)
+                        @modifiable($r, 'delete')
                         <li><hr class="dropdown-divider"></li>
                         <li><form action="{{ route('intranet.rapports.destroy', $r) }}" method="POST" onsubmit="return confirm('Supprimer ?');">@csrf @method('DELETE')<button class="dropdown-item text-danger"><i class="fas fa-trash"></i> Supprimer</button></form></li>
+                        @endmodifiable
                         @endcan
                     </ul>
                 </div>

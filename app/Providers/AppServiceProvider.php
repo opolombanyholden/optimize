@@ -27,6 +27,9 @@ class AppServiceProvider extends ServiceProvider
         Paginator::useBootstrapFive();
 
         $this->droitsPropres();
+
+        // @modifiable($modele) / @modifiable($modele, 'delete') : l'enregistrement n'est pas verrouillé pour l'auteur (App\Support\Verrou)
+        \Illuminate\Support\Facades\Blade::if('modifiable', fn($modele, string $action = 'update') => !\App\Support\Verrou::estVerrouille(auth()->user(), $modele, $action));
         $this->corbeille();
 
         // Observer : cascade objectif → évaluation lors d'un changement de statut final

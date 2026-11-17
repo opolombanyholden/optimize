@@ -60,7 +60,9 @@
                     <i class="fas fa-user-check me-2"></i> Valideurs
                 </button>
             @endif
-            @if($projet->peutModifier())
+            @if(\App\Support\Verrou::estVerrouille(auth()->user(), $projet))
+            @include('intranet._partials.verrou', ['modele' => $projet])
+            @elseif($projet->peutModifier())
             <a href="{{ route('intranet.projets.edit', $projet) }}" class="btn btn-intranet" style="background:linear-gradient(135deg,#0D9488,#0F766E);"><i class="fas fa-pen-to-square me-2"></i> Modifier</a>
             @elseif($projet->est_verrouille)
             <button class="btn btn-warning btn-sm" onclick="demanderModification({{ $projet->id }}, 'projet', '{{ addslashes($projet->nom) }}')">

@@ -29,14 +29,19 @@
         </div>
         <div class="contact-detail-actions">
             <button onclick="window.print()" class="btn btn-light"><i class="fas fa-print me-2"></i> Imprimer</button>
+            @include('intranet._partials.verrou', ['modele' => $rapport])
             @can('update:rapport', $rapport)
+            @modifiable($rapport)
             <a href="{{ route('intranet.rapports.edit', $rapport) }}" class="btn btn-intranet"><i class="fas fa-pen-to-square me-2"></i> Modifier</a>
+            @endmodifiable
             @endcan
             @can('delete:rapport', $rapport)
+            @modifiable($rapport, 'delete')
             <form action="{{ route('intranet.rapports.destroy', $rapport) }}" method="POST" class="d-inline" onsubmit="return confirm('Supprimer ?');">
                 @csrf @method('DELETE')
                 <button class="btn btn-danger-soft"><i class="fas fa-trash"></i></button>
             </form>
+            @endmodifiable
             @endcan
         </div>
     </div>

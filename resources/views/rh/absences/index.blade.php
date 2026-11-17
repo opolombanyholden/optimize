@@ -104,6 +104,7 @@
                                 <a href="{{ route('rh.absences.show', $absence) }}" class="btn btn-sm btn-outline-primary" title="Voir">
                                     <i class="fas fa-eye"></i>
                                 </a>
+                                @modifiable($absence)
                                 <a href="{{ route('rh.absences.edit', $absence) }}" class="btn btn-sm btn-outline-secondary" title="Modifier">
                                     <i class="fas fa-pen"></i>
                                 </a>
@@ -114,6 +115,9 @@
                                         <i class="fas fa-trash"></i>
                                     </button>
                                 </form>
+                                @else
+                                <span class="btn btn-sm btn-light disabled" title="{{ ucfirst(\App\Support\Verrou::raison(auth()->user(), $absence)) }}"><i class="fas fa-lock"></i></span>
+                                @endmodifiable
                             </td>
                         </tr>
                         @endforeach

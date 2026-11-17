@@ -67,6 +67,18 @@ class PermissionOuPropre
             // Interdit de « donner » l'enregistrement à quelqu'un d'autre (employee_id, created_by…)
             if (!Proprietaire::donneesRestentAMoi($user, $entite, $request->all(), $act)) continue;
 
+            // Son enregistrement, mais déjà validé ou pris en main par un autre : plus de modification ni de suppression
+            if (in_array(strtolower(substr(strrchr('.'.$request->route()?->getName(), '.'), 1)), ['edit', 'update', 'destroy'], true)) {
+                foreach ($cibles as $m) {
+                    if ($raison = \App\Support\Verrou::raison($user, $m, $act)) {
+                        $message = \App\Support\Verrou::message($raison, $act);
+                        if ($request->expectsJson()) return response()->json(['message' => $message], 403);
+                        $retour = url()->previous(url('/'));
+                        return redirect()->to($retour === $request->fullUrl() ? url('/') : $retour)->with('error', $message);
+                    }
+                }
+            }
+
             Proprietaire::restreindre($entite);
             return $next($request);
         }

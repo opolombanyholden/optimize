@@ -24,7 +24,11 @@
     </div>
     <div class="d-flex gap-2 flex-wrap">
         @can('update:dysfonctionnement', $dysfonctionnement)
+            @modifiable($dysfonctionnement)
             <a href="{{ route('mg.dysfonctionnements.edit', $dysfonctionnement) }}" class="btn btn-outline-secondary"><i class="fas fa-pen me-1"></i> Modifier</a>
+            @else
+            @include('intranet._partials.verrou', ['modele' => $dysfonctionnement])
+            @endmodifiable
             @if($dysfonctionnement->peutEtrePrisEnCharge())
                 <form action="{{ route('mg.dysfonctionnements.prendre-en-charge', $dysfonctionnement) }}" method="POST" class="d-inline">@csrf
                     <button class="btn btn-info text-white"><i class="fas fa-hand-holding me-1"></i> Prendre en charge</button>

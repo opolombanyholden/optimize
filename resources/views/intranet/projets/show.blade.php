@@ -54,7 +54,11 @@
             </div>
 
             @can('update:projet_intranet', $projet)
+            @modifiable($projet)
             <a href="{{ route('intranet.projets.edit', $projet) }}" class="btn btn-light"><i class="fas fa-pen-to-square me-2"></i> Modifier</a>
+            @else
+            @include('intranet._partials.verrou', ['modele' => $projet])
+            @endmodifiable
             @endcan
         </div>
     </div>

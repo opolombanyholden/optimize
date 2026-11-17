@@ -37,9 +37,13 @@
     <div class="d-flex gap-2">
         <a href="{{ route('objectifs.plans-action.index') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i> Retour</a>
         @can('update:plan_action', $plan)
+            @modifiable($plan)
             <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalEditPlan">
                 <i class="fas fa-pen me-1"></i> Modifier
             </button>
+            @else
+            @include('intranet._partials.verrou', ['modele' => $plan])
+            @endmodifiable
         @endcan
     </div>
 </div>

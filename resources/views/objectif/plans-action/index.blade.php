@@ -88,12 +88,14 @@
                             <button class="ged-action-btn" data-bs-toggle="dropdown"><i class="fas fa-ellipsis-vertical"></i></button>
                             <ul class="dropdown-menu dropdown-menu-end ged-dropdown">
                                 <li><a class="dropdown-item" href="{{ route('objectifs.plans-action.show', $p) }}"><i class="fas fa-eye"></i> Détails</a></li>
+                                @modifiable($p)
                                 <li><button class="dropdown-item" onclick='editPlan(@json($p))'><i class="fas fa-pen-to-square"></i> Modifier</button></li>
                                 <li><hr class="dropdown-divider"></li>
                                 <li><form action="{{ route('objectifs.plans-action.destroy', $p) }}" method="POST" onsubmit="return confirm('Supprimer ?');">
                                     @csrf @method('DELETE')
                                     <button class="dropdown-item text-danger"><i class="fas fa-trash"></i> Supprimer</button>
                                 </form></li>
+                                @endmodifiable
                             </ul>
                         </div>
                     </td>
