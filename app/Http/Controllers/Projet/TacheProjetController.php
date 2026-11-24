@@ -15,7 +15,8 @@ class TacheProjetController extends Controller
 {
     public function index(Projet $projet)
     {
-        $projet->load([
+        $projet->load(['taches' => fn($q) => $q->filtresAvances('tache_projet')]);
+        $projet->loadMissing([
             'taches.statut', 'taches.priorite', 'taches.responsable', 'taches.phase',
             'phases',
         ]);

@@ -32,6 +32,7 @@ class WikiController extends Controller
             ->recherche($request->input('q'))
             ->when($categorieId, fn($q) => $q->where('categorie_id', $categorieId))
             ->when($request->boolean('epingles'), fn($q) => $q->epingles())
+            ->filtresAvances('wiki')
             ->orderByDesc('is_epingle')
             ->orderByDesc('updated_at')
             ->paginate(15)

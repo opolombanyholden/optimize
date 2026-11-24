@@ -51,6 +51,7 @@
         </a>
         @endif
     </form>
+    @include('_partials.filtres', ['liste' => 'news'])
 
     {{-- ───── ARTICLE À LA UNE ──────────────────────────── --}}
     @if($aLaUne)

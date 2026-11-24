@@ -20,6 +20,7 @@
     @endforeach
 </ul>
 
+@include('_partials.filtres', ['liste' => 'sondage'])
 <div class="row g-3">
     @forelse($sondages as $s)
         @php [$lib, $ic, $coul] = Sondage::TYPES[$s->type]; [$etat, $coulEtat] = $s->etat; $repondu = isset($mesReponses[$s->id]); @endphp

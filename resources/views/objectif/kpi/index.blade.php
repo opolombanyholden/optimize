@@ -34,6 +34,8 @@
         </div>
     </div>
 
+    @include('_partials.filtres', ['liste' => 'kpi'])
+
     {{-- Panneau filtres --}}
     <div class="collapse mt-3 {{ $filtresActifs > 0 ? 'show' : '' }}" id="filtresKpi">
         <div class="contact-detail-card">

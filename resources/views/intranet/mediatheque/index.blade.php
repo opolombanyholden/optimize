@@ -136,6 +136,7 @@
         <a href="{{ route('intranet.mediatheque.index', ['album_id' => $currentAlbum?->id]) }}" class="btn-reset"><i class="fas fa-xmark"></i></a>
         @endif
     </form>
+    @include('_partials.filtres', ['liste' => 'media'])
 
     {{-- ═══ ALBUMS ═══════════════════════════════════════ --}}
     @if($sousAlbums->count() && !request()->filled('q'))

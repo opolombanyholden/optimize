@@ -33,6 +33,8 @@
         </div>
     </div>
 
+    @include('_partials.filtres', ['liste' => 'tache_projet'])
+
     @if($taches->count())
 
     {{-- Vue liste --}}

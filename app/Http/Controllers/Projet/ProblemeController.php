@@ -12,7 +12,8 @@ class ProblemeController extends Controller
 {
     public function index(Projet $projet)
     {
-        $projet->load(['problemes.responsable', 'problemes.priorite', 'problemes.risque']);
+        $projet->load(['problemes' => fn($q) => $q->filtresAvances('probleme')]);
+        $projet->loadMissing(['problemes.responsable', 'problemes.priorite', 'problemes.risque']);
         $problemes = $projet->problemes;
         $utilisateurs = User::actif()->orderBy('name')->get(['id', 'name', 'prenoms']);
         return view('projet.problemes.index', compact('projet', 'problemes', 'utilisateurs'));

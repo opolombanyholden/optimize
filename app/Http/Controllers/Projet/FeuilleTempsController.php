@@ -15,8 +15,9 @@ class FeuilleTempsController extends Controller
 
         $feuilles = FeuilleTemps::with(['utilisateur', 'tache', 'activite', 'approbateur'])
             ->where('projet_id', $projet->id)
+            ->filtresAvances('feuille_temps')
             ->orderByDesc('date')
-            ->paginate(20);
+            ->paginate(20)->withQueryString();
 
         $stats = [
             'total_heures'    => FeuilleTemps::where('projet_id', $projet->id)->sum('heures'),

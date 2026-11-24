@@ -66,6 +66,7 @@
             Mes rapports
         </label>
     </form>
+    @include('_partials.filtres', ['liste' => 'rapport'])
 
     @if($rapports->count())
     <div class="ged-container view-list">

@@ -32,6 +32,8 @@
         </div>
     </div>
 
+    @include('_partials.filtres', ['liste' => 'evenement'])
+
     {{-- Légende des types --}}
     @if($types->count())
     <div class="cal-legend mb-3">
@@ -143,7 +145,7 @@ document.addEventListener('DOMContentLoaded', function () {
             day:   'Jour',
             list:  'Liste',
         },
-        events: '{{ route("intranet.calendrier.feed") }}',
+        events: {!! json_encode(route('intranet.calendrier.feed', request()->only('f')), JSON_HEX_TAG) !!},
         eventClick: function (info) {
             info.jsEvent.preventDefault();
             if (info.event.url) window.location.href = info.event.url;

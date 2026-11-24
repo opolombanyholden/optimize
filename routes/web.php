@@ -108,6 +108,10 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // ═════════ FILTRE PAR COLLABORATEUR (super-admin, responsables d'entité) & SUPERVISION ═════════
+    // Filtres de listes enregistrés par chaque personne
+    Route::post('filtres', [\App\Http\Controllers\FiltreEnregistreController::class, 'store'])->middleware('throttle:30,1')->name('filtres.store');
+    Route::delete('filtres/{filtre}', [\App\Http\Controllers\FiltreEnregistreController::class, 'destroy'])->whereNumber('filtre')->name('filtres.destroy');
+
     $fc = \App\Http\Controllers\FiltreCollaborateurController::class;
     Route::get('filtre-collaborateur/collaborateurs', [$fc, 'collaborateurs'])->name('filtre-collaborateur.collaborateurs');
     Route::post('filtre-collaborateur',   [$fc, 'definir'])->name('filtre-collaborateur.definir');

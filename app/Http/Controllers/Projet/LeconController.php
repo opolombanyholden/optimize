@@ -11,7 +11,8 @@ class LeconController extends Controller
 {
     public function index(Projet $projet)
     {
-        $projet->load(['lecons.auteur']);
+        $projet->load(['lecons' => fn($q) => $q->filtresAvances('lecon')]);
+        $projet->loadMissing(['lecons.auteur']);
         $lecons = $projet->lecons;
         return view('projet.lecons.index', compact('projet', 'lecons'));
     }

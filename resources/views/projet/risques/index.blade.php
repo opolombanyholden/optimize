@@ -27,6 +27,8 @@
         </button>
     </div>
 
+    @include('_partials.filtres', ['liste' => 'risque'])
+
     {{-- Matrice 5x5 --}}
     <div class="form-card mb-4">
         <h5 class="mb-3"><i class="fas fa-th me-2" style="color:#0D9488;"></i> Matrice Probabilité / Impact</h5>

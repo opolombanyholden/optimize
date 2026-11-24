@@ -39,6 +39,7 @@
             Mes opportunités
         </label>
     </form>
+    @include('_partials.filtres', ['liste' => 'opportunite'])
 
     <div class="kanban-board">
         @foreach($etapes as $etape)

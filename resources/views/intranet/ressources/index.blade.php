@@ -87,6 +87,7 @@
         </a>
         @endif
     </form>
+    @include('_partials.filtres', ['liste' => 'ressource'])
 
     {{-- Conteneur d'éléments — vues switchables --}}
     @if($items->count())

@@ -11,7 +11,8 @@ class JalonController extends Controller
 {
     public function index(Projet $projet)
     {
-        $projet->load(['jalons.phase', 'jalons.auteur', 'jalons.valideurs', 'phases']);
+        $projet->load(['jalons' => fn($q) => $q->filtresAvances('jalon')]);
+        $projet->loadMissing(['jalons.phase', 'jalons.auteur', 'jalons.valideurs', 'phases']);
 
         $users   = \App\Models\User::orderBy('prenoms')->get();
         $groupes = \App\Models\Intranet\Groupe::orderBy('nom')->get();

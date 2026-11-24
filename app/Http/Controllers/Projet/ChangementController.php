@@ -11,7 +11,8 @@ class ChangementController extends Controller
 {
     public function index(Projet $projet)
     {
-        $projet->load(['changements.demandeur', 'changements.approbateur']);
+        $projet->load(['changements' => fn($q) => $q->filtresAvances('changement')]);
+        $projet->loadMissing(['changements.demandeur', 'changements.approbateur']);
         $changements = $projet->changements;
         $utilisateurs = \App\Models\User::actif()->orderBy('name')->get(['id', 'name', 'prenoms']);
         return view('projet.changements.index', compact('projet', 'changements', 'utilisateurs'));

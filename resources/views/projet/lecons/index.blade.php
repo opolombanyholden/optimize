@@ -27,6 +27,8 @@
         </button>
     </div>
 
+    @include('_partials.filtres', ['liste' => 'lecon'])
+
     @if($lecons->count())
     <div class="row g-3">
         @foreach($lecons as $lecon)

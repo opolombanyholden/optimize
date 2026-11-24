@@ -34,6 +34,7 @@ class EvenementController extends Controller
                 // Mes événements passés dont le déroulement n'est pas encore renseigné
                 if ($request->statut === 'a_renseigner') $q->where('created_by', auth()->id())->whereIn('statut', ['prevu', 'reporte'])->where('date_fin', '<', now());
             })
+            ->filtresAvances('evenement')
             ->orderByDesc('date_debut')
             ->paginate(12)
             ->withQueryString();
@@ -61,6 +62,7 @@ class EvenementController extends Controller
         $end   = $request->input('end');
 
         $events = Evenement::with('type')
+            ->filtresAvances('evenement')
             ->when($start && $end, fn($q) => $q->entreDates($start, $end))
             ->get()
             ->map(function (Evenement $e) {

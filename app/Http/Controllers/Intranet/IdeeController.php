@@ -21,7 +21,7 @@ class IdeeController extends Controller
         $idees = Idee::with('auteur:id,name,prenoms,profile_photo_path,photo_statut')->withCount(['likes', 'commentaires'])
             ->when($statut, fn($q) => $q->where('statut', $statut))
             ->when($request->query('mes'), fn($q) => $q->where('created_by', $request->user()->id))
-            ->when($tri === 'soutiens', fn($q) => $q->orderByDesc('likes_count'))->latest()->paginate(20)->withQueryString();
+            ->filtresAvances('idee')->when($tri === 'soutiens', fn($q) => $q->orderByDesc('likes_count'))->latest()->paginate(20)->withQueryString();
         $compteurs = Idee::groupBy('statut')->selectRaw('statut, count(*) n')->pluck('n', 'statut');
         $soutenues = \App\Models\Intranet\Like::where('user_id', $request->user()->id)->where('likeable_type', (new Idee)->getMorphClass())->pluck('likeable_id')->flip();
         return view('intranet.idees.index', compact('idees', 'statut', 'tri', 'compteurs', 'soutenues'));

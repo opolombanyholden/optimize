@@ -21,6 +21,7 @@ class NewsController extends Controller
         $base = News::with(['auteur', 'publication'])
             ->withCount(['likes', 'commentaires'])
             ->recherche($request->input('q'))
+            ->filtresAvances('news')
             ->when($request->filled('rubrique'), fn($q) => $q->where('rubrique', $request->rubrique))
             ->when($request->filled('statut'), function ($q) use ($request) {
                 if ($request->statut === 'aune')   $q->alaUne();

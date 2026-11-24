@@ -27,11 +27,12 @@ class ArchiveController extends Controller
             ->orderBy('nom')
             ->get();
 
-        if ($request->filled('q')) {
+        if ($request->filled('q') || \App\Support\FiltresListe::actif('archive')) {
             $archives = Archive::with(['auteur', 'dossier'])
                 ->recherche($request->input('q'))
                 ->when($request->filled('nature'), fn($q) => $q->where('nature', $request->nature))
                 ->when($request->filled('statut'), fn($q) => $q->where('statut', $request->statut))
+                ->filtresAvances('archive')
                 ->orderByDesc('date_archivage')
                 ->paginate(20)->withQueryString();
         } else {
@@ -39,6 +40,7 @@ class ArchiveController extends Controller
                 ->where('dossier_id', $dossierId)
                 ->when($request->filled('nature'), fn($q) => $q->where('nature', $request->nature))
                 ->when($request->filled('statut'), fn($q) => $q->where('statut', $request->statut))
+                ->filtresAvances('archive')
                 ->orderByDesc('date_archivage')
                 ->paginate(20)->withQueryString();
         }

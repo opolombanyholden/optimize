@@ -11,7 +11,8 @@ class LivrableController extends Controller
 {
     public function index(Projet $projet)
     {
-        $projet->load(['livrables.phase', 'livrables.tache', 'livrables.responsable', 'phases', 'taches']);
+        $projet->load(['livrables' => fn($q) => $q->filtresAvances('livrable')]);
+        $projet->loadMissing(['livrables.phase', 'livrables.tache', 'livrables.responsable', 'phases', 'taches']);
         return view('projet.livrables.index', compact('projet'));
     }
 

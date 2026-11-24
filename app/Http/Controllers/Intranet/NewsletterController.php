@@ -38,7 +38,7 @@ class NewsletterController extends Controller
             : collect();
 
         return view('intranet.newsletters.index', [
-            'publiees'    => Newsletter::publiees()->with('auteur:id,name,prenoms')->latest('publiee_le')->paginate(12),
+            'publiees'    => Newsletter::publiees()->with('auteur:id,name,prenoms')->filtresAvances('newsletter')->latest('publiee_le')->paginate(12)->withQueryString(),
             'brouillons'  => $brouillons,
             'peutCreer'   => $user->can('create:newsletter'),
         ]);

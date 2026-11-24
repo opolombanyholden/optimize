@@ -21,6 +21,7 @@
     <div class="ms-auto small"><a href="{{ request()->fullUrlWithQuery(['tri' => 'recentes']) }}" class="{{ $tri === 'recentes' ? 'fw-bold' : 'text-muted' }}">Récentes</a> · <a href="{{ request()->fullUrlWithQuery(['tri' => 'soutiens']) }}" class="{{ $tri === 'soutiens' ? 'fw-bold' : 'text-muted' }}">Plus soutenues</a></div>
 </div>
 
+@include('_partials.filtres', ['liste' => 'idee'])
 <div class="d-grid gap-2">
     @forelse($idees as $i)
         @php [$lib, $coul, $ic] = $i->statut_info; $soutenue = isset($soutenues[$i->id]); @endphp

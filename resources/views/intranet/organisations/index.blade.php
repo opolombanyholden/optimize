@@ -93,6 +93,7 @@
         <a href="{{ route('intranet.organisations.index') }}" class="btn-reset"><i class="fas fa-xmark"></i></a>
         @endif
     </form>
+    @include('_partials.filtres', ['liste' => 'organisation_crm'])
 
     @if($organisations->count())
     <div class="orgs-grid">

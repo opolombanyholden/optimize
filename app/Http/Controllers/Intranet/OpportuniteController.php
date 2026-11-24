@@ -26,6 +26,7 @@ class OpportuniteController extends Controller
             ->when($request->filled('etape'),       fn($q) => $q->where('etape_id', $request->etape))
             ->when($request->filled('responsable'), fn($q) => $q->where('responsable_id', $request->responsable))
             ->when($request->filled('statut'),      fn($q) => $q->where('statut', $request->statut))
+            ->filtresAvances('opportunite')
             ->orderByDesc('created_at')
             ->paginate(20)
             ->withQueryString();
@@ -43,6 +44,7 @@ class OpportuniteController extends Controller
             $q->with(['contact', 'organisation', 'responsable'])
               ->when($request->filled('responsable'), fn($q) => $q->where('responsable_id', $request->responsable))
               ->when($request->boolean('mes_opp'),    fn($q) => $q->where('responsable_id', auth()->id()))
+              ->filtresAvances('opportunite')
               ->orderBy('ordre_kanban');
         }])->orderBy('ordre')->get();
 

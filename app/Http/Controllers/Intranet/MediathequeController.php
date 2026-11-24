@@ -28,11 +28,12 @@ class MediathequeController extends Controller
             ->get();
 
         // Médias du niveau courant (ou tous si recherche)
-        if ($request->filled('q')) {
+        if ($request->filled('q') || \App\Support\FiltresListe::actif('media')) {
             $medias = Media::with(['auteur', 'albumRelation'])
                 ->withCount(['likes', 'commentaires'])
                 ->recherche($request->input('q'))
                 ->when($request->filled('type'), fn($q) => $q->where('type', $request->type))
+                ->filtresAvances('media')
                 ->orderByDesc('created_at')
                 ->paginate(24)
                 ->withQueryString();
@@ -41,6 +42,7 @@ class MediathequeController extends Controller
                 ->withCount(['likes', 'commentaires'])
                 ->where('album_id', $albumId)
                 ->when($request->filled('type'), fn($q) => $q->where('type', $request->type))
+                ->filtresAvances('media')
                 ->orderByDesc('created_at')
                 ->paginate(24)
                 ->withQueryString();

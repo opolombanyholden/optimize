@@ -22,6 +22,7 @@ class TemplateController extends Controller
             ->recherche($request->input('q'))
             ->when($request->filled('categorie'), fn($q) => $q->where('categorie_id', $request->categorie))
             ->when($request->filled('format'),    fn($q) => $q->where('format', $request->format))
+            ->filtresAvances('template')
             ->orderByDesc('utilisations')
             ->orderByDesc('created_at')
             ->paginate(18)

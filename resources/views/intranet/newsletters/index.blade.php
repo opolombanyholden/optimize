@@ -51,6 +51,7 @@
 @endif
 
 <h2 class="h6 text-uppercase text-muted mb-2" style="letter-spacing:.05em;">Éditions publiées</h2>
+@include('_partials.filtres', ['liste' => 'newsletter'])
 <div class="row g-3">
     @forelse($publiees as $n)
         <div class="col-sm-6 col-xl-4">

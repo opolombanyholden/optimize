@@ -17,7 +17,7 @@ class PlanActionController extends Controller
         $query = PlanAction::with(['objectif', 'responsable']);
         if ($statut) $query->where('statut', $statut);
 
-        $plans = $query->orderByDesc('priorite')->orderBy('date_echeance')->get();
+        $plans = $query->filtresAvances('plan_action')->orderByDesc('priorite')->orderBy('date_echeance')->get();
 
         $objectifs = Objectif::actif()->orderBy('titre')->get(['id', 'titre']);
         $users     = User::actif()->orderBy('name')->get(['id', 'name', 'prenoms']);

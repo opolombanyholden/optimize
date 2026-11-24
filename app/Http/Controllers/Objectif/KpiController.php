@@ -21,7 +21,7 @@ class KpiController extends Controller
         if ($per = $request->input('periodicite'))    $query->where('periodicite', $per);
         if ($tend = $request->input('tendance'))      $query->where('tendance', $tend);
 
-        $kpis = $query->orderBy('titre')->get();
+        $kpis = $query->filtresAvances('kpi')->orderBy('titre')->get();
 
         // Filtres calculés (sur la collection chargée)
         if ($etat = $request->input('etat')) {

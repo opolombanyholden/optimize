@@ -38,7 +38,7 @@ class ProjetController extends Controller
             'mes_relations' => ['membres'],
         ]);
 
-        $projets = $query->orderByDesc('created_at')->paginate(12)->withQueryString();
+        $projets = $query->filtresAvances('projet_intranet')->orderByDesc('created_at')->paginate(12)->withQueryString();
 
         $categories = Projet::whereNotNull('categorie')->distinct()->orderBy('categorie')->pluck('categorie');
 

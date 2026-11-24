@@ -44,7 +44,7 @@ class TacheController extends Controller
             'mes_relations' => ['assignes'],
         ]);
 
-        $taches = $query->orderByDesc('created_at')->paginate(20)->withQueryString();
+        $taches = $query->filtresAvances('tache_intranet')->orderByDesc('created_at')->paginate(20)->withQueryString();
 
         $stats = [
             'total'      => Tache::count(),

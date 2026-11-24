@@ -52,6 +52,7 @@
         </a>
         @endif
     </form>
+    @include('_partials.filtres', ['liste' => 'annonce'])
 
     {{-- Grille des annonces --}}
     @if($annonces->count())

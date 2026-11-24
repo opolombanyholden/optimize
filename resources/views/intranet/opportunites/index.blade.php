@@ -52,6 +52,7 @@
             <option value="abandonnee"  @selected(request('statut')==='abandonnee')>Abandonnée</option>
         </select>
     </form>
+    @include('_partials.filtres', ['liste' => 'opportunite'])
 
     @if($opportunites->count())
     <div class="form-card">

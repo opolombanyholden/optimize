@@ -28,6 +28,7 @@ class RapportController extends Controller
             ->when($request->filled('type'),   fn($q) => $q->where('type', $request->type))
             ->when($request->filled('statut'), fn($q) => $q->where('statut', $request->statut))
             ->when($request->boolean('mes_rapports'), fn($q) => $q->where('created_by', auth()->id()))
+            ->filtresAvances('rapport')
             ->orderByDesc('date_document')
             ->orderByDesc('created_at')
             ->paginate(15)

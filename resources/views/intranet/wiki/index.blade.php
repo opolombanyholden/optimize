@@ -67,6 +67,7 @@
             Épinglés
         </label>
     </form>
+    @include('_partials.filtres', ['liste' => 'wiki'])
 
     {{-- Sous-catégories --}}
     @if($sousCategories->count() && !request()->filled('q'))

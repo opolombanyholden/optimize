@@ -27,7 +27,7 @@ class EvaluationController extends Controller
         if ($scoreMin = $request->input('score_min'))  $query->where('score', '>=', (int) $scoreMin);
         if ($scoreMax = $request->input('score_max'))  $query->where('score', '<=', (int) $scoreMax);
 
-        $evaluations = $query->orderByDesc('date_evaluation')->get();
+        $evaluations = $query->filtresAvances('evaluation')->orderByDesc('date_evaluation')->get();
 
         $users      = User::actif()->orderBy('name')->get(['id', 'name', 'prenoms']);
         $objectifs  = Objectif::orderBy('titre')->get(['id', 'titre']);

@@ -27,6 +27,8 @@
         </button>
     </div>
 
+    @include('_partials.filtres', ['liste' => 'probleme'])
+
     {{-- Statistiques --}}
     <div class="row g-3 mb-4">
         <div class="col-md-3">

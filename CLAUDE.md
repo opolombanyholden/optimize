@@ -93,6 +93,10 @@ Les anciennes tables ERP (`absences`, `commande_fournisseurs`, `dysfonctionnemen
 - **Verrou de l'auteur** : avec un droit « propre », l'auteur modifie / supprime son enregistrement tant qu'il n'est ni validé ni pris en main par un autre (section `verrous` de `config/proprietes.php`, `App\Support\Verrou`). Bloque seulement les routes `edit/update/destroy` (redirection + message) ; les actions de suivi (soumettre, fermer, accuser réception) restent permises. Un droit global n'est jamais verrouillé. Vues : `@modifiable($m)` / `@modifiable($m, 'delete')` et le badge `intranet._partials.verrou`.
 - Rôle agent (`user`) : `php artisan droits:agent --essai` puis sans `--essai` (liste dans `App\Console\Commands\DroitsAgent`). Les tableaux de bord d'ensemble (RH, Finance, Logistique, Objectifs) exigent un droit global (`Proprietaire::accesGlobal`).
 
+### Filtres avancés des listes (façon CRM)
+- `config/filtres.php` (champs, choix, dates, tris par liste ; pas de fonction anonyme dans les valeurs : config:cache) + `App\Support\FiltresListe`. Contrôleur : `->filtresAvances('liste')` avant les `orderBy` ; vue : `@include('_partials.filtres', ['liste' => 'liste'])`. Adresse : `f[champ][o]`, `f[champ][v][]`, `ftri`, `fsens`.
+- S'ajoute aux droits (ET) : ne montre jamais plus. Filtres enregistrés par personne : `filtres_enregistres`.
+
 ### Filtre par collaborateur et supervision
 - `App\Support\FiltreCollaborateur` : super-admin (tous) et responsables d'entité (`organisations.chefs`, entités + sous-entités) choisissent un collaborateur (session). Les pages `*.index|feed|calendrier` des modules intranet/rh/projet dont la route a **une seule** permission `read:x` sont réduites via la portée `ScopeCollaborateur` (règles de `config/proprietes.php` + `FiltreCollaborateur::CONCERNE`). Ne donne aucun droit supplémentaire.
 - Le super-admin voit toutes les publications privées. Supervision messagerie/mails (`supervision.*`) : super-admin seul, lecture seule, journalisée (`activity_log`, log `supervision`).

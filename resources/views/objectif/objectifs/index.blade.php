@@ -44,6 +44,8 @@
         </div>
     </div>
 
+    @include('_partials.filtres', ['liste' => 'objectif'])
+
     {{-- Panneau filtres avancés (repliable) --}}
     <div class="collapse mt-3 {{ $filtresActifs > 0 ? 'show' : '' }}" id="filtresAvances">
         <div class="contact-detail-card">

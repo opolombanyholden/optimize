@@ -28,6 +28,12 @@ class AppServiceProvider extends ServiceProvider
 
         $this->droitsPropres();
 
+        // Listes : ->filtresAvances('tache_intranet') (App\Support\FiltresListe), à placer avant les orderBy
+        \Illuminate\Database\Eloquent\Builder::macro('filtresAvances', function (string $liste) {
+            /** @var \Illuminate\Database\Eloquent\Builder $this */
+            return \App\Support\FiltresListe::appliquer($this, $liste);
+        });
+
         // @modifiable($modele) / @modifiable($modele, 'delete') : l'enregistrement n'est pas verrouillé pour l'auteur (App\Support\Verrou)
         \Illuminate\Support\Facades\Blade::if('modifiable', fn($modele, string $action = 'update') => !\App\Support\Verrou::estVerrouille(auth()->user(), $modele, $action));
         $this->corbeille();

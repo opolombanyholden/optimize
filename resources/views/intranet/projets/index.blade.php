@@ -73,6 +73,7 @@
         <a href="{{ route('intranet.projets.index') }}" class="btn-reset"><i class="fas fa-xmark"></i></a>
         @endif
     </form>
+    @include('_partials.filtres', ['liste' => 'projet_intranet'])
 
     @if($projets->count())
 

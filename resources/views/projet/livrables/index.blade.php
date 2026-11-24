@@ -27,6 +27,8 @@
         </button>
     </div>
 
+    @include('_partials.filtres', ['liste' => 'livrable'])
+
     @if($projet->livrables->count())
     <div class="ged-container view-list">
         @foreach($projet->livrables->sortBy('date_prevue') as $l)

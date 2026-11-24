@@ -42,7 +42,7 @@ class ObjectifController extends Controller
             $query->where('statut', 'actif')->whereDate('date_fin', '<', now());
         }
 
-        $objectifs = $query->orderBy('date_fin')->get();
+        $objectifs = $query->filtresAvances('objectif')->orderBy('date_fin')->get();
 
         $services      = Organisation::actif()->ordonne()->get();
         $users         = User::actif()->orderBy('name')->get(['id', 'name', 'prenoms']);

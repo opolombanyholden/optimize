@@ -28,6 +28,7 @@ class AnnonceController extends Controller
                 if ($request->statut === 'epinglees') $q->epinglees();
                 if ($request->statut === 'actives')   $q->actives();
             })
+            ->filtresAvances('annonce')
             ->orderByDesc('epingle')
             ->orderByDesc('is_urgent')
             ->orderByDesc('created_at')

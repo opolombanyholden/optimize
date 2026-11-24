@@ -27,6 +27,8 @@
         </button>
     </div>
 
+    @include('_partials.filtres', ['liste' => 'feuille_temps'])
+
     <div class="courrier-stats mb-4">
         <div class="courrier-stat-card">
             <div class="csc-icon" style="background:#0D9488;"><i class="fas fa-clock"></i></div>

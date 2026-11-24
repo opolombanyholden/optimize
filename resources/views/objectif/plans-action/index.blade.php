@@ -24,6 +24,8 @@
         </button>
     </div>
 
+    @include('_partials.filtres', ['liste' => 'plan_action'])
+
     {{-- Stats --}}
     <div class="row g-3 mb-4">
         <div class="col-md-3"><div class="courrier-stats" style="border-left:4px solid #6366F1;"><div class="stat-label">Total</div><div class="stat-value" style="color:#6366F1;">{{ $stats['total'] }}</div></div></div>

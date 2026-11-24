@@ -87,6 +87,7 @@
             🔥 Urgents
         </label>
     </form>
+    @include('_partials.filtres', ['liste' => 'courrier'])
 
     @if($courriers->count())
     <div class="form-card">

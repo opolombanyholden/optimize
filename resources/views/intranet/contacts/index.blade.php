@@ -52,6 +52,7 @@
         <a href="{{ route('intranet.contacts.index') }}" class="btn-reset"><i class="fas fa-xmark"></i> Réinitialiser</a>
         @endif
     </form>
+    @include('_partials.filtres', ['liste' => 'contact'])
 
     @if($contacts->count())
     <div class="contacts-grid">

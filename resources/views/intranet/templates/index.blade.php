@@ -53,6 +53,7 @@
             <option value="fichier" @selected(request('format')==='fichier')>📄 Fichier (DOCX, XLSX…)</option>
         </select>
     </form>
+    @include('_partials.filtres', ['liste' => 'template'])
 
     @if($templates->count())
     <div class="tpl-grid">

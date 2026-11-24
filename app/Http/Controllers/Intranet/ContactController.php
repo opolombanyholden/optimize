@@ -26,6 +26,7 @@ class ContactController extends Controller
             ->when($request->filled('etiquette'),    fn($q) => $q->where('etiquette', $request->etiquette))
             ->when($request->filled('pays'),         fn($q) => $q->where('pays_id', $request->pays))
             ->when($request->boolean('favoris'),     fn($q) => $q->favoris())
+            ->filtresAvances('contact')
             ->orderByDesc('est_favori')
             ->orderBy('nom')
             ->paginate(20)

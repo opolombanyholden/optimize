@@ -34,6 +34,8 @@
         </div>
     </div>
 
+    @include('_partials.filtres', ['liste' => 'evaluation'])
+
     {{-- Panneau filtres --}}
     <div class="collapse mt-3 mb-3 {{ $filtresActifs > 0 ? 'show' : '' }}" id="filtresEval">
         <div class="contact-detail-card">

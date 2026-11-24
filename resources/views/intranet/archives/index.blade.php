@@ -78,6 +78,7 @@
             <option value="a_detruire" @selected(request('statut')==='a_detruire')>À détruire</option>
         </select>
     </form>
+    @include('_partials.filtres', ['liste' => 'archive'])
 
     {{-- Dossiers --}}
     @if($sousDossiers->count() && !request()->filled('q'))

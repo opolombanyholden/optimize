@@ -96,6 +96,7 @@
         <a href="{{ route('intranet.taches.index') }}" class="btn-reset"><i class="fas fa-xmark"></i></a>
         @endif
     </form>
+    @include('_partials.filtres', ['liste' => 'tache_intranet'])
 
     @if($taches->count())
 

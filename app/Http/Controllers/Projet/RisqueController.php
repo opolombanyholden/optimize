@@ -12,7 +12,8 @@ class RisqueController extends Controller
 {
     public function index(Projet $projet)
     {
-        $projet->load(['risques.responsable', 'risques.auteur']);
+        $projet->load(['risques' => fn($q) => $q->filtresAvances('risque')]);
+        $projet->loadMissing(['risques.responsable', 'risques.auteur']);
         $risques = $projet->risques;
         $utilisateurs = User::actif()->orderBy('name')->get(['id', 'name', 'prenoms']);
         return view('projet.risques.index', compact('projet', 'risques', 'utilisateurs'));

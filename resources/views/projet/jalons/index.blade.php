@@ -27,6 +27,8 @@
         </button>
     </div>
 
+    @include('_partials.filtres', ['liste' => 'jalon'])
+
     @if($projet->jalons->count())
     <div class="jalons-timeline">
         @foreach($projet->jalons->sortBy('date_prevue') as $j)

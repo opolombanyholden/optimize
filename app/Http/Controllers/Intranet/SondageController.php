@@ -33,7 +33,7 @@ class SondageController extends Controller
             });
         $filtre = in_array($request->query('filtre'), ['ouverts', 'a_repondre', 'clos', 'mes'], true) ? $request->query('filtre') : 'ouverts';
         $mesReponses = SondageReponse::where('user_id', $u->id)->pluck('sondage_id')->flip();
-        $sondages = $q->latest()->get()->filter(fn(Sondage $s) => match ($filtre) {
+        $sondages = $q->filtresAvances('sondage')->latest()->get()->filter(fn(Sondage $s) => match ($filtre) {
             'ouverts' => !$s->estClos(),
             'a_repondre' => $s->estOuvert() && !isset($mesReponses[$s->id]),
             'clos' => $s->estClos(),

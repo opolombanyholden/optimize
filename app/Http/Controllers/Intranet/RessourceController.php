@@ -22,11 +22,12 @@ class RessourceController extends Controller
         $parent   = $parentId ? Ressource::withoutGlobalScope('collaborateur')->findOrFail($parentId) : null;
 
         // Si recherche, ou filtre par collaborateur (ses éléments, où qu'ils soient), chercher partout
-        if ($request->filled('q') || \App\Support\FiltreCollaborateur::actif()) {
+        if ($request->filled('q') || \App\Support\FiltreCollaborateur::actif() || \App\Support\FiltresListe::actif('ressource')) {
             $items = Ressource::with(['auteur', 'enfants'])
                 ->withCount('enfants')
                 ->when($request->filled('q'), fn($q) => $q->recherche($request->input('q')))
                 ->when($request->filled('categorie'), fn($q) => $q->where('categorie', $request->categorie))
+                ->filtresAvances('ressource')
                 ->orderByDesc('type')
                 ->orderBy('titre')
                 ->paginate(30)
@@ -36,6 +37,7 @@ class RessourceController extends Controller
                 ->withCount('enfants')
                 ->where('parent_id', $parentId)
                 ->when($request->filled('categorie'), fn($q) => $q->where('categorie', $request->categorie))
+                ->filtresAvances('ressource')
                 ->orderByDesc('type')
                 ->orderBy('titre')
                 ->paginate(30)

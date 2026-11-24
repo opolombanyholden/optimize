@@ -27,6 +27,7 @@ class CourrierController extends Controller
             ->when($request->boolean('mes_courriers'), fn($q) => $q->assignesAUser(auth()->id()))
             ->when($request->boolean('urgents'),       fn($q) => $q->where('urgent', true))
             ->when($request->boolean('en_retard'),     fn($q) => $q->where('echeance_traitement', '<', now())->whereNotIn('statut', ['traite', 'archive']))
+            ->filtresAvances('courrier')
             ->orderByDesc('urgent')
             ->orderByDesc('created_at')
             ->paginate(20)

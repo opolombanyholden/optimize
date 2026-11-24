@@ -65,6 +65,7 @@
         </a>
         @endif
     </form>
+    @include('_partials.filtres', ['liste' => 'evenement'])
 
     @if($aRenseigner && request('statut') !== 'a_renseigner')
         <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2 py-2" style="font-size:.86rem;">

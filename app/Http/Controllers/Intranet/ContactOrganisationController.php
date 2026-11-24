@@ -32,6 +32,7 @@ class ContactOrganisationController extends Controller
                 if ($request->statut === 'client')   $q->clients();
                 if ($request->statut === 'prospect') $q->prospects();
             })
+            ->filtresAvances('organisation_crm')
             ->orderBy('nom')
             ->paginate(15)
             ->withQueryString();
