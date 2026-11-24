@@ -56,6 +56,11 @@
             @endif
         </div>
         <div class="contact-detail-actions">
+            @if($tache->peutDemarrer() && $tache->estConfieeA(auth()->user()))
+            <form action="{{ route('intranet.taches.demarrer', $tache) }}" method="POST" class="d-inline">@csrf
+                <button class="btn btn-success"><i class="fas fa-play me-2"></i>{{ $tache->statut?->libelle === 'En pause' ? 'Reprendre la tâche' : 'Démarrer la tâche' }}</button>
+            </form>
+            @endif
             @can('update:tache_intranet', $tache)
                 @if(\App\Support\Verrou::estVerrouille(auth()->user(), $tache))
                 @include('intranet._partials.verrou', ['modele' => $tache])

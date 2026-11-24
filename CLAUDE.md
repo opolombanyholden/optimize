@@ -78,7 +78,7 @@ Avancement et coûts cascadent automatiquement :
 ```
 Tâches (avec ponderation %) → Phase (cout_estime/cout_reel) → Projet (budget_consomme)
 ```
-Tâche dans un projet (projet, phase ou jalon) : `ponderation` obligatoire (> 0), contrôlée aussi dans `Tache::saving`. Dates réelles et temps (`heures_estimees`, `temps_reel_heures`) calculés dans `Tache::suivreDatesEtTemps()`, jamais saisis (`config/taches.php`). Tâche hors projet : pondération vidée ; validée → statut Terminé et avancement 100 %.
+Tâche dans un projet (projet, phase ou jalon) : `ponderation` obligatoire (> 0), contrôlée aussi dans `Tache::saving`. Dates réelles et temps (`heures_estimees`, `temps_reel_heures`) calculés dans `Tache::suivreDatesEtTemps()`, jamais saisis (`config/taches.php`). Le responsable ou un assigné démarre sa tâche : `taches.demarrer` (`estConfieeA`, `peutDemarrer`). Tâche hors projet : pondération vidée ; validée → statut Terminé et avancement 100 %.
 
 Les méthodes : `Projet::recalculerAvancement()`, `ProjetPhase::cout_estime`, `Tache::cout_total_reel`.
 

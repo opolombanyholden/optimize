@@ -110,6 +110,20 @@ class Tache extends Model
         $this->temps_reel_heures = self::heuresEntre($this->date_debut_reelle, $this->date_fin_reelle);
     }
 
+    /** Responsable, personne assignée, auteur ou gestionnaire des tâches. */
+    public function estConfieeA(?User $u): bool
+    {
+        return $u && ((int) $this->responsable_id === $u->id || $this->assignes()->whereKey($u->id)->exists()
+            || (int) $this->created_by === $u->id || \App\Support\Proprietaire::possede($u, 'update:tache_intranet'));
+    }
+
+    /** Pas encore commencée (ou en pause), ni soumise ni validée. */
+    public function peutDemarrer(): bool
+    {
+        return in_array($this->statut?->libelle, [null, 'Non démarré', 'En pause'], true)
+            && !in_array($this->statut_validation, ['soumis', 'approuve'], true);
+    }
+
     /** Heures de travail du premier au dernier jour compris (une journée au moins), null si une date manque. */
     public static function heuresEntre($debut, $fin): ?float
     {

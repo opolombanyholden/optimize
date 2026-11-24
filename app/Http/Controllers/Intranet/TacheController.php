@@ -212,13 +212,32 @@ class TacheController extends Controller
         ]);
     }
 
+    /** « Démarrer la tâche » : statut En cours (la date de début réelle suit, voir Tache::suivreDatesEtTemps). */
+    public function demarrer(Request $request, Tache $tache)
+    {
+        $u = $request->user();
+        abort_unless($tache->estConfieeA($u), 403, 'Cette tâche ne vous est pas confiée.');
+        if (!$tache->peutDemarrer()) return back()->with('error', 'Cette tâche est déjà démarrée, soumise ou terminée.');
+        $reprise = $tache->statut?->libelle === 'En pause';
+        $tache->update(['statut_id' => Statut::where('libelle', 'En cours')->firstOrFail()->id]);
+        $tache->ajouterHistorique('commentaire', $reprise ? 'Tâche reprise' : 'Tâche démarrée');
+        if ($tache->created_by && (int) $tache->created_by !== $u->id) {
+            \App\Services\Notifier::envoyer([$tache->created_by], 'taches', [
+                'titre' => ($reprise ? 'Tâche reprise : ' : 'Tâche démarrée : ').$tache->titre,
+                'corps' => 'Par '.trim($u->prenoms.' '.$u->name).'.',
+                'url' => route('intranet.taches.show', $tache),
+                'tag' => 'tache-'.$tache->id,
+            ]);
+        }
+        return back()->with('success', $reprise ? 'Tâche reprise.' : 'Tâche démarrée : le début réel est enregistré.');
+    }
+
     // ─── SOUMISSION POUR VALIDATION ────────────────────
     public function soumettre(Request $request, Tache $tache)
     {
         // Soumet sa tâche : la personne qui la réalise (responsable, assignée), son auteur ou un gestionnaire des tâches
         $u = $request->user();
-        abort_unless($tache->responsable_id === $u->id || $tache->assignes()->whereKey($u->id)->exists()
-            || $tache->created_by === $u->id || $u->hasPermissionTo('update:tache_intranet'), 403, 'Cette tâche ne vous est pas confiée.');
+        abort_unless($tache->estConfieeA($u), 403, 'Cette tâche ne vous est pas confiée.');
 
         // Justificatifs lors de la soumission
         $request->validate(['justificatifs' => 'nullable|array|max:20', 'justificatifs.*' => \App\Support\Fichiers::regles('piece', 51200)]);

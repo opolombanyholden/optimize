@@ -102,6 +102,7 @@ class PermissionOuPropre
         if (isset($standard[$fin])) return $standard[$fin];
         if (!$ecriture) return null;
         // Écritures qui relèvent de la consultation ou de la participation : le droit `read` suffit
+        if ($nom === 'intranet.taches.demarrer') return null;   // la personne en charge démarre sa tâche
         if (preg_match('/apercu|preview|rsvp|recherch|filtr|generer|soumettr/', $fin)) return null;
 
         foreach ([

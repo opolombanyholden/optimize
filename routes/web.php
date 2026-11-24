@@ -1281,6 +1281,8 @@ Route::middleware(['auth'])->group(function () {
             ->middleware('permission:update:tache_intranet')->name('taches.pieces-jointes.destroy');
 
         // Workflow validation tâches
+        Route::post('taches/{tache}/demarrer', [\App\Http\Controllers\Intranet\TacheController::class, 'demarrer'])
+            ->middleware('permission:read:tache_intranet')->name('taches.demarrer');   // personnes en charge : contrôle dans le contrôleur
         Route::post('taches/{tache}/soumettre', [\App\Http\Controllers\Intranet\TacheController::class, 'soumettre'])
             ->middleware('permission:read:tache_intranet')->name('taches.soumettre');   // responsable / assignés : contrôle dans le contrôleur
         Route::post('taches/{tache}/approuver', [\App\Http\Controllers\Intranet\TacheController::class, 'approuver'])
