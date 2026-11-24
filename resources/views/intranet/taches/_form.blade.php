@@ -87,15 +87,19 @@
                     <div class="col-md-3"><label class="form-label">Date fin estimée</label>
                         <input type="date" name="date_fin" class="form-control" value="{{ old('date_fin', $tache->date_fin?->format('Y-m-d')) }}"></div>
                     <div class="col-md-3"><label class="form-label">Date début réelle</label>
-                        <input type="date" name="date_debut_reelle" class="form-control" value="{{ old('date_debut_reelle', $tache->date_debut_reelle?->format('Y-m-d')) }}"></div>
+                        <input type="text" class="form-control" readonly tabindex="-1" style="background:#F8FAFC;" value="{{ $tache->date_debut_reelle?->format('d/m/Y') ?? '—' }}">
+                        <small class="form-hint">Automatique : passage au statut « En cours ».</small></div>
                     <div class="col-md-3"><label class="form-label">Date fin réelle</label>
-                        <input type="date" name="date_fin_reelle" class="form-control" value="{{ old('date_fin_reelle', $tache->date_fin_reelle?->format('Y-m-d')) }}"></div>
+                        <input type="text" class="form-control" readonly tabindex="-1" style="background:#F8FAFC;" value="{{ $tache->date_fin_reelle?->format('d/m/Y') ?? '—' }}">
+                        <small class="form-hint">Automatique : clôture de la tâche.</small></div>
                 </div>
                 <div class="row g-3 mt-2">
                     <div class="col-md-4"><label class="form-label">Temps estimé (heures)</label>
-                        <input type="number" step="0.5" name="heures_estimees" class="form-control" value="{{ old('heures_estimees', $tache->heures_estimees) }}"></div>
+                        <input type="text" id="tempsEstime" class="form-control" readonly tabindex="-1" style="background:#F8FAFC;" data-heures="{{ config('taches.heures_par_jour') }}" data-jours="{{ implode(',', config('taches.jours_travailles')) }}">
+                        <small class="form-hint">Calculé : jours ouvrés entre début et fin estimés × {{ config('taches.heures_par_jour') }} h.</small></div>
                     <div class="col-md-4"><label class="form-label">Temps réel (heures)</label>
-                        <input type="number" step="0.5" name="temps_reel_heures" class="form-control" value="{{ old('temps_reel_heures', $tache->temps_reel_heures) }}"></div>
+                        <input type="text" class="form-control" readonly tabindex="-1" style="background:#F8FAFC;" value="{{ $tache->temps_reel_heures !== null ? (float) $tache->temps_reel_heures : '—' }}">
+                        <small class="form-hint">Calculé à la clôture : jours ouvrés entre début et fin réels × {{ config('taches.heures_par_jour') }} h.</small></div>
                     <div class="col-md-4"><label class="form-label">Avancement (%)</label>
                         <input type="range" name="avancement" class="form-range" min="0" max="100" step="5"
                                value="{{ old('avancement', $tache->avancement ?? 0) }}"
@@ -259,6 +263,19 @@ document.addEventListener('DOMContentLoaded', function () {
     };
     [projEl, phaseEl, jalonEl].forEach(e => e && e.addEventListener('change', majPonderation));
     majPonderation();
+
+    // Temps estimé : aperçu (le serveur refait le calcul)
+    const te = document.getElementById('tempsEstime'), dDeb = document.querySelector('[name=date_debut]'), dFin = document.querySelector('[name=date_fin]');
+    const majTemps = () => {
+        const d = new Date(dDeb.value + 'T00:00:00Z'), f = new Date(dFin.value + 'T00:00:00Z');
+        if (isNaN(d) || isNaN(f) || f < d) { te.value = '—'; return; }
+        const total = Math.round((f - d) / 864e5) + 1, jours = te.dataset.jours.split(',').map(Number);
+        let n = Math.floor(total / 7) * jours.length;
+        for (let i = 0; i < total % 7; i++) if (jours.includes(((d.getUTCDay() + i + 6) % 7) + 1)) n++;
+        te.value = Math.max(1, n) * Number(te.dataset.heures);
+    };
+    [dDeb, dFin].forEach(x => x.addEventListener('input', majTemps));
+    majTemps();
 
     const palette = ['#7C3AED','#059669','#D97706','#DC2626','#0891B2','#0D9488','#4F46E5','#BE185D'];
     const colorOf = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) & 0xffffffff; return palette[Math.abs(h) % palette.length]; };

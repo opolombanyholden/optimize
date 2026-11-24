@@ -68,6 +68,7 @@ class Tache extends Model
         });
 
         static::saving(function (Tache $t) {
+            $t->suivreDatesEtTemps();
             if ($t->estDansProjet()) {
                 // Pondération obligatoire dans un projet (une ancienne tâche sans pondération reste suivie, mais doit la recevoir à sa modification)
                 if ((float) $t->ponderation <= 0 && (!$t->exists || $t->isDirty(['projet_id', 'phase_id', 'jalon_id', 'ponderation']))) {
@@ -84,6 +85,41 @@ class Tache extends Model
     }
 
     public const MESSAGE_PONDERATION = 'La pondération dans le projet est obligatoire (supérieure à 0, 100 % au plus) pour une tâche rattachée à un projet, une phase ou un jalon.';
+
+    /**
+     * Dates réelles et temps, jamais saisis :
+     *  - début réel : passage au statut « En cours » (à défaut, jour de la clôture) ;
+     *  - fin réelle : clôture (statut « Terminé » ou validation) ; effacée si la tâche est rouverte ;
+     *  - temps estimé / réel : jours travaillés entre les deux dates × heures par jour (config/taches.php).
+     */
+    private function suivreDatesEtTemps(): void
+    {
+        $statuts = Statut::whereIn('libelle', ['En cours', 'Terminé'])->pluck('id', 'libelle');
+        $est = fn($id, string $libelle) => $id && isset($statuts[$libelle]) && (int) $id === (int) $statuts[$libelle];
+        $close = $est($this->statut_id, 'Terminé') || $this->statut_validation === 'approuve';
+        $etaitClose = $this->exists && ($est($this->getOriginal('statut_id'), 'Terminé') || $this->getOriginal('statut_validation') === 'approuve');
+
+        if ($est($this->statut_id, 'En cours') && (!$this->exists || $this->isDirty('statut_id'))) $this->date_debut_reelle ??= today();
+        if ($close && !$etaitClose) {
+            $this->date_fin_reelle = today();
+            $this->date_debut_reelle ??= today();
+        } elseif (!$close && $etaitClose) {
+            $this->date_fin_reelle = null;
+        }
+        $this->heures_estimees = self::heuresEntre($this->date_debut, $this->date_fin);
+        $this->temps_reel_heures = self::heuresEntre($this->date_debut_reelle, $this->date_fin_reelle);
+    }
+
+    /** Heures de travail du premier au dernier jour compris (une journée au moins), null si une date manque. */
+    public static function heuresEntre($debut, $fin): ?float
+    {
+        if (!$debut || !$fin || $fin->lt($debut)) return null;
+        $total = (int) $debut->copy()->startOfDay()->diffInDays($fin->copy()->startOfDay()) + 1;
+        $travailles = config('taches.jours_travailles');
+        $jours = intdiv($total, 7) * count($travailles);
+        for ($i = 0; $i < $total % 7; $i++) if (in_array($debut->copy()->addDays($i)->dayOfWeekIso, $travailles, true)) $jours++;
+        return min(999999, max(1, $jours) * config('taches.heures_par_jour'));
+    }
 
     /** Rattachée à un projet ou à un de ses éléments (phase, jalon). */
     public function estDansProjet(): bool
@@ -281,7 +317,6 @@ class Tache extends Model
         // Hors projet, la validation termine la tâche (donc 100 %, voir saving)
         if (!$this->estDansProjet() && $this->statut?->libelle !== 'Annulé') {
             $data['statut_id'] = Statut::where('libelle', 'Terminé')->value('id') ?? $this->statut_id;
-            $data['date_fin_reelle'] = $this->date_fin_reelle ?? today();
         }
         $this->update($data);
         $this->ajouterHistorique('approuve', $commentaire);

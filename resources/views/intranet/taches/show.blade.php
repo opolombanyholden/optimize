@@ -99,8 +99,8 @@
                 @if($tache->date_fin)<li class="{{ $tache->estEnRetard() ? 'text-danger' : '' }}"><strong>Fin estimée :</strong> {{ $tache->date_fin->format('d/m/Y') }}</li>@endif
                 @if($tache->date_debut_reelle)<li><strong>Début réel :</strong> {{ $tache->date_debut_reelle->format('d/m/Y') }}</li>@endif
                 @if($tache->date_fin_reelle)<li><strong>Fin réelle :</strong> {{ $tache->date_fin_reelle->format('d/m/Y') }}</li>@endif
-                @if($tache->heures_estimees)<li><strong>Temps estimé :</strong> {{ $tache->heures_estimees }}h</li>@endif
-                @if($tache->temps_reel_heures)<li><strong>Temps réel :</strong> {{ $tache->temps_reel_heures }}h</li>@endif
+                @if($tache->heures_estimees)<li><strong>Temps estimé :</strong> {{ (float) $tache->heures_estimees }} h</li>@endif
+                @if($tache->temps_reel_heures)<li><strong>Temps réel :</strong> {{ (float) $tache->temps_reel_heures }} h</li>@endif
             </ul>
         </div>
 

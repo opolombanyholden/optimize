@@ -40,7 +40,6 @@ class TacheProjetController extends Controller
             'responsable_id'  => 'nullable|exists:users,id',
             'date_debut'      => 'nullable|date',
             'date_fin'        => 'nullable|date|after_or_equal:date_debut',
-            'heures_estimees' => 'nullable|numeric|min:0',
             'cout_execution'  => 'nullable|numeric|min:0',
             'ponderation'     => 'required|numeric|gt:0|max:100',
             'avancement'      => 'nullable|integer|min:0|max:100',
@@ -66,7 +65,7 @@ class TacheProjetController extends Controller
         $projet->taches()->create(array_merge(
             $request->only([
                 'titre', 'description', 'phase_id', 'statut_id', 'priorite_id',
-                'responsable_id', 'date_debut', 'date_fin', 'heures_estimees',
+                'responsable_id', 'date_debut', 'date_fin',
                 'cout_execution', 'ponderation', 'avancement',
             ]),
             ['ordre' => $maxOrdre + 1, 'created_by' => auth()->id()]
@@ -95,7 +94,6 @@ class TacheProjetController extends Controller
             'responsable_id'  => 'nullable|exists:users,id',
             'date_debut'      => 'nullable|date',
             'date_fin'        => 'nullable|date|after_or_equal:date_debut',
-            'heures_estimees' => 'nullable|numeric|min:0',
             'cout_execution'  => 'nullable|numeric|min:0',
             'ponderation'     => 'required|numeric|gt:0|max:100',
             'avancement'      => 'nullable|integer|min:0|max:100',
@@ -103,7 +101,7 @@ class TacheProjetController extends Controller
 
         $tache->update($request->only([
             'titre', 'description', 'phase_id', 'statut_id', 'priorite_id',
-            'responsable_id', 'date_debut', 'date_fin', 'heures_estimees',
+            'responsable_id', 'date_debut', 'date_fin',
             'cout_execution', 'ponderation', 'avancement',
         ]));
 
