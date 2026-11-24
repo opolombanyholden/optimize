@@ -20,6 +20,7 @@
 .sp-content blockquote { border-left:3px solid #0A66C2; padding-left:.75rem; color:#666; }
 .sp-content a { color:#0A66C2; text-decoration:none; }
 .sp-content a:hover { text-decoration:underline; }
+.sp-wrap .sp-content { overflow-wrap:anywhere; }
 .sp-stats { display:flex; gap:1rem; font-size:.78rem; color:#666; border-top:1px solid #EDEBE8; padding-top:.6rem; margin-top:.6rem; }
 </style>
 @endpush
@@ -59,5 +60,6 @@
             <span><i class="fas fa-comment" style="color:#0A66C2;"></i> {{ $post->commentaires_count ?? 0 }} commentaire{{ ($post->commentaires_count ?? 0) > 1 ? 's' : '' }}</span>
         </div>
     </div>
+    @include('_partials.commentaires', ['modele' => $post])
 </div>
 @endsection

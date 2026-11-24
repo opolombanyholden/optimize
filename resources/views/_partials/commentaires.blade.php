@@ -32,6 +32,7 @@
                         <small class="form-hint">Images ou documents, 20 Mo chacun.</small></div>
                 </div>
             </details>
+            @include('_partials.emoticones')
             <button class="btn btn-intranet btn-sm"><i class="fas fa-paper-plane me-2"></i>Publier</button>
         </div>
     </form>

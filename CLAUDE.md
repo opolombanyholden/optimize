@@ -118,7 +118,8 @@ Les anciennes tables ERP (`absences`, `commande_fournisseurs`, `dysfonctionnemen
 - Les personnes d'une commission font partie du projet (`AccesProjet`, règle `commission` de `config/proprietes.php`). Gestion : niveau GESTION ; responsable et adjoint : mission et membres seulement.
 
 ### Commentaires
-- `App\Support\Commentaires` (types, droits, notifications) + `CommentaireController` + `@include('_partials.commentaires', ['modele' => $x])`. Qui peut ouvrir un contenu non métier peut le commenter ; l'auteur du contenu peut fermer (`commentaires_actifs`). Nouveau type : trait `HasCommentaires`, ligne dans `TYPES`, include dans la fiche. Commenter ne verrouille pas une tâche (`HasProtection`).
+- `App\Support\Commentaires` (types, droits, notifications) + `CommentaireController` + `@include('_partials.commentaires', ['modele' => $x])`. Qui peut ouvrir un contenu non métier peut le commenter ; l'auteur du contenu peut fermer (`commentaires_actifs`). Nouveau type : trait `HasCommentaires`, ligne dans `TYPES`, include dans la fiche. Commenter ne verrouille pas une tâche (`HasProtection`). Publications de `/social` : type `publication` (`Post::accessibleA`).
+- Émoticônes : `@include('_partials.emoticones')` dans un formulaire (`public/js/emoticones.js`, chargé partout ; insère au curseur du champ `contenu`, ou `['cible' => '#id']`, éditeur Quill accepté via `element.emQuill`).
 
 ### Salles de réunion, rédaction, implication
 - Salles (MG) : `Salle`, `ReservationSalle` (en attente = créneau bloqué ; validée ; refusée ; annulée), `DisponibiliteSalles`, permissions `*:salle` (`SallesPermissionsSeeder`). Une réunion peut porter `salle_id` → demande synchronisée (report, annulation).

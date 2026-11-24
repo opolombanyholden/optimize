@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Http\Middleware\AccesProjet;
 use App\Models\Intranet;
 use App\Models\Intranet\Commentaire;
+use App\Models\Social\Post;
 use App\Models\User;
 use App\Services\Notifier;
 use Illuminate\Database\Eloquent\Model;
@@ -43,6 +44,7 @@ class Commentaires
         'kpi'          => [Intranet\Kpi::class, 'kpi', 'objectifs.kpi.show', 'contenus'],
         'plan'         => [Intranet\PlanAction::class, 'plan_action', 'objectifs.plans-action.show', 'contenus'],
         'evaluation'   => [Intranet\Evaluation::class, 'evaluation', 'objectifs.evaluations.show', 'contenus'],
+        'publication'  => [Post::class, null, 'social.posts.show', 'contenus'],
     ];
 
     /** Au-delà, les participants précédents ne sont plus tous prévenus. */
@@ -60,6 +62,7 @@ class Commentaires
         $type = self::type($m);
         if (!$u || !$type) return false;
         if ($u->hasRole('super-admin')) return true;
+        if ($m instanceof Post) return $m->accessibleA($u);
         if ($m instanceof Intranet\ProjetPhase || $m instanceof Intranet\Jalon) {
             return $m->projet && AccesProjet::niveau($u, $m->projet) >= AccesProjet::LECTURE;
         }
@@ -111,6 +114,7 @@ class Commentaires
 
     public static function titre(Model $m): string
     {
+        if ($m instanceof Post) return 'publication « '.Str::limit(trim(html_entity_decode(strip_tags(str_replace('<', ' <', $m->contenu)), ENT_QUOTES)), 60).' »';
         foreach (['titre', 'title', 'objet', 'nom', 'nom_complet', 'raison_sociale', 'label'] as $col) {
             $v = $m->getAttribute($col);
             if (is_string($v) && trim($v) !== '') return Str::limit(trim(($m instanceof Intranet\Contact ? $m->prenoms.' ' : '').strip_tags($v)), 120);

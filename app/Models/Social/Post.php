@@ -35,6 +35,16 @@ class Post extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /** Son auteur, le super-admin, tous si public, sinon les personnes, groupes ou entités ciblés. */
+    public function accessibleA(?User $user): bool
+    {
+        if (!$user) return false;
+        if ($user->hasRole('super-admin') || (int) $this->created_by === (int) $user->id) return true;
+        $pub = $this->publication;
+        if (!$pub || $pub->visibilite === 'brouillon') return false;
+        return $pub->visibilite === 'public' || $pub->estVisible($user);
+    }
+
     public function getMediaUrlAttribute(): ?string
     {
         if (!$this->media_principal) return null;

@@ -26,7 +26,7 @@
                 <form method="POST" action="{{ route('commentaires.store', [$cmType, $modele->getKey()]) }}" class="mt-2" data-cm-form>
                     @csrf <input type="hidden" name="parent_id" value="{{ $c->id }}">
                     <textarea name="contenu" class="form-control mb-2" rows="2" required maxlength="5000" aria-label="Votre réponse" placeholder="Votre réponse…">{{ (int) old('parent_id') === $c->id ? old('contenu') : '' }}</textarea>
-                    <button class="btn btn-intranet btn-sm">Répondre</button>
+                    <div class="d-flex gap-2 align-items-center"><button class="btn btn-intranet btn-sm">Répondre</button>@include('_partials.emoticones')</div>
                 </form>
             </details>
             @endif
@@ -36,7 +36,7 @@
                 <form method="POST" action="{{ route('commentaires.update', $c) }}" class="mt-2" data-cm-form>
                     @csrf @method('PUT')
                     <textarea name="contenu" class="form-control mb-2" rows="3" required maxlength="5000" aria-label="Modifier le commentaire">{{ $c->contenu }}</textarea>
-                    <button class="btn btn-intranet btn-sm">Enregistrer</button>
+                    <div class="d-flex gap-2 align-items-center"><button class="btn btn-intranet btn-sm">Enregistrer</button>@include('_partials.emoticones')</div>
                 </form>
             </details>
             @endif

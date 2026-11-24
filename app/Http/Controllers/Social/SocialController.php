@@ -14,6 +14,7 @@ use App\Models\Social\SocialGroupMember;
 use App\Models\Organisation;
 use App\Models\Social\Post;
 use App\Models\User;
+use App\Support\Commentaires;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -305,6 +306,7 @@ class SocialController extends Controller
     public function comment(Request $request, Post $post)
     {
         abort_unless($this->userCanView($post, $request->user()), 403);
+        abort_unless(Commentaires::ouverts($post), 403, 'Les commentaires sont fermés sur cette publication.');
         $data = $request->validate([
             'contenu'   => 'required|string|max:1000',
             // Le parent doit exister ET appartenir à CE post (bloque le rattachement croisé)
@@ -312,11 +314,13 @@ class SocialController extends Controller
                 'nullable', 'integer',
                 \Illuminate\Validation\Rule::exists('intranet_commentaires', 'id')
                     ->where('commentable_type', Post::class)
-                    ->where('commentable_id', $post->id),
+                    ->where('commentable_id', $post->id)
+                    ->whereNull('parent_id')->whereNull('deleted_at'),
             ],
         ]);
-        $post->commenter($data['contenu'], $data['parent_id'] ?? null, $request->user());
-        return back()->with('success', 'Commentaire ajouté.');
+        $c = $post->commenter(trim($data['contenu']), $data['parent_id'] ?? null, $request->user());
+        Commentaires::prevenir($c, $post);
+        return redirect()->to(strtok(url()->previous(route('social.dashboard')), '#').'#commentaire-'.$c->id)->with('success', 'Commentaire ajouté.');
     }
 
     /**
@@ -424,14 +428,6 @@ class SocialController extends Controller
      */
     private function userCanView(Post $post, $user): bool
     {
-        if (!$user) return false;
-        if ($user->hasRole('super-admin')) return true;
-        if ((int) $post->created_by === (int) $user->id) return true;
-        $pub = $post->publication;
-        if (!$pub) return false;
-        if ($pub->visibilite === 'brouillon') return false;
-        if ($pub->visibilite === 'public') return true;
-        // Privé : délègue au trait qui vérifie user/groupe/entité
-        return $pub->estVisible($user);
+        return $post->accessibleA($user);
     }
 }

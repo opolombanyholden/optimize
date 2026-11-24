@@ -156,6 +156,12 @@
 .sc-comment .sc-avatar { width:32px; height:32px; font-size:.72rem; }
 .sc-comment-bubble { background:#F4F2EE; border-radius:var(--sc-radius); padding:.5rem .8rem; font-size:.82rem; line-height:1.4; }
 .sc-comment-author { font-weight:600; font-size:.78rem; color:var(--sc-text); margin-right:.35rem; }
+.sc-comment { scroll-margin-top:90px; }
+.sc-comment-txt { white-space:pre-line; overflow-wrap:anywhere; }
+.sc-comment-bas { display:flex; gap:.75rem; font-size:.7rem; color:var(--sc-text-soft); margin-top:.15rem; }
+.sc-comm-tous { display:inline-block; font-size:.78rem; font-weight:600; color:var(--sc-primary); text-decoration:none; margin-bottom:.6rem; }
+.sc-comm-tous:hover { text-decoration:underline; }
+.sc-comment-form input { min-width:0; }
 .sc-comment-form { display:flex; gap:.5rem; margin-top:.65rem; }
 .sc-comment-form input { flex:1; border:1px solid var(--sc-border); border-radius:0; padding:.45rem .95rem; font-size:.82rem; }
 .sc-comment-form input:focus { outline:0; border-color:var(--sc-primary); }
@@ -237,6 +243,7 @@ a.sc-lien:focus-visible, a.sc-lien-avatar:focus-visible { outline:2px solid var(
                     @foreach(['😀','😁','😂','🥰','😎','🤔','👍','🎉','🔥','❤️','🙌','👏','🚀','💡','✅','⚠️'] as $emo)
                     <button type="button" class="sc-emoji" data-emo="{{ $emo }}">{{ $emo }}</button>
                     @endforeach
+                    @include('_partials.emoticones', ['cible' => '#scEditor'])
                 </div>
 
                 {{-- Ciblage --}}
@@ -394,10 +401,12 @@ a.sc-lien:focus-visible, a.sc-lien-avatar:focus-visible { outline:2px solid var(
                     </button>
                 </div>
 
-                @if($post->commentaires->count() || true)
                 <div class="sc-comments">
-                    @foreach($post->commentaires->sortBy('created_at')->take(5) as $com)
-                    <div class="sc-comment">
+                    @if($post->commentaires->count() > 5)
+                    <a href="{{ route('social.posts.show', $post) }}#commentaires" class="sc-comm-tous">Voir les {{ $post->commentaires->count() }} commentaires</a>
+                    @endif
+                    @foreach($post->commentaires->sortBy('id')->take(-5) as $com)
+                    <div class="sc-comment" id="commentaire-{{ $com->id }}">
                         @php
                             $ca = $com->auteur;
                             $caPhoto = $ca?->photoUrl() ? $ca->profile_photo_path : null;
@@ -412,18 +421,23 @@ a.sc-lien:focus-visible, a.sc-lien-avatar:focus-visible { outline:2px solid var(
                         @endif
                         <div class="sc-comment-bubble">
                             <span class="sc-comment-author">@if($ca)<a href="{{ route('intranet.annuaire.collaborateurs.show', $ca) }}" class="sc-lien">{{ $ca->prenoms }} {{ $ca->name }}</a>@else—@endif</span>
-                            {{ $com->contenu }}
+                            <span class="sc-comment-txt">{{ $com->contenu }}</span>
+                            <div class="sc-comment-bas"><span title="{{ $com->created_at->format('d/m/Y H:i') }}">{{ $com->created_at->diffForHumans() }}</span> <a href="{{ route('social.posts.show', $post) }}#commentaire-{{ $com->id }}" class="sc-lien">{{ (int) $com->user_id === auth()->id() ? 'Répondre, modifier' : 'Répondre' }}</a></div>
                         </div>
                     </div>
                     @endforeach
 
+                    @if(\App\Support\Commentaires::ouverts($post))
                     <form action="{{ route('social.posts.comment', $post) }}" method="POST" class="sc-comment-form">
                         @csrf
                         <input type="text" name="contenu" id="sc-comm-{{ $post->id }}" placeholder="Écrire un commentaire…" maxlength="1000" required>
+                        @include('_partials.emoticones')
                         <button type="submit">Envoyer</button>
                     </form>
+                    @elseif(!\App\Support\Commentaires::ouverts($post))
+                    <p class="text-muted small mb-0"><i class="fas fa-lock me-1"></i> Les commentaires sont fermés sur cette publication.</p>
+                    @endif
                 </div>
-                @endif
             </div>
         </div>
         @empty
@@ -633,7 +647,8 @@ a.sc-lien:focus-visible, a.sc-lien-avatar:focus-visible { outline:2px solid var(
                 </div>
                 <div class="modal-body">
                     <p class="text-muted small mb-2"><i class="fas fa-clock me-1"></i>Modification possible jusqu'à {{ $editPost->created_at->addHours(8)->format('d/m/Y H:i') }}.</p>
-                    <div class="sc-edit-editor" data-initial="{{ $editPost->contenu }}"></div>
+                    <div class="sc-edit-editor" id="scEdit-{{ $editPost->id }}" data-initial="{{ $editPost->contenu }}"></div>
+                    @include('_partials.emoticones', ['cible' => '#scEdit-'.$editPost->id])
                     <input type="hidden" name="contenu" value="{{ $editPost->contenu }}">
                     <div class="mt-3">
                         <label class="form-label small text-muted">Ajouter d'autres médias (facultatif)</label>
@@ -669,6 +684,7 @@ a.sc-lien:focus-visible, a.sc-lien-avatar:focus-visible { outline:2px solid var(
             <div class="modal-body">
                 <p class="text-muted small mb-3">Message personnalisé (facultatif).</p>
                 <textarea name="message" class="form-control" rows="3" maxlength="500" placeholder="Joyeux anniversaire ! 🎂"></textarea>
+                @include('_partials.emoticones')
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
@@ -722,6 +738,9 @@ document.addEventListener('DOMContentLoaded', function () {
     // sont ignorés. Défense en profondeur contre un self-XSS via old('contenu').
     if (hidden.value) { quill.clipboard.dangerouslyPasteHTML(0, hidden.value, 'silent'); }
     quill.on('text-change', function () { hidden.value = quill.root.innerHTML; });
+
+    editorEl.emQuill = quill;   // choix d'émoticônes (emoticones.js)
+    quill.on('selection-change', function (r) { if (r) editorEl.emDernier = r; });
 
     // Insertion d'emoji au curseur
     document.querySelectorAll('#scEmojiBar .sc-emoji').forEach(function (btn) {
@@ -854,6 +873,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     '<div class="sc-lb-comments" id="scLbComments"></div>' +
                     '<form class="sc-lb-comment-form" id="scLbCommentForm">' +
                         '<input type="text" name="contenu" placeholder="Écrire un commentaire…" maxlength="1000" required>' +
+                        @json(view('_partials.emoticones')->render()) +
                         '<button type="submit"><i class="fas fa-paper-plane"></i></button>' +
                     '</form>';
 
@@ -917,7 +937,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!m.id) return;
             var form = e.target;
             var input = form.querySelector('input');
-            var submitBtn = form.querySelector('button');
+            var submitBtn = form.querySelector('button[type=submit]');
             var value = input.value.trim();
             if (!value) return;
             var fd = new FormData();
@@ -1036,6 +1056,8 @@ document.addEventListener('DOMContentLoaded', function () {
             },
         });
         var initial = el.dataset.initial || '';
+        el.emQuill = editorInstance;
+        editorInstance.on('selection-change', function (r) { if (r) el.emDernier = r; });
         if (initial) editorInstance.clipboard.dangerouslyPasteHTML(0, initial, 'silent');
         var hiddenInput = el.parentElement.querySelector('input[name="contenu"]');
         editorInstance.on('text-change', function () { hiddenInput.value = editorInstance.root.innerHTML; });

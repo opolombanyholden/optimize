@@ -104,6 +104,8 @@
 .sc-outil:hover { background: #EDE9FE; }
 .gc-composer-input-wrap { flex: 1; position: relative; min-width: 0; }
 .gc-composer-input-wrap textarea { width: 100%; resize: none; border: 1.5px solid var(--sg-trait); background: #F8F7FC; border-radius: 22px; padding: .6rem 1rem; font-size: .92rem; line-height: 1.4; max-height: 140px; color: var(--sg-encre); transition: border-color .15s, background .15s; display: block; }
+.gc-composer-input-wrap textarea { padding-right: 2.8rem; }
+.gc-composer-input-wrap .em-btn { position: absolute; right: .3rem; bottom: .3rem; }
 .gc-composer-input-wrap textarea:focus { outline: 0; border-color: var(--sg-violet); background: #fff; }
 .gc-composer-send { width: 44px; height: 44px; border-radius: 50%; border: 0; flex-shrink: 0; background: linear-gradient(135deg, var(--sg-violet), var(--sg-indigo)); color: #fff; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 8px 18px -8px var(--sg-indigo); transition: transform .15s; }
 .gc-composer-send:hover { transform: scale(1.05); }
@@ -296,6 +298,7 @@
                 <input type="hidden" name="shared_id" id="gcSharedId">
                 <div class="gc-composer-input-wrap">
                     <textarea name="contenu" id="gcMsgInput" rows="1" placeholder="Écrire un message…" title="Entrée pour envoyer · Maj+Entrée pour aller à la ligne · @_ pour partager un contenu de l'ERP" maxlength="2000" autocomplete="off" aria-label="Votre message"></textarea>
+                    @include('_partials.emoticones')
                 </div>
                 <button type="submit" title="Envoyer (Entrée)" aria-label="Envoyer" class="gc-composer-send"><i class="fas fa-paper-plane"></i></button>
             </div>

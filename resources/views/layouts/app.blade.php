@@ -259,6 +259,7 @@
     @auth
     {{-- Mentions de contenus de l'ERP (`@_`) : discussions de groupe, messagerie instantanée, mails --}}
     <script src="{{ asset('js/mentions-erp.js') }}?v={{ @filemtime(public_path('js/mentions-erp.js')) }}" data-mention-url="{{ route('social.mention.autocomplete') }}" id="mentionsErpScript"></script>
+    <script src="{{ asset('js/emoticones.js') }}?v={{ @filemtime(public_path('js/emoticones.js')) }}"></script>
     @endauth
     @auth
         @include('layouts.partials.pwa')
