@@ -155,6 +155,9 @@ Les anciennes tables ERP (`absences`, `commande_fournisseurs`, `dysfonctionnemen
 - Ne lier que vers ce que le lecteur peut ouvrir (`@can`) ; sur l'accueil, chiffres et listes passent par la portée « propre » et `Visibilite::restreindre` pour qu'un clic donne la même liste que le chiffre.
 - Blade : une directive collée à une lettre (`@endif@if`, `mois@else`) n'est pas compilée → toujours une espace avant `@`.
 
+### Imprimer / PDF / Excel des tableaux de bord
+- `config/exports.php` (nom de route → titre) : la barre (`_partials/exporter`, `public/js/exporter.js`) s'ajoute seule depuis `layouts/app`. Tout se fait dans le navigateur, sur ce que la page montre (droits inchangés). PDF : html2canvas-pro + jsPDF (`public/js/vendor`) ; Excel : tables HTML, chiffres (`CHIFFRES`) et listes (`LISTES`) lus dans la page ; compléter ces deux tableaux pour un nouveau type de carte.
+
 ### Sidebar contextuel
 Variable `$mod` détectée par `request()->routeIs(...)` dans `resources/views/layouts/partials/sidebar.blade.php`. Quand on ajoute des routes dans un nouveau sous-ensemble, mettre à jour la détection.
 

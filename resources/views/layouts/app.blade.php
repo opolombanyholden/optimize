@@ -87,6 +87,7 @@
                 </div>
             @endif
 
+            @if(isset(config('exports.tableaux')[request()->route()?->getName()])) @include('_partials.exporter') @endif
             @yield('content')
         </main>
     @else
