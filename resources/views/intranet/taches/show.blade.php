@@ -56,6 +56,7 @@
             @endif
         </div>
         <div class="contact-detail-actions">
+            @include('_partials.auto-assignation', ['modele' => $tache])
             @if($tache->peutDemarrer() && $tache->estConfieeA(auth()->user()))
             <form action="{{ route('intranet.taches.demarrer', $tache) }}" method="POST" class="d-inline">@csrf
                 <button class="btn btn-success"><i class="fas fa-play me-2"></i>{{ $tache->statut?->libelle === 'En pause' ? 'Reprendre la tâche' : 'Démarrer la tâche' }}</button>

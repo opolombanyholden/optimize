@@ -26,6 +26,7 @@
             <h1 class="contact-detail-name">{{ $projet->nom }}</h1>
         </div>
         <div class="contact-detail-actions">
+            @include('_partials.auto-assignation', ['modele' => $projet])
             {{-- Bouton création rapide --}}
             <div class="dropdown">
                 <button class="btn btn-intranet" style="background:linear-gradient(135deg,#0D9488,#0F766E);" data-bs-toggle="dropdown">

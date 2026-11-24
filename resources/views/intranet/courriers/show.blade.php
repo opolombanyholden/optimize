@@ -35,6 +35,7 @@
         </div>
 
         <div class="contact-detail-actions">
+            @include('_partials.auto-assignation', ['modele' => $courrier])
             @can('update:courrier', $courrier)
             @modifiable($courrier)
             <a href="{{ route('intranet.courriers.edit', $courrier) }}" class="btn btn-intranet">

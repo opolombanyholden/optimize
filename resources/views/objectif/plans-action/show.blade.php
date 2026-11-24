@@ -35,6 +35,7 @@
         </div>
     </div>
     <div class="d-flex gap-2">
+        @include('_partials.auto-assignation', ['modele' => $plan])
         <a href="{{ route('objectifs.plans-action.index') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i> Retour</a>
         @can('update:plan_action', $plan)
             @modifiable($plan)

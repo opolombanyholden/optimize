@@ -31,6 +31,7 @@
             @endif
         </div>
         <div class="contact-detail-actions">
+            @include('_partials.auto-assignation', ['modele' => $objectif])
             <a href="{{ route('objectifs.objectifs.index') }}" class="btn btn-light"><i class="fas fa-arrow-left me-1"></i> Liste</a>
         </div>
     </div>

@@ -108,6 +108,10 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // ═════════ FILTRE PAR COLLABORATEUR (super-admin, responsables d'entité) & SUPERVISION ═════════
+    // « M'assigner » : auteur d'un contenu (contrôle dans App\Support\AutoAssignation)
+    Route::post('auto-assignation/{type}/{id}', [\App\Http\Controllers\AutoAssignationController::class, 'store'])
+        ->whereNumber('id')->middleware('throttle:30,1')->name('auto-assignation');
+
     // Filtres de listes enregistrés par chaque personne
     Route::post('filtres', [\App\Http\Controllers\FiltreEnregistreController::class, 'store'])->middleware('throttle:30,1')->name('filtres.store');
     Route::delete('filtres/{filtre}', [\App\Http\Controllers\FiltreEnregistreController::class, 'destroy'])->whereNumber('filtre')->name('filtres.destroy');

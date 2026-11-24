@@ -45,6 +45,9 @@
             @endif
         </div>
     </header>
+    @if(\App\Support\AutoAssignation::possible(auth()->user(), $evenement))
+    <div class="my-3">@include('_partials.auto-assignation', ['modele' => $evenement])</div>
+    @endif
 
     {{-- Déroulement : annulé, reporté, a eu lieu (visible de tous) --}}
     @if($evenement->statut !== 'prevu')

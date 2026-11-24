@@ -36,6 +36,7 @@
         </div>
 
         <div class="contact-detail-actions">
+            @include('_partials.auto-assignation', ['modele' => $opportunite])
             @if($opportunite->contact?->email)
             <a href="{{ route('intranet.mails.create', ['a' => trim($opportunite->contact->prenoms.' '.$opportunite->contact->nom).' <'.$opportunite->contact->email.'>', 'opportunite' => $opportunite->id, 'contact' => $opportunite->contact_id]) }}" class="btn btn-light" title="Écrire au contact"><i class="fas fa-envelope"></i></a>
             @endif

@@ -51,6 +51,7 @@ a.dash-lien:hover { text-decoration:underline; }
             <h1 class="contact-detail-name">{{ $projet->nom }}</h1>
         </div>
         <div class="contact-detail-actions">
+            @include('_partials.auto-assignation', ['modele' => $projet])
             {{-- Boutons workflow clôture projet --}}
             @if($projet->aDesValideurs())
                 @if(in_array($projet->statut_cloture, ['ouvert', 'rejete', 'revisions']))
