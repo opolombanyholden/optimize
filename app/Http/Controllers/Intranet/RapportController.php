@@ -106,8 +106,18 @@ class RapportController extends Controller
         $actions = $rapport->actions ?? [];
         $statut = \App\Models\Intranet\Statut::orderBy('id')->value('id');
         $priorite = \App\Models\Intranet\Priorite::where('libelle', 'ilike', 'normal%')->value('id') ?? \App\Models\Intranet\Priorite::orderBy('id')->value('id');
+        // Rapport lié à un projet : chaque tâche créée doit recevoir sa pondération
+        $ponderations = [];
+        if ($rapport->projet_id) {
+            foreach ($actions as $i => $a) {
+                if (($index !== null && $i !== $index) || !empty($a['tache_id']) || trim((string) ($a['libelle'] ?? '')) === '') continue;
+                $p = str_replace(',', '.', (string) $request->input("ponderations.$i"));
+                if (!is_numeric($p) || $p <= 0 || $p > 100) return back()->withInput()->with('error', 'Action « '.mb_substr($a['libelle'], 0, 80).' » : indiquez sa pondération dans le projet (supérieure à 0, 100 % au plus).');
+                $ponderations[$i] = $p;
+            }
+        }
         $creees = 0;
-        DB::transaction(function () use (&$actions, $index, $rapport, $statut, $priorite, &$creees) {
+        DB::transaction(function () use (&$actions, $index, $rapport, $statut, $priorite, $ponderations, &$creees) {
             foreach ($actions as $i => &$a) {
                 if (($index !== null && $i !== $index) || !empty($a['tache_id']) || trim((string) ($a['libelle'] ?? '')) === '') continue;
                 $tache = Tache::create([
@@ -116,6 +126,7 @@ class RapportController extends Controller
                     'responsable_id' => $a['responsable_id'] ?? null,
                     'date_fin' => $a['echeance'] ?? null,
                     'projet_id' => $rapport->projet_id,
+                    'ponderation' => $ponderations[$i] ?? null,
                     'statut_id' => $statut, 'priorite_id' => $priorite,
                     'created_by' => auth()->id(),
                 ]);

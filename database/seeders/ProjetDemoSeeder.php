@@ -98,7 +98,7 @@ class ProjetDemoSeeder extends Seeder
         foreach ($taches as $td) {
             Tache::updateOrCreate(
                 ['titre' => $td['titre'], 'projet_id' => $p1->id],
-                array_merge($td, ['projet_id' => $p1->id, 'created_by' => $user1->id])
+                array_merge($td, ['projet_id' => $p1->id, 'ponderation' => 10, 'created_by' => $user1->id])
             );
         }
 
@@ -288,15 +288,15 @@ class ProjetDemoSeeder extends Seeder
         ]);
 
         Tache::updateOrCreate(['titre' => 'Paramétrage des étapes pipeline', 'projet_id' => $p2->id], [
-            'phase_id' => $p2Phase->id, 'statut_id' => $statuts['Terminé'] ?? null, 'priorite_id' => $priorites['Haute'] ?? null,
+            'ponderation' => 30, 'phase_id' => $p2Phase->id, 'statut_id' => $statuts['Terminé'] ?? null, 'priorite_id' => $priorites['Haute'] ?? null,
             'responsable_id' => $user2->id, 'avancement' => 100, 'date_debut' => now()->subMonth(), 'date_fin' => now()->subWeeks(2), 'created_by' => $user1->id,
         ]);
         Tache::updateOrCreate(['titre' => 'Import des contacts existants', 'projet_id' => $p2->id], [
-            'phase_id' => $p2Phase->id, 'statut_id' => $statuts['En cours'] ?? null, 'priorite_id' => $priorites['Normal'] ?? null,
+            'ponderation' => 40, 'phase_id' => $p2Phase->id, 'statut_id' => $statuts['En cours'] ?? null, 'priorite_id' => $priorites['Normal'] ?? null,
             'responsable_id' => $user1->id, 'avancement' => 30, 'date_debut' => now()->subWeeks(2), 'date_fin' => now()->addWeek(), 'created_by' => $user1->id,
         ]);
         Tache::updateOrCreate(['titre' => 'Formation équipe commerciale', 'projet_id' => $p2->id], [
-            'phase_id' => $p2Phase->id, 'statut_id' => $statuts['Non démarré'] ?? null, 'priorite_id' => $priorites['Normal'] ?? null,
+            'ponderation' => 30, 'phase_id' => $p2Phase->id, 'statut_id' => $statuts['Non démarré'] ?? null, 'priorite_id' => $priorites['Normal'] ?? null,
             'responsable_id' => $user2->id, 'avancement' => 0, 'date_debut' => now()->addWeeks(2), 'date_fin' => now()->addMonths(2), 'created_by' => $user1->id,
         ]);
 

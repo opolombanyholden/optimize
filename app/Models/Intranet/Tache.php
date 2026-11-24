@@ -66,6 +66,34 @@ class Tache extends Model
                 $t->slug = $slug;
             }
         });
+
+        static::saving(function (Tache $t) {
+            if ($t->estDansProjet()) {
+                // Pondération obligatoire dans un projet (une ancienne tâche sans pondération reste suivie, mais doit la recevoir à sa modification)
+                if ((float) $t->ponderation <= 0 && (!$t->exists || $t->isDirty(['projet_id', 'phase_id', 'jalon_id', 'ponderation']))) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['ponderation' => self::MESSAGE_PONDERATION]);
+                }
+                return;
+            }
+            $t->ponderation = null;   // sans objet hors projet
+            // Hors projet : réalisée, validée et terminée → 100 %
+            if ($t->statut_validation === 'approuve' && $t->statut_id && (int) $t->statut_id === (int) Statut::where('libelle', 'Terminé')->value('id')) {
+                $t->avancement = 100;
+            }
+        });
+    }
+
+    public const MESSAGE_PONDERATION = 'La pondération dans le projet est obligatoire (supérieure à 0, 100 % au plus) pour une tâche rattachée à un projet, une phase ou un jalon.';
+
+    /** Rattachée à un projet ou à un de ses éléments (phase, jalon). */
+    public function estDansProjet(): bool
+    {
+        return $this->projet_id || $this->phase_id || $this->jalon_id;
+    }
+
+    public function ponderationManquante(): bool
+    {
+        return $this->estDansProjet() && (float) $this->ponderation <= 0;
     }
 
     // ── Relations ────────────────────────────────────────
@@ -245,11 +273,17 @@ class Tache extends Model
 
     public function approuverTache(?string $commentaire = null): void
     {
-        $this->update([
+        $data = [
             'statut_validation' => 'approuve',
             'valide_le'         => now(),
             'motif_rejet'       => null,
-        ]);
+        ];
+        // Hors projet, la validation termine la tâche (donc 100 %, voir saving)
+        if (!$this->estDansProjet() && $this->statut?->libelle !== 'Annulé') {
+            $data['statut_id'] = Statut::where('libelle', 'Terminé')->value('id') ?? $this->statut_id;
+            $data['date_fin_reelle'] = $this->date_fin_reelle ?? today();
+        }
+        $this->update($data);
         $this->ajouterHistorique('approuve', $commentaire);
     }
 

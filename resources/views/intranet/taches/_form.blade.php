@@ -117,10 +117,13 @@
                                 <option value="{{ $d }}" @selected(old('devise_cout', $tache->devise_cout ?? 'XAF') === $d)>{{ $d }}</option>
                             @endforeach
                         </select></div>
-                    <div class="col-md-4"><label class="form-label">Pondération dans le projet (%)</label>
-                        <input type="number" step="0.01" min="0" max="100" name="ponderation" class="form-control"
-                               value="{{ old('ponderation', $tache->ponderation) }}"
-                               placeholder="ex: 15.5"></div>
+                    <div class="col-md-4">@php $pondRequise = old('projet_id', $tache->projet_id) || old('phase_id', $tache->phase_id) || old('jalon_id', $tache->jalon_id); @endphp
+                        <label class="form-label" for="tache-ponderation">Pondération dans le projet (%) <span class="text-danger" id="ponderationEtoile" @if(!$pondRequise) hidden @endif>*</span></label>
+                        <input type="number" step="0.01" min="0.01" max="100" name="ponderation" id="tache-ponderation" class="form-control @error('ponderation') is-invalid @enderror"
+                               value="{{ old('ponderation', (float) $tache->ponderation > 0 ? $tache->ponderation : null) }}"
+                               placeholder="ex: 15.5" @if($pondRequise) required @else disabled @endif>
+                        @error('ponderation')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        <small class="form-hint" id="ponderationAide">{{ $pondRequise ? 'Obligatoire : poids de la tâche dans le projet.' : 'Sans objet : la tâche n\'est rattachée à aucun projet.' }}</small></div>
                 </div>
             </div>
         </div>
@@ -245,6 +248,17 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     }
+
+    // Pondération : obligatoire dès que la tâche est rattachée à un projet, une phase ou un jalon
+    const pond = document.getElementById('tache-ponderation');
+    const majPonderation = () => {
+        const oui = [projEl, phaseEl, jalonEl].some(e => e && e.value);
+        pond.required = oui; pond.disabled = !oui;
+        document.getElementById('ponderationEtoile').hidden = !oui;
+        document.getElementById('ponderationAide').textContent = oui ? 'Obligatoire : poids de la tâche dans le projet.' : "Sans objet : la tâche n'est rattachée à aucun projet.";
+    };
+    [projEl, phaseEl, jalonEl].forEach(e => e && e.addEventListener('change', majPonderation));
+    majPonderation();
 
     const palette = ['#7C3AED','#059669','#D97706','#DC2626','#0891B2','#0D9488','#4F46E5','#BE185D'];
     const colorOf = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) & 0xffffffff; return palette[Math.abs(h) % palette.length]; };

@@ -105,12 +105,12 @@ class IntranetSeeder extends Seeder
             // Tâches rattachées
             if ($statEnCours && $priNormal) {
                 Tache::firstOrCreate(['titre' => 'Configuration du module Finance'], [
-                    'projet_id' => $projet->id, 'priorite_id' => $priNormal->id,
+                    'projet_id' => $projet->id, 'ponderation' => 50, 'priorite_id' => $priNormal->id,
                     'statut_id' => $statEnCours->id, 'created_by' => $admin->id,
                     'date_fin'  => now()->addDays(10),
                 ]);
                 Tache::firstOrCreate(['titre' => 'Import des données employés'], [
-                    'projet_id' => $projet->id, 'priorite_id' => $priHaute->id,
+                    'projet_id' => $projet->id, 'ponderation' => 50, 'priorite_id' => $priHaute->id,
                     'statut_id' => $statNonDemarre?->id, 'created_by' => $admin->id,
                     'date_fin'  => now()->addDays(5),
                 ]);

@@ -108,7 +108,7 @@
             <h4 class="contact-detail-card-title"><i class="fas fa-coins"></i> Coût & pondération</h4>
             <ul class="contact-info-list">
                 @if($tache->cout_execution)<li><strong>Coût :</strong> {{ number_format($tache->cout_execution, 0, ',', ' ') }} {{ $tache->devise_cout }}</li>@endif
-                @if($tache->ponderation)<li><strong>Pondération projet :</strong> {{ $tache->ponderation }}%</li>@endif
+                @if($tache->ponderationManquante())<li class="text-danger"><strong>Pondération projet :</strong> à renseigner (obligatoire)</li>@elseif($tache->ponderation)<li><strong>Pondération projet :</strong> {{ $tache->ponderation }}%</li>@endif
             </ul>
         </div>
 

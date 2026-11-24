@@ -35,6 +35,10 @@
 
     @include('_partials.filtres', ['liste' => 'tache_projet'])
 
+    @if($sansPonderation = $taches->filter->ponderationManquante()->count())
+    <div class="alert alert-warning py-2" style="font-size:.85rem;"><i class="fas fa-weight-hanging me-1"></i>{{ $sansPonderation }} tâche(s) sans pondération : elle est obligatoire dans un projet et compte dans l'avancement. Modifiez ces tâches pour la renseigner.</div>
+    @endif
+
     @if($taches->count())
 
     {{-- Vue liste --}}
@@ -57,7 +61,7 @@
                         <div class="tache-check {{ $t->est_terminee ? 'done' : '' }}">@if($t->est_terminee)<i class="fas fa-check"></i>@endif</div>
                         <div class="tache-body">
                             <div class="tache-title">{{ $t->titre }}</div>
-                            <div class="tache-meta">@if($t->responsable)<span><i class="fas fa-user"></i> {{ $t->responsable->prenoms }}</span>@endif</div>
+                            <div class="tache-meta">@if($t->responsable)<span><i class="fas fa-user"></i> {{ $t->responsable->prenoms }}</span>@endif @if($t->ponderationManquante())<span class="text-danger"><i class="fas fa-weight-hanging"></i> Pondération à renseigner</span>@endif</div>
                         </div>
                         <div class="tache-progress-col">
                             <div class="tache-progress-bar"><div class="tache-progress-fill" style="width:{{ $t->avancement }}%;background:{{ $t->statut_couleur }};"></div></div>
@@ -84,7 +88,7 @@
                         <div class="tache-check {{ $t->est_terminee ? 'done' : '' }}">@if($t->est_terminee)<i class="fas fa-check"></i>@endif</div>
                         <div class="tache-body">
                             <div class="tache-title">{{ $t->titre }}</div>
-                            <div class="tache-meta">@if($t->responsable)<span><i class="fas fa-user"></i> {{ $t->responsable->prenoms }}</span>@endif</div>
+                            <div class="tache-meta">@if($t->responsable)<span><i class="fas fa-user"></i> {{ $t->responsable->prenoms }}</span>@endif @if($t->ponderationManquante())<span class="text-danger"><i class="fas fa-weight-hanging"></i> Pondération à renseigner</span>@endif</div>
                         </div>
                         <div class="tache-progress-col">
                             <div class="tache-progress-bar"><div class="tache-progress-fill" style="width:{{ $t->avancement }}%;background:{{ $t->statut_couleur }};"></div></div>
@@ -106,7 +110,7 @@
                     <div class="tache-check {{ $t->est_terminee ? 'done' : '' }}">@if($t->est_terminee)<i class="fas fa-check"></i>@endif</div>
                     <div class="tache-body">
                         <div class="tache-title">{{ $t->titre }}</div>
-                        <div class="tache-meta">@if($t->responsable)<span><i class="fas fa-user"></i> {{ $t->responsable->prenoms }}</span>@endif</div>
+                        <div class="tache-meta">@if($t->responsable)<span><i class="fas fa-user"></i> {{ $t->responsable->prenoms }}</span>@endif @if($t->ponderationManquante())<span class="text-danger"><i class="fas fa-weight-hanging"></i> Pondération à renseigner</span>@endif</div>
                     </div>
                     <div class="tache-progress-col">
                         <div class="tache-progress-bar"><div class="tache-progress-fill" style="width:{{ $t->avancement }}%;background:{{ $t->statut_couleur }};"></div></div>

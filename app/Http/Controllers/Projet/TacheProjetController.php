@@ -42,7 +42,7 @@ class TacheProjetController extends Controller
             'date_fin'        => 'nullable|date|after_or_equal:date_debut',
             'heures_estimees' => 'nullable|numeric|min:0',
             'cout_execution'  => 'nullable|numeric|min:0',
-            'ponderation'     => 'nullable|numeric|min:0|max:100',
+            'ponderation'     => 'required|numeric|gt:0|max:100',
             'avancement'      => 'nullable|integer|min:0|max:100',
         ];
 
@@ -50,7 +50,7 @@ class TacheProjetController extends Controller
         if ($projet->date_debut) $rules['date_debut'] .= '|after_or_equal:' . $projet->date_debut->format('Y-m-d');
         if ($projet->date_fin)   $rules['date_fin']   .= '|before_or_equal:' . $projet->date_fin->format('Y-m-d');
 
-        $request->validate($rules);
+        $request->validate($rules, array_fill_keys(['ponderation.required', 'ponderation.gt', 'ponderation.max'], Tache::MESSAGE_PONDERATION));
 
         // La phase doit appartenir au projet (sécurité)
         if ($request->phase_id) {
@@ -97,9 +97,9 @@ class TacheProjetController extends Controller
             'date_fin'        => 'nullable|date|after_or_equal:date_debut',
             'heures_estimees' => 'nullable|numeric|min:0',
             'cout_execution'  => 'nullable|numeric|min:0',
-            'ponderation'     => 'nullable|numeric|min:0|max:100',
+            'ponderation'     => 'required|numeric|gt:0|max:100',
             'avancement'      => 'nullable|integer|min:0|max:100',
-        ]);
+        ], array_fill_keys(['ponderation.required', 'ponderation.gt', 'ponderation.max'], Tache::MESSAGE_PONDERATION));
 
         $tache->update($request->only([
             'titre', 'description', 'phase_id', 'statut_id', 'priorite_id',

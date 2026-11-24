@@ -78,6 +78,8 @@ Avancement et coûts cascadent automatiquement :
 ```
 Tâches (avec ponderation %) → Phase (cout_estime/cout_reel) → Projet (budget_consomme)
 ```
+Tâche dans un projet (projet, phase ou jalon) : `ponderation` obligatoire (> 0), contrôlée aussi dans `Tache::saving`. Tâche hors projet : pondération vidée ; validée → statut Terminé et avancement 100 %.
+
 Les méthodes : `Projet::recalculerAvancement()`, `ProjetPhase::cout_estime`, `Tache::cout_total_reel`.
 
 ### Statuts ERP legacy

@@ -31,7 +31,7 @@ class TacheRequest extends FormRequest
             'est_jalon'       => ['nullable', 'boolean'],
             'cout_execution'  => ['nullable', 'numeric', 'min:0'],
             'devise_cout'     => ['nullable', 'string', 'max:10'],
-            'ponderation'     => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'ponderation'     => ['nullable', 'required_with:projet_id,phase_id,jalon_id', 'numeric', 'gt:0', 'max:100'],
 
             'assignes'           => ['nullable', 'array'],
             'assignes.*'         => ['integer', 'exists:users,id'],
@@ -56,8 +56,15 @@ class TacheRequest extends FormRequest
         ];
     }
 
+    public function messages(): array
+    {
+        return array_fill_keys(['ponderation.required_with', 'ponderation.gt', 'ponderation.max'], \App\Models\Intranet\Tache::MESSAGE_PONDERATION);
+    }
+
     protected function prepareForValidation(): void
     {
+        // Hors projet, la pondération est sans objet
+        if (!$this->filled('projet_id') && !$this->filled('phase_id') && !$this->filled('jalon_id')) $this->merge(['ponderation' => null]);
         $this->merge([
             'est_jalon'           => $this->boolean('est_jalon'),
             'likes_actifs'        => $this->boolean('likes_actifs'),

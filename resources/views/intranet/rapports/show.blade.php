@@ -157,7 +157,7 @@
         <div class="contact-detail-card" style="grid-column:1 / -1;">
             <h4 class="contact-detail-card-title d-flex align-items-center"><i class="fas fa-list-check"></i> Actions à mener ({{ count($rapport->actions) }})
                 @if($restantes && $peutTaches)
-                    <form action="{{ route('intranet.rapports.actions.taches', $rapport) }}" method="POST" class="ms-auto">@csrf
+                    <form action="{{ route('intranet.rapports.actions.taches', $rapport) }}" method="POST" class="ms-auto" id="formActions">@csrf
                         <button class="btn btn-sm btn-intranet"><i class="fas fa-wand-magic-sparkles me-1"></i>Créer les {{ $restantes }} tâche(s)</button>
                     </form>
                 @endif
@@ -175,9 +175,12 @@
                                 @if(!empty($a['tache_id']))
                                     <a href="{{ route('intranet.taches.show', $a['tache_id']) }}" class="badge bg-success text-decoration-none"><i class="fas fa-check me-1"></i>Tâche créée</a>
                                 @elseif($peutTaches)
-                                    <form action="{{ route('intranet.rapports.actions.tache', [$rapport, $i]) }}" method="POST" class="d-inline">@csrf
-                                        <button class="btn btn-sm btn-outline-secondary py-0"><i class="fas fa-plus me-1"></i>Créer la tâche</button>
-                                    </form>
+                                    <span class="d-inline-flex gap-1 align-items-center">
+                                    @if($rapport->projet_id)
+                                        <input type="number" step="0.01" min="0.01" max="100" name="ponderations[{{ $i }}]" form="formActions" value="{{ old('ponderations.'.$i) }}" class="form-control form-control-sm" style="width:115px;" placeholder="Pond. % *" title="Pondération dans le projet (%), obligatoire" aria-label="Pondération dans le projet (%) de l'action">
+                                    @endif
+                                        <button form="formActions" formaction="{{ route('intranet.rapports.actions.tache', [$rapport, $i]) }}" class="btn btn-sm btn-outline-secondary py-0 text-nowrap"><i class="fas fa-plus me-1"></i>Créer la tâche</button>
+                                    </span>
                                 @else<span class="text-muted">À créer</span>@endif
                             </td>
                         </tr>
