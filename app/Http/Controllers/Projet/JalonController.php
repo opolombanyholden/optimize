@@ -12,7 +12,7 @@ class JalonController extends Controller
     public function index(Projet $projet)
     {
         $projet->load(['jalons' => fn($q) => $q->filtresAvances('jalon')]);
-        $projet->loadMissing(['jalons.phase', 'jalons.auteur', 'jalons.valideurs', 'phases']);
+        $projet->loadMissing(['jalons.phase', 'jalons.commission', 'commissions', 'jalons.auteur', 'jalons.valideurs', 'phases']);
 
         $users   = \App\Models\User::orderBy('prenoms')->get();
         $groupes = \App\Models\Intranet\Groupe::orderBy('nom')->get();
@@ -33,6 +33,7 @@ class JalonController extends Controller
             'titre'              => 'required|string|max:255',
             'description'        => 'nullable|string',
             'phase_id'           => 'nullable|exists:intranet_projet_phases,id',
+            'commission_id'    => ['nullable', \Illuminate\Validation\Rule::exists('intranet_projet_commissions', 'id')->where('projet_id', $projet->id)],
             'date_prevue'        => 'required|date',
             'statut'             => 'nullable|in:prevu,atteint,manque,reporte',
             'valideurs_users'    => 'nullable|array',
@@ -44,7 +45,7 @@ class JalonController extends Controller
         ]);
 
         $jalon = $projet->jalons()->create(array_merge(
-            $request->only(['titre', 'description', 'phase_id', 'date_prevue', 'statut']),
+            $request->only(['titre', 'description', 'phase_id', 'commission_id', 'date_prevue', 'statut']),
             ['created_by' => auth()->id(), 'statut' => $request->input('statut', 'prevu')]
         ));
 
@@ -70,6 +71,7 @@ class JalonController extends Controller
             'titre'              => 'required|string|max:255',
             'description'        => 'nullable|string',
             'phase_id'           => 'nullable|exists:intranet_projet_phases,id',
+            'commission_id'    => ['nullable', \Illuminate\Validation\Rule::exists('intranet_projet_commissions', 'id')->where('projet_id', $projet->id)],
             'date_prevue'        => 'required|date',
             'date_reelle'        => 'nullable|date',
             'statut'             => 'required|in:prevu,atteint,manque,reporte',
@@ -91,7 +93,7 @@ class JalonController extends Controller
         }
 
         $jalon->update($request->only([
-            'titre', 'description', 'phase_id', 'date_prevue', 'date_reelle', 'statut',
+            'titre', 'description', 'phase_id', 'commission_id', 'date_prevue', 'date_reelle', 'statut',
         ]));
 
         $jalon->syncValideurs(

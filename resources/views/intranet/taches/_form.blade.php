@@ -51,7 +51,16 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-12"><label class="form-label">Responsable</label>
+                    <div class="col-md-6"><label class="form-label">Commission du projet</label>
+                        <select name="commission_id" id="select-commission" class="form-select @error('commission_id') is-invalid @enderror" @if(! old('projet_id', $tache->projet_id)) disabled @endif>
+                            <option value="">— Aucune —</option>
+                            @foreach($commissions ?? [] as $c)
+                                <option value="{{ $c->id }}" @selected(old('commission_id', $tache->commission_id) == $c->id)>{{ $c->nom }}</option>
+                            @endforeach
+                        </select>
+                        @error('commission_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="col-md-6"><label class="form-label">Responsable</label>
                         <select name="responsable_id" id="select-responsable" class="form-select">
                             <option value="">— Aucun —</option>
                             @foreach($utilisateurs as $u)
@@ -213,7 +222,7 @@
 <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    ['select-projet', 'select-responsable', 'select-phase', 'select-jalon'].forEach(id => {
+    ['select-projet', 'select-responsable', 'select-phase', 'select-jalon', 'select-commission'].forEach(id => {
         const el = document.getElementById(id);
         if (el) new TomSelect(el, { allowEmptyOption: true, maxOptions: 500, dropdownParent: 'body' });
     });
@@ -227,16 +236,18 @@ document.addEventListener('DOMContentLoaded', function () {
             const projId = this.value;
             const tsPhase = phaseEl.tomselect;
             const tsJalon = jalonEl.tomselect;
+            const tsCom = document.getElementById('select-commission').tomselect;
 
             tsPhase.clear(); tsPhase.clearOptions(); tsPhase.addOption({value:'', text:'— Aucune —'});
             tsJalon.clear(); tsJalon.clearOptions(); tsJalon.addOption({value:'', text:'— Aucun —'});
+            tsCom.clear(); tsCom.clearOptions(); tsCom.addOption({value:'', text:'— Aucune —'});
 
             if (! projId) {
-                tsPhase.disable(); tsJalon.disable();
+                tsPhase.disable(); tsJalon.disable(); tsCom.disable();
                 tsPhase.refreshOptions(false); tsJalon.refreshOptions(false);
                 return;
             }
-            tsPhase.enable(); tsJalon.enable();
+            tsPhase.enable(); tsJalon.enable(); tsCom.enable();
 
             try {
                 const res = await fetch(`/intranet/taches/projets/${projId}/phases-jalons`);
@@ -245,6 +256,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     value: p.id, text: (p.code_wbs ? `[${p.code_wbs}] ` : '') + p.nom,
                 }));
                 (data.jalons || []).forEach(j => tsJalon.addOption({value: j.id, text: j.titre}));
+                (data.commissions || []).forEach(c => tsCom.addOption({value: c.id, text: c.nom}));
+                tsCom.refreshOptions(false);
                 tsPhase.refreshOptions(false);
                 tsJalon.refreshOptions(false);
             } catch (e) {

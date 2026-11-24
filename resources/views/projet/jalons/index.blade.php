@@ -75,6 +75,7 @@
 
                 <div class="jalon-meta">
                     @if($j->phase)<span><i class="fas fa-sitemap"></i> {{ $j->phase->nom }}</span>@endif
+                    @if($j->commission)<span title="Commission"><i class="fas fa-people-group"></i> {{ $j->commission->nom }}</span>@endif
                     @if($j->date_reelle)<span><i class="fas fa-check"></i> Atteint le {{ $j->date_reelle->format('d/m/Y') }}</span>@endif
                     <span><i class="fas fa-user"></i> {{ $j->auteur?->prenoms }}</span>
                     @if($j->valideurs->count())
@@ -115,7 +116,7 @@
                     <button class="ged-action-btn" data-bs-toggle="dropdown"><i class="fas fa-ellipsis-vertical"></i></button>
                     <ul class="dropdown-menu dropdown-menu-end ged-dropdown">
                         @if($j->peutModifier())
-                        <li><button class="dropdown-item" onclick="editJalon({{ $j->id }}, '{{ addslashes($j->titre) }}', '{{ addslashes($j->description ?? '') }}', '{{ $j->phase_id }}', '{{ $j->date_prevue->format('Y-m-d') }}', '{{ $j->date_reelle?->format('Y-m-d') }}', '{{ $j->statut }}', {{ json_encode($j->validateursUsers->pluck('valideur_id')) }}, {{ json_encode($j->validateursGroupes->pluck('valideur_id')) }})">
+                        <li><button class="dropdown-item" onclick="document.getElementById('jalonCommission').dataset.valeur = '{{ $j->commission?->id }}'; editJalon({{ $j->id }}, '{{ addslashes($j->titre) }}', '{{ addslashes($j->description ?? '') }}', '{{ $j->phase_id }}', '{{ $j->date_prevue->format('Y-m-d') }}', '{{ $j->date_reelle?->format('Y-m-d') }}', '{{ $j->statut }}', {{ json_encode($j->validateursUsers->pluck('valideur_id')) }}, {{ json_encode($j->validateursGroupes->pluck('valideur_id')) }})">
                             <i class="fas fa-pen-to-square"></i> Modifier</button></li>
                         @else
                         <li><button class="dropdown-item text-warning" onclick="demanderModification({{ $j->id }}, 'jalon', '{{ addslashes($j->titre) }}')">
@@ -175,6 +176,13 @@
                         </select></div>
                     <div class="col-md-6"><label class="form-label">Date prévue <span class="text-danger">*</span></label>
                         <input type="date" name="date_prevue" id="jalonDatePrevue" class="form-control" required></div>
+                    <div class="col-md-12"><label class="form-label">Commission</label>
+                        <select name="commission_id" id="jalonCommission" class="form-select">
+                            <option value="">— Aucune —</option>
+                            @foreach($projet->commissions as $c)
+                                <option value="{{ $c->id }}">{{ $c->nom }}</option>
+                            @endforeach
+                        </select></div>
                 </div>
                 <div class="row g-3 mt-2" id="jalonEditFields" style="display:none;">
                     <div class="col-md-6"><label class="form-label">Date réelle</label>
@@ -389,6 +397,17 @@ document.getElementById('modalJalon')?.addEventListener('hidden.bs.modal', funct
     if (tsValUsers) tsValUsers.clear(true);
     if (tsValGroupes) tsValGroupes.clear(true);
 });
+
+
+// Commission : Tom Select à l'ouverture, valeur de l'élément modifié (vide pour un nouveau)
+(function () {
+    const modale = document.getElementById('modalJalon'), sel = document.getElementById('jalonCommission');
+    modale?.addEventListener('shown.bs.modal', function () {
+        const ts = sel.tomselect || new TomSelect(sel, { allowEmptyOption: true, maxOptions: 500, dropdownParent: 'body' });
+        ts.setValue(sel.dataset.valeur || '', true);
+    });
+    modale?.addEventListener('hidden.bs.modal', function () { sel.dataset.valeur = ''; sel.tomselect?.setValue('', true); });
+})();
 
 // ── Workflow clôture (partagé) ──────────────────────────
 

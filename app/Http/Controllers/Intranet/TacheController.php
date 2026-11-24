@@ -42,6 +42,7 @@ class TacheController extends Controller
         $this->appliqueScopesVisibilite($query, $request, [
             'mes_columns'   => ['responsable_id', 'created_by'],
             'mes_relations' => ['assignes'],
+            'mes_scope'     => 'confieesACommissionDe',
         ]);
 
         $taches = $query->filtresAvances('tache_intranet')->orderByDesc('created_at')->paginate(20)->withQueryString();
@@ -125,7 +126,7 @@ class TacheController extends Controller
     {
         $tache->load([
             'statut', 'priorite', 'projet', 'phase', 'objectif', 'responsable', 'auteur', 'evaluateur',
-            'assignes', 'activites', 'checklist',
+            'assignes', 'activites', 'checklist', 'commission.personnes', 'jalon.commission.personnes', 'phase.commission.personnes',
             'valideurs', 'historique.user',
             'publication.cibles', 'piecesJointes', 'commentaires.user',
         ]);
@@ -209,6 +210,7 @@ class TacheController extends Controller
             'jalons' => \App\Models\Intranet\Jalon::where('projet_id', $projet->id)
                 ->orderBy('date_prevue')
                 ->get(['id', 'titre']),
+            'commissions' => $projet->commissions()->get(['id', 'nom']),
         ]);
     }
 
@@ -283,7 +285,8 @@ class TacheController extends Controller
     /** Résultat d'une validation : prévient les personnes en charge de la tâche et son auteur. */
     private function notifierResultat(Tache $tache, string $titre, ?string $texte = null): void
     {
-        $ids = $tache->assignes()->pluck('users.id')->push($tache->responsable_id, $tache->created_by);
+        $ids = $tache->assignes()->pluck('users.id')->push($tache->responsable_id, $tache->created_by)
+            ->merge($tache->commission?->personnes()->pluck('users.id') ?? []);
         \App\Services\Notifier::envoyer($ids, 'taches', [
             'titre' => $titre.' : '.$tache->titre,
             'corps' => (string) $texte,
@@ -358,6 +361,7 @@ class TacheController extends Controller
             'priorites'         => Priorite::orderBy('id')->get(),
             'phases'            => $phases,
             'jalons'            => $jalons,
+            'commissions'       => ($p = old('projet_id', $tache->projet_id)) ? \App\Models\Intranet\ProjetCommission::where('projet_id', (int) $p)->orderBy('nom')->get(['id', 'nom']) : collect(),
             'utilisateurs'      => User::actif()->orderBy('name')->get(['id', 'name', 'prenoms', 'email', 'email_interne']),
             'users'             => User::actif()->orderBy('name')->get(['id', 'name', 'prenoms', 'email', 'email_interne']),
             'groupes'           => Groupe::orderBy('nom')->get(['id', 'nom', 'couleur']),

@@ -49,9 +49,9 @@ return ['listes' => [
     ],
     // Pages d'un projet (l'ordre d'affichage est celui de la page)
     'tache_projet' => ['personnes' => $auteur + $resp + ['assigne' => ['Assigné à', ['rel:assignes']]],
-        'choix' => ['statut' => ['Statut', 'statut_id', Intranet\Statut::class], 'priorite' => ['Priorité', 'priorite_id', Intranet\Priorite::class]],
+        'choix' => ['statut' => ['Statut', 'statut_id', Intranet\Statut::class], 'priorite' => ['Priorité', 'priorite_id', Intranet\Priorite::class], 'commission' => ['Commission', 'commission_id', Intranet\ProjetCommission::class]],
         'dates' => ['date_debut' => 'Date de début', 'date_fin' => 'Échéance'] + $creation, 'tris' => []],
-    'jalon' => ['personnes' => $auteur, 'choix' => ['statut' => ['Statut', 'statut', ['prevu' => 'Prévu', 'atteint' => 'Atteint', 'manque' => 'Manqué', 'reporte' => 'Reporté']], 'cloture' => ['Clôture', 'statut_cloture', $cloture]],
+    'jalon' => ['personnes' => $auteur, 'choix' => ['statut' => ['Statut', 'statut', ['prevu' => 'Prévu', 'atteint' => 'Atteint', 'manque' => 'Manqué', 'reporte' => 'Reporté']], 'commission' => ['Commission', 'commission_id', Intranet\ProjetCommission::class], 'cloture' => ['Clôture', 'statut_cloture', $cloture]],
         'dates' => ['date_prevue' => 'Date prévue'] + $creation, 'tris' => []],
     'risque' => ['personnes' => $auteur + $resp, 'choix' => ['statut' => ['Statut', 'statut', ['identifie' => 'Identifié', 'analyse' => 'Analysé', 'traite' => 'Traité', 'surveille' => 'Surveillé', 'clos' => 'Clos']], 'type' => ['Type', 'type_risque', ['menace' => 'Menace', 'opportunite' => 'Opportunité']]],
         'dates' => ['date_identification' => 'Identifié le', 'date_revue' => 'Date de revue'] + $creation, 'tris' => $tri('titre', $triResp + ['score' => ['Score', 'score']])],

@@ -61,7 +61,7 @@
                         <div class="tache-check {{ $t->est_terminee ? 'done' : '' }}">@if($t->est_terminee)<i class="fas fa-check"></i>@endif</div>
                         <div class="tache-body">
                             <div class="tache-title">{{ $t->titre }}</div>
-                            <div class="tache-meta">@if($t->responsable)<span><i class="fas fa-user"></i> {{ $t->responsable->prenoms }}</span>@endif @if($t->ponderationManquante())<span class="text-danger"><i class="fas fa-weight-hanging"></i> Pondération à renseigner</span>@endif</div>
+                            <div class="tache-meta">@if($t->responsable)<span><i class="fas fa-user"></i> {{ $t->responsable->prenoms }}</span>@endif @if($co = $t->commissionEffective())<span title="Commission"><i class="fas fa-people-group"></i> {{ $co->nom }}</span>@endif @if($t->ponderationManquante())<span class="text-danger"><i class="fas fa-weight-hanging"></i> Pondération à renseigner</span>@endif</div>
                         </div>
                         <div class="tache-progress-col">
                             <div class="tache-progress-bar"><div class="tache-progress-fill" style="width:{{ $t->avancement }}%;background:{{ $t->statut_couleur }};"></div></div>
@@ -88,7 +88,7 @@
                         <div class="tache-check {{ $t->est_terminee ? 'done' : '' }}">@if($t->est_terminee)<i class="fas fa-check"></i>@endif</div>
                         <div class="tache-body">
                             <div class="tache-title">{{ $t->titre }}</div>
-                            <div class="tache-meta">@if($t->responsable)<span><i class="fas fa-user"></i> {{ $t->responsable->prenoms }}</span>@endif @if($t->ponderationManquante())<span class="text-danger"><i class="fas fa-weight-hanging"></i> Pondération à renseigner</span>@endif</div>
+                            <div class="tache-meta">@if($t->responsable)<span><i class="fas fa-user"></i> {{ $t->responsable->prenoms }}</span>@endif @if($co = $t->commissionEffective())<span title="Commission"><i class="fas fa-people-group"></i> {{ $co->nom }}</span>@endif @if($t->ponderationManquante())<span class="text-danger"><i class="fas fa-weight-hanging"></i> Pondération à renseigner</span>@endif</div>
                         </div>
                         <div class="tache-progress-col">
                             <div class="tache-progress-bar"><div class="tache-progress-fill" style="width:{{ $t->avancement }}%;background:{{ $t->statut_couleur }};"></div></div>
@@ -110,7 +110,7 @@
                     <div class="tache-check {{ $t->est_terminee ? 'done' : '' }}">@if($t->est_terminee)<i class="fas fa-check"></i>@endif</div>
                     <div class="tache-body">
                         <div class="tache-title">{{ $t->titre }}</div>
-                        <div class="tache-meta">@if($t->responsable)<span><i class="fas fa-user"></i> {{ $t->responsable->prenoms }}</span>@endif @if($t->ponderationManquante())<span class="text-danger"><i class="fas fa-weight-hanging"></i> Pondération à renseigner</span>@endif</div>
+                        <div class="tache-meta">@if($t->responsable)<span><i class="fas fa-user"></i> {{ $t->responsable->prenoms }}</span>@endif @if($co = $t->commissionEffective())<span title="Commission"><i class="fas fa-people-group"></i> {{ $co->nom }}</span>@endif @if($t->ponderationManquante())<span class="text-danger"><i class="fas fa-weight-hanging"></i> Pondération à renseigner</span>@endif</div>
                     </div>
                     <div class="tache-progress-col">
                         <div class="tache-progress-bar"><div class="tache-progress-fill" style="width:{{ $t->avancement }}%;background:{{ $t->statut_couleur }};"></div></div>

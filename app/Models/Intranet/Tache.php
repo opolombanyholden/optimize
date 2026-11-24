@@ -4,6 +4,7 @@ namespace App\Models\Intranet;
 
 use App\Models\User;
 use App\Traits\Intranet\HasCommentaires;
+use App\Traits\Intranet\HasCommission;
 use App\Traits\Intranet\HasLikes;
 use App\Traits\Intranet\HasPiecesJointes;
 use App\Traits\Intranet\HasPublication;
@@ -12,18 +13,19 @@ use App\Traits\Intranet\HasVues;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class Tache extends Model
 {
-    use HasPublication, HasLikes, HasCommentaires, HasVues, HasPiecesJointes, HasProtection, SoftDeletes;
+    use HasPublication, HasLikes, HasCommentaires, HasVues, HasPiecesJointes, HasProtection, HasCommission, SoftDeletes;
 
     protected $table = 'intranet_taches';
 
     protected $fillable = [
         'titre', 'slug', 'description', 'resume', 'besoins',
         'projet_id', 'phase_id', 'jalon_id', 'objectif_id', 'priorite_id', 'statut_id',
-        'responsable_id', 'created_by',
+        'responsable_id', 'commission_id', 'created_by',
         'date_debut', 'date_fin', 'date_debut_reelle', 'date_fin_reelle',
         'heures_estimees', 'heures_reelles', 'temps_reel_heures',
         'avancement', 'ordre', 'est_jalon',
@@ -114,7 +116,57 @@ class Tache extends Model
     public function estConfieeA(?User $u): bool
     {
         return $u && ((int) $this->responsable_id === $u->id || $this->assignes()->whereKey($u->id)->exists()
-            || (int) $this->created_by === $u->id || \App\Support\Proprietaire::possede($u, 'update:tache_intranet'));
+            || (int) $this->created_by === $u->id || $this->confieeACommissionDe($u) || \App\Support\Proprietaire::possede($u, 'update:tache_intranet'));
+    }
+
+    /** Commission de la tâche, à défaut celle de son jalon ou de sa phase. */
+    public function commissionEffective(): ?ProjetCommission
+    {
+        return $this->commission ?? $this->jalon?->commission ?? $this->phase?->commission;
+    }
+
+    /** Membre de la commission concernée (la tâche lui est visible). */
+    public function dansCommission(?User $u): bool
+    {
+        return $u && (bool) $this->commissionEffective()?->personnes()->whereKey($u->id)->exists();
+    }
+
+    /** À faire par la commission : tâche confiée à elle, ou tâche de sa phase / son jalon que personne n'a en charge. */
+    public function confieeACommissionDe(?User $u): bool
+    {
+        return $this->dansCommission($u) && ($this->commission || (!$this->responsable_id && !$this->assignes()->exists()));
+    }
+
+    public function scopeDansCommissionDe(Builder $q, int $userId): Builder
+    {
+        return $q->where(fn($w) => $w->whereIn('intranet_taches.commission_id', ProjetCommission::idsDe($userId))
+            ->orWhere(fn($x) => self::sansCommission($x) && self::parHeritage($x, $userId)));
+    }
+
+    public function scopeConfieesACommissionDe(Builder $q, int $userId): Builder
+    {
+        return $q->where(fn($w) => $w->whereIn('intranet_taches.commission_id', ProjetCommission::idsDe($userId))
+            ->orWhere(fn($x) => self::sansCommission($x) && self::parHeritage($x, $userId) && $x->whereNull('intranet_taches.responsable_id')->whereDoesntHave('assignes')));
+    }
+
+    private static function sansCommission($q)
+    {
+        return $q->whereNotIn(DB::raw('coalesce(intranet_taches.commission_id, 0)'), self::commissionsActives());
+    }
+
+    /** Le jalon prime sur la phase. */
+    private static function parHeritage($q, int $userId)
+    {
+        $elements = fn(string $table) => DB::table($table)->select('id')->whereNull('deleted_at');
+        return $q->where(fn($w) => $w
+            ->whereIn('intranet_taches.jalon_id', $elements('intranet_jalons')->whereIn('commission_id', ProjetCommission::idsDe($userId)))
+            ->orWhere(fn($x) => $x->whereIn('intranet_taches.phase_id', $elements('intranet_projet_phases')->whereIn('commission_id', ProjetCommission::idsDe($userId)))
+                ->whereNotIn(DB::raw('coalesce(intranet_taches.jalon_id, 0)'), $elements('intranet_jalons')->whereIn('commission_id', self::commissionsActives()))));
+    }
+
+    private static function commissionsActives()
+    {
+        return DB::table('intranet_projet_commissions')->select('id')->whereNull('deleted_at');
     }
 
     /** Pas encore commencée (ou en pause), ni soumise ni validée. */
@@ -371,7 +423,8 @@ class Tache extends Model
     {
         return $q->where(function ($w) use ($userId) {
             $w->where('responsable_id', $userId)
-              ->orWhereHas('assignes', fn($sub) => $sub->where('users.id', $userId));
+              ->orWhereHas('assignes', fn($sub) => $sub->where('users.id', $userId))
+              ->orWhere(fn($c) => $c->confieesACommissionDe($userId));
         });
     }
 

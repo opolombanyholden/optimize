@@ -276,6 +276,8 @@ class FiltresListe
         $classe = $champ['source'];
         $q = $classe::query();
         $u = auth()->user();
+        // Commissions : celles du projet affiché
+        if ($classe === \App\Models\Intranet\ProjetCommission::class) $q->where('projet_id', request()->route('projet')?->id ?? 0);
         $entite = Proprietaire::entitePourModele($classe);
         if ($entite && $u) {
             if (Proprietaire::seulementPropre($u, "read:{$entite}")) Proprietaire::restreindreRequete($q, $u, $entite);

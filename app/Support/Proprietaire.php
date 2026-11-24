@@ -85,6 +85,7 @@ class Proprietaire
                 'employe' => $modele->getAttribute('employee_id') !== null
                              && DB::table('employees')->where('id', $modele->getAttribute('employee_id'))->where('user_id', $user->getKey())->exists(),
                 'rel'     => $modele->{$valeur}()->whereKey($user->getKey())->exists(),
+                'commission' => $modele->dansCommission($user),
                 'valideur' => method_exists($modele, 'estValideur') && $modele->estValideur($user),
                 default   => false,
             };
@@ -126,6 +127,7 @@ class Proprietaire
                     'col'     => $w->orWhere("{$table}.{$valeur}", $id),
                     'employe' => $w->orWhereIn("{$table}.employee_id", DB::table('employees')->select('id')->where('user_id', $id)),
                     'rel'     => $w->orWhereHas($valeur, fn($r) => $r->whereKey($id)),
+                    'commission' => $w->orWhere(fn($c) => $c->dansCommissionDe($id)),
                     'valideur' => $w->orWhereHas('valideurs', fn($v) => $v->where(fn($x) => $x->where('valideur_type', 'user')->where('valideur_id', $id))
                         ->orWhere(fn($x) => $x->where('valideur_type', 'groupe')->whereIn('valideur_id', DB::table('intranet_groupe_user')->select('groupe_id')->where('user_id', $id)))),
                     default   => null,

@@ -100,6 +100,11 @@
             <div class="pmp-nav-icon" style="background:#7C3AED;"><i class="fas fa-clock-rotate-left"></i></div>
             <span>Temps</span>
         </a>
+        <a href="{{ route('projet.commissions.index', $projet) }}" class="pmp-nav-card">
+            <div class="pmp-nav-icon" style="background:#4F46E5;"><i class="fas fa-people-group"></i></div>
+            <span>Commissions</span>
+            <small>{{ $projet->commissions()->count() }}</small>
+        </a>
         <a href="{{ route('projet.livrables.index', $projet) }}" class="pmp-nav-card">
             <div class="pmp-nav-icon" style="background:#059669;"><i class="fas fa-box-open"></i></div>
             <span>Livrables</span>

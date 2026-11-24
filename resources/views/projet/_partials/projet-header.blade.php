@@ -10,6 +10,7 @@
         ['route' => 'projet.wbs.index',              'label' => 'WBS',          'icon' => 'fa-sitemap',              'key' => 'wbs'],
         ['route' => 'projet.jalons.index',           'label' => 'Jalons',       'icon' => 'fa-flag-checkered',       'key' => 'jalons'],
         ['route' => 'projet.taches.index',            'label' => 'Tâches',       'icon' => 'fa-list-check',           'key' => 'taches'],
+        ['route' => 'projet.commissions.index',      'label' => 'Commissions',  'icon' => 'fa-people-group',         'key' => 'commissions'],
         ['route' => 'projet.ressources.index',       'label' => 'Ressources',   'icon' => 'fa-people-carry-box',     'key' => 'ressources'],
         ['route' => 'projet.feuilles-temps.index',   'label' => 'Temps',        'icon' => 'fa-clock-rotate-left',    'key' => 'feuilles-temps'],
         ['route' => 'projet.livrables.index',        'label' => 'Livrables',    'icon' => 'fa-box-open',             'key' => 'livrables'],

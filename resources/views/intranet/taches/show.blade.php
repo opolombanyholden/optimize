@@ -128,6 +128,9 @@
                 <div><div class="contact-mini-name">{{ $tache->responsable->prenoms }} {{ $tache->responsable->name }}</div><div class="contact-mini-poste">Responsable</div></div>
             </div>
             @endif
+            @if($tache->projet_id && ($co = $tache->commissionEffective()))
+            <div class="mb-2"><i class="fas fa-people-group me-1"></i> Commission : @include('projet._partials.commission', ['commission' => $co])</div>
+            @endif
             @if($tache->assignes->count())
             <div class="contacts-mini-grid">
                 @foreach($tache->assignes as $a)
@@ -173,7 +176,7 @@
 
         {{-- Bouton soumettre (pour le responsable/assigné) --}}
         @if(in_array($tache->statut_validation, ['non_soumis', 'rejete', 'revisions'])
-            && ($tache->responsable_id === auth()->id() || $tache->assignes->contains('id', auth()->id())))
+            && ($tache->responsable_id === auth()->id() || $tache->assignes->contains('id', auth()->id()) || $tache->confieeACommissionDe(auth()->user())))
         <form action="{{ route('intranet.taches.soumettre', $tache) }}" method="POST" enctype="multipart/form-data" class="mt-3">
             @csrf
             <div class="mb-2">

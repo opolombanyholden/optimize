@@ -14,7 +14,7 @@ class WbsController extends Controller
     {
         $projet->load([
             'phases.taches.statut', 'phases.taches.responsable',
-            'phases.responsable', 'phases.statut', 'phases.valideurs',
+            'phases.responsable', 'phases.commission', 'commissions', 'phases.statut', 'phases.valideurs',
         ]);
 
         $ponderationAllouee = $projet->phases->sum('ponderation');
@@ -45,6 +45,7 @@ class WbsController extends Controller
             'code_wbs'         => 'nullable|string|max:20',
             'statut_id'        => 'nullable|exists:intranet_statuts,id',
             'responsable_id'   => 'nullable|exists:users,id',
+            'commission_id'    => ['nullable', \Illuminate\Validation\Rule::exists('intranet_projet_commissions', 'id')->where('projet_id', $projet->id)],
             'couleur'          => 'nullable|string|max:20',
             'ponderation'      => 'nullable|numeric|min:0|max:100',
             'date_debut'       => 'nullable|date',
@@ -88,7 +89,7 @@ class WbsController extends Controller
             $request->only([
                 'nom', 'description', 'code_wbs', 'statut_id',
                 'date_debut', 'date_fin', 'date_debut_reelle', 'date_fin_reelle',
-                'responsable_id', 'couleur', 'ponderation',
+                'responsable_id', 'commission_id', 'couleur', 'ponderation',
             ]),
             ['ordre' => $maxOrdre + 1, 'created_by' => auth()->id()]
         ));
@@ -121,6 +122,7 @@ class WbsController extends Controller
             'code_wbs'         => 'nullable|string|max:20',
             'statut_id'        => 'nullable|exists:intranet_statuts,id',
             'responsable_id'   => 'nullable|exists:users,id',
+            'commission_id'    => ['nullable', \Illuminate\Validation\Rule::exists('intranet_projet_commissions', 'id')->where('projet_id', $projet->id)],
             'couleur'          => 'nullable|string|max:20',
             'avancement'       => 'nullable|integer|min:0|max:100',
             'ponderation'      => 'nullable|numeric|min:0|max:100',
@@ -170,7 +172,7 @@ class WbsController extends Controller
         $phase->update($request->only([
             'nom', 'description', 'code_wbs', 'statut_id',
             'date_debut', 'date_fin', 'date_debut_reelle', 'date_fin_reelle',
-            'responsable_id', 'couleur', 'avancement', 'ponderation',
+            'responsable_id', 'commission_id', 'couleur', 'avancement', 'ponderation',
         ]));
 
         // Synchroniser les valideurs

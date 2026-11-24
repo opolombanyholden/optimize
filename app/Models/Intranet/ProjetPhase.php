@@ -4,6 +4,7 @@ namespace App\Models\Intranet;
 
 use App\Models\User;
 use App\Traits\Intranet\HasCommentaires;
+use App\Traits\Intranet\HasCommission;
 use App\Traits\Intranet\HasPiecesJointes;
 use App\Traits\Intranet\HasProtection;
 use App\Traits\Intranet\HasValidation;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ProjetPhase extends Model
 {
-    use SoftDeletes, HasCommentaires, HasPiecesJointes, HasValidation, HasProtection;
+    use SoftDeletes, HasCommentaires, HasPiecesJointes, HasValidation, HasProtection, HasCommission;
 
     protected $table = 'intranet_projet_phases';
 
@@ -20,7 +21,7 @@ class ProjetPhase extends Model
         'projet_id', 'nom', 'description', 'code_wbs', 'ordre',
         'date_debut', 'date_fin', 'date_debut_reelle', 'date_fin_reelle',
         'avancement', 'ponderation', 'couleur', 'statut_id',
-        'responsable_id', 'created_by',
+        'responsable_id', 'commission_id', 'created_by',
         'statut_cloture', 'justification_cloture', 'soumis_le', 'valide_le', 'motif_rejet',
     ];
 

@@ -17,7 +17,7 @@ class TacheProjetController extends Controller
     {
         $projet->load(['taches' => fn($q) => $q->filtresAvances('tache_projet')]);
         $projet->loadMissing([
-            'taches.statut', 'taches.priorite', 'taches.responsable', 'taches.phase',
+            'taches.statut', 'taches.priorite', 'taches.responsable', 'taches.phase.commission', 'taches.jalon.commission', 'taches.commission',
             'phases',
         ]);
 
@@ -38,6 +38,7 @@ class TacheProjetController extends Controller
             'statut_id'       => 'nullable|exists:intranet_statuts,id',
             'priorite_id'     => 'nullable|exists:intranet_priorites,id',
             'responsable_id'  => 'nullable|exists:users,id',
+            'commission_id'    => ['nullable', \Illuminate\Validation\Rule::exists('intranet_projet_commissions', 'id')->where('projet_id', $projet->id)],
             'date_debut'      => 'nullable|date',
             'date_fin'        => 'nullable|date|after_or_equal:date_debut',
             'cout_execution'  => 'nullable|numeric|min:0',
@@ -65,7 +66,7 @@ class TacheProjetController extends Controller
         $projet->taches()->create(array_merge(
             $request->only([
                 'titre', 'description', 'phase_id', 'statut_id', 'priorite_id',
-                'responsable_id', 'date_debut', 'date_fin',
+                'responsable_id', 'commission_id', 'date_debut', 'date_fin',
                 'cout_execution', 'ponderation', 'avancement',
             ]),
             ['ordre' => $maxOrdre + 1, 'created_by' => auth()->id()]
@@ -92,6 +93,7 @@ class TacheProjetController extends Controller
             'statut_id'       => 'nullable|exists:intranet_statuts,id',
             'priorite_id'     => 'nullable|exists:intranet_priorites,id',
             'responsable_id'  => 'nullable|exists:users,id',
+            'commission_id'    => ['nullable', \Illuminate\Validation\Rule::exists('intranet_projet_commissions', 'id')->where('projet_id', $projet->id)],
             'date_debut'      => 'nullable|date',
             'date_fin'        => 'nullable|date|after_or_equal:date_debut',
             'cout_execution'  => 'nullable|numeric|min:0',
@@ -101,7 +103,7 @@ class TacheProjetController extends Controller
 
         $tache->update($request->only([
             'titre', 'description', 'phase_id', 'statut_id', 'priorite_id',
-            'responsable_id', 'date_debut', 'date_fin',
+            'responsable_id', 'commission_id', 'date_debut', 'date_fin',
             'cout_execution', 'ponderation', 'avancement',
         ]));
 

@@ -3,6 +3,7 @@
 namespace App\Models\Intranet;
 
 use App\Models\User;
+use App\Traits\Intranet\HasCommission;
 use App\Traits\Intranet\HasPiecesJointes;
 use App\Traits\Intranet\HasProtection;
 use App\Traits\Intranet\HasValidation;
@@ -11,12 +12,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Jalon extends Model
 {
-    use HasValidation, HasPiecesJointes, HasProtection, SoftDeletes;
+    use HasValidation, HasPiecesJointes, HasProtection, HasCommission, SoftDeletes;
 
     protected $table = 'intranet_jalons';
 
     protected $fillable = [
-        'projet_id', 'phase_id', 'titre', 'description',
+        'projet_id', 'phase_id', 'commission_id', 'titre', 'description',
         'date_prevue', 'date_reelle', 'statut', 'created_by',
         'statut_cloture', 'justification_cloture', 'soumis_le', 'valide_le', 'motif_rejet',
     ];

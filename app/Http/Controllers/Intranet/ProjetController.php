@@ -36,6 +36,7 @@ class ProjetController extends Controller
         $this->appliqueScopesVisibilite($query, $request, [
             'mes_columns'   => ['chef_projet_id', 'sponsor_id', 'created_by'],
             'mes_relations' => ['membres'],
+            'mes_scope'     => 'dansCommissionDe',
         ]);
 
         $projets = $query->filtresAvances('projet_intranet')->orderByDesc('created_at')->paginate(12)->withQueryString();

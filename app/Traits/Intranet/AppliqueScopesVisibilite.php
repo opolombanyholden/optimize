@@ -30,14 +30,15 @@ trait AppliqueScopesVisibilite
         $mesColumns   = $config['mes_columns']   ?? ['created_by'];
         $mesRelations = $config['mes_relations'] ?? [];
 
-        return $query->where(function (Builder $q) use ($scopes, $user, $mesColumns, $mesRelations) {
+        return $query->where(function (Builder $q) use ($scopes, $user, $mesColumns, $mesRelations, $config) {
 
             // ── SCOPE "mes" : créateur, responsable, assigné, chef, sponsor... ──
             if (in_array('mes', $scopes, true)) {
-                $q->orWhere(function (Builder $sub) use ($user, $mesColumns, $mesRelations) {
+                $q->orWhere(function (Builder $sub) use ($user, $mesColumns, $mesRelations, $config) {
                     foreach ($mesColumns as $col) {
                         $sub->orWhere($col, $user->id);
                     }
+                    if ($config['mes_scope'] ?? null) $sub->orWhere(fn($x) => $x->{$config['mes_scope']}($user->id));
                     foreach ($mesRelations as $rel) {
                         $sub->orWhereHas($rel, fn($x) => $x->where('users.id', $user->id));
                     }

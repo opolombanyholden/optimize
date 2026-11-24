@@ -75,6 +75,7 @@ class Projet extends Model
     public function phases()       { return $this->hasMany(ProjetPhase::class, 'projet_id')->orderBy('ordre'); }
     public function taches()       { return $this->hasMany(Tache::class, 'projet_id'); }
     public function activites()    { return $this->hasManyThrough(Activite::class, Tache::class, 'projet_id', 'tache_id'); }
+    public function commissions()  { return $this->hasMany(ProjetCommission::class, 'projet_id')->orderBy('nom'); }
     public function jalons()       { return $this->hasMany(Jalon::class, 'projet_id')->orderBy('date_prevue'); }
     public function ressources()   { return $this->hasMany(ProjetRessource::class, 'projet_id'); }
     public function feuillesTemps(){ return $this->hasMany(FeuilleTemps::class, 'projet_id'); }
@@ -87,6 +88,18 @@ class Projet extends Model
     public function livrables()    { return $this->hasMany(ProjetLivrable::class, 'projet_id'); }
     public function partiesPrenantes() { return $this->hasMany(ProjetPartiePrenante::class, 'projet_id'); }
     public function lecons()       { return $this->hasMany(ProjetLecon::class, 'projet_id'); }
+
+    /** Membre d'une commission du projet. */
+    public function dansCommission(?User $u): bool
+    {
+        return $u && ProjetCommission::where('projet_id', $this->id)->whereIn('id', ProjetCommission::idsDe($u->id))->exists();
+    }
+
+    public function scopeDansCommissionDe(Builder $q, int $userId): Builder
+    {
+        return $q->whereIn('intranet_projets.id', \Illuminate\Support\Facades\DB::table('intranet_projet_commissions')->select('projet_id')
+            ->whereIn('id', ProjetCommission::idsDe($userId)));
+    }
 
     // ── Accessors ────────────────────────────────────────
     public function getStatutCouleurAttribute(): string { return $this->statut?->couleur ?? '#64748B'; }

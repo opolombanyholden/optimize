@@ -12,6 +12,7 @@
  *   'col:<colonne>'  → la colonne vaut l'id de l'utilisateur (created_by, user_id, demandeur_id…)
  *   'soi'            → l'enregistrement est le compte lui-même (users.id)
  *   'rel:<relation>' → l'utilisateur figure dans la relation many-to-many (ex. assignés d'une tâche)
+ *   'commission'     → l'utilisateur est dans une commission du projet / de la tâche (dansCommission, scope dansCommissionDe)
  *   'valideur'       → l'utilisateur (ou une de ses équipes) est valideur désigné (relation `valideurs`)
  *
  * Troisième élément facultatif : règles réservées aux écritures (update, publish, delete). Les personnes
@@ -67,8 +68,8 @@ return [
         'media'              => [Intranet\Media::class,              ['col:created_by']],
         'archive'            => [Intranet\Archive::class,            ['col:created_by']],
         'template'           => [Intranet\Template::class,           ['col:created_by']],
-        'projet_intranet'    => [Intranet\Projet::class,             ['col:created_by', 'col:chef_projet_id', 'rel:membres'], ['col:created_by', 'col:chef_projet_id']],
-        'tache_intranet'     => [Intranet\Tache::class,              ['col:created_by', 'col:responsable_id', 'rel:assignes', 'valideur'], ['col:created_by']],
+        'projet_intranet'    => [Intranet\Projet::class,             ['col:created_by', 'col:chef_projet_id', 'rel:membres', 'commission'], ['col:created_by', 'col:chef_projet_id']],
+        'tache_intranet'     => [Intranet\Tache::class,              ['col:created_by', 'col:responsable_id', 'rel:assignes', 'valideur', 'commission'], ['col:created_by']],
         'rapport'            => [Intranet\Rapport::class,            ['col:created_by', 'col:valideur_id'], ['col:created_by']],
         'objectif'           => [Intranet\Objectif::class,           ['col:created_by', 'col:responsable_id'], ['col:created_by']],
         'kpi'                => [Intranet\Kpi::class,                ['col:created_by']],

@@ -18,6 +18,7 @@ class TacheRequest extends FormRequest
             'projet_id'       => ['nullable', 'exists:intranet_projets,id'],
             'phase_id'        => ['nullable', 'exists:intranet_projet_phases,id'],
             'jalon_id'        => ['nullable', 'exists:intranet_jalons,id'],
+            'commission_id'   => ['nullable', \Illuminate\Validation\Rule::exists('intranet_projet_commissions', 'id')->where('projet_id', (int) $this->input('projet_id'))],
             'priorite_id'     => ['nullable', 'exists:intranet_priorites,id'],
             'statut_id'       => ['nullable', 'exists:intranet_statuts,id'],
             'responsable_id'  => ['nullable', 'exists:users,id'],
@@ -54,7 +55,7 @@ class TacheRequest extends FormRequest
 
     public function messages(): array
     {
-        return array_fill_keys(['ponderation.required_with', 'ponderation.gt', 'ponderation.max'], \App\Models\Intranet\Tache::MESSAGE_PONDERATION);
+        return ['commission_id.exists' => 'La commission ne fait pas partie de ce projet.'] + array_fill_keys(['ponderation.required_with', 'ponderation.gt', 'ponderation.max'], \App\Models\Intranet\Tache::MESSAGE_PONDERATION);
     }
 
     protected function prepareForValidation(): void

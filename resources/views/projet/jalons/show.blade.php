@@ -191,6 +191,13 @@
                 </ul>
             </div>
 
+            @if($jalon->commission)
+            <div class="contact-detail-card mb-4">
+                <h4 class="contact-detail-card-title"><i class="fas fa-people-group"></i> Commission</h4>
+                @include('projet._partials.commission', ['commission' => $jalon->commission])
+            </div>
+            @endif
+
             {{-- Valideurs --}}
             @if($jalon->valideurs->count())
             <div class="contact-detail-card mb-4" style="border-left:4px solid #6366F1;">

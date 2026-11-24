@@ -204,6 +204,13 @@
                 </ul>
             </div>
 
+            @if($phase->commission)
+            <div class="contact-detail-card mb-4">
+                <h4 class="contact-detail-card-title"><i class="fas fa-people-group"></i> Commission</h4>
+                @include('projet._partials.commission', ['commission' => $phase->commission])
+            </div>
+            @endif
+
             {{-- Responsable --}}
             <div class="contact-detail-card mb-4">
                 <h4 class="contact-detail-card-title"><i class="fas fa-user"></i> Responsable</h4>

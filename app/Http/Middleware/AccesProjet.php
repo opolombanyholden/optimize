@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
  *  - décider (approuver une feuille de temps, décider d'un changement, désigner les valideurs de clôture) :
  *    droit update:projet_intranet, ou être chef, sponsor ou créateur du projet ;
  *  - approuver / rejeter une demande de modification ou de suppression : super-admin.
- * « Faire partie du projet » : chef, sponsor, créateur ou membre de l'équipe.
+ * « Faire partie du projet » : chef, sponsor, créateur, membre de l'équipe ou d'une commission.
  * Les éléments de la route (phase, jalon, coût…) doivent appartenir au projet de l'adresse.
  */
 class AccesProjet
@@ -90,7 +90,7 @@ class AccesProjet
         if ($user->hasRole('super-admin') || Proprietaire::possede($user, 'update:projet_intranet')) return self::GESTION;
         $id = (int) $user->id;
         if (in_array($id, array_map('intval', [$projet->chef_projet_id, $projet->sponsor_id, $projet->created_by]), true)) return self::GESTION;
-        if ($projet->membres()->whereKey($id)->exists()) return self::MEMBRE;
+        if ($projet->membres()->whereKey($id)->exists() || $projet->dansCommission($user)) return self::MEMBRE;
         return Proprietaire::possede($user, 'read:projet_intranet') ? self::LECTURE : self::AUCUN;
     }
 

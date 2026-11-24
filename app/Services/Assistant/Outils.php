@@ -182,7 +182,7 @@ class Outils
         $portee = $p['portee'] ?? 'miens';
         $q = Projet::query()->with(['statut:id,libelle', 'chefProjet:id,name,prenoms']);
         if ($portee === 'miens') {
-            $q->where(fn($w) => $w->where('chef_projet_id', $u->id)->orWhere('created_by', $u->id)->orWhereHas('membres', fn($m) => $m->where('users.id', $u->id)));
+            $q->where(fn($w) => $w->where('chef_projet_id', $u->id)->orWhere('created_by', $u->id)->orWhereHas('membres', fn($m) => $m->where('users.id', $u->id))->orWhere(fn($c) => $c->dansCommissionDe($u->id)));
         } elseif (!$this->acces($u, 'projet_intranet', $q)) return $this->refus('les projets');
         match ($p['statut'] ?? 'en_cours') {
             'en_cours'  => $q->whereHas('statut', fn($s) => $s->whereNotIn('libelle', ['Terminé', 'Annulé'])),

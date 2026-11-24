@@ -915,6 +915,12 @@ Route::middleware(['auth'])->group(function () {
             ->middleware('permission:read:tache_intranet')
             ->name('alertes.taches-check');
 
+        // Commissions (groupes de travail du projet)
+        Route::get('{projet}/commissions', [\App\Http\Controllers\Projet\CommissionController::class, 'index'])->name('commissions.index');
+        Route::post('{projet}/commissions', [\App\Http\Controllers\Projet\CommissionController::class, 'store'])->name('commissions.store');
+        Route::put('{projet}/commissions/{commission}', [\App\Http\Controllers\Projet\CommissionController::class, 'update'])->name('commissions.update');
+        Route::delete('{projet}/commissions/{commission}', [\App\Http\Controllers\Projet\CommissionController::class, 'destroy'])->name('commissions.destroy');
+
         // Tâches du projet
         Route::get('{projet}/taches', [\App\Http\Controllers\Projet\TacheProjetController::class, 'index'])->name('taches.index');
         Route::post('{projet}/taches', [\App\Http\Controllers\Projet\TacheProjetController::class, 'store'])->name('taches.store');

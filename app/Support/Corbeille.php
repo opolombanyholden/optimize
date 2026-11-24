@@ -20,7 +20,7 @@ class Corbeille
         'User' => 'Utilisateur', 'Employee' => 'Employé', 'Absence' => 'Absence', 'Paie' => 'Bulletin de paie', 'Affilie' => 'Ayant droit',
         'Mission' => 'Mission', 'Formation' => 'Formation', 'Sanction' => 'Sanction', 'Depart' => 'Départ', 'Recrutement' => 'Recrutement',
         'Postulant' => 'Candidat', 'Organisation' => 'Organisation', 'TypeOrganisation' => 'Type d\'organisation',
-        'Intranet\\Projet' => 'Projet', 'Intranet\\Tache' => 'Tâche', 'Intranet\\ProjetPhase' => 'Phase de projet', 'Intranet\\Jalon' => 'Jalon',
+        'Intranet\\Projet' => 'Projet', 'Intranet\\Tache' => 'Tâche', 'Intranet\\ProjetPhase' => 'Phase de projet', 'Intranet\\Jalon' => 'Jalon', 'Intranet\\ProjetCommission' => 'Commission de projet',
         'Intranet\\Annonce' => 'Annonce', 'Intranet\\News' => 'Actualité', 'Intranet\\Evenement' => 'Événement', 'Intranet\\Courrier' => 'Courrier',
         'Intranet\\Ressource' => 'Document', 'Intranet\\Media' => 'Média', 'Intranet\\Archive' => 'Archive', 'Intranet\\Template' => 'Modèle de document',
         'Intranet\\WikiArticle' => 'Article wiki', 'Intranet\\Contact' => 'Contact CRM', 'Intranet\\ContactOrganisation' => 'Organisation CRM',

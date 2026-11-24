@@ -166,9 +166,10 @@ class ShareableResolver
         if ($model instanceof Projet) {
             if ((int) ($model->chef_projet_id ?? 0) === (int) $user->id) return true;
             if ((int) ($model->sponsor_id ?? 0) === (int) $user->id) return true;
-            return $model->membres()->where('users.id', $user->id)->exists();
+            return $model->membres()->where('users.id', $user->id)->exists() || $model->dansCommission($user);
         }
         if ($model instanceof Tache) {
+            if ($model->dansCommission($user)) return true;
             if ((int) ($model->responsable_id ?? 0) === (int) $user->id) return true;
             return $model->assignes()->where('users.id', $user->id)->exists();
         }
@@ -310,7 +311,8 @@ class ShareableResolver
                     $qq->where('created_by', $user->id)
                        ->orWhere('chef_projet_id', $user->id)
                        ->orWhere('sponsor_id', $user->id)
-                       ->orWhereHas('membres', fn($x) => $x->where('users.id', $user->id));
+                       ->orWhereHas('membres', fn($x) => $x->where('users.id', $user->id))
+                       ->orWhere(fn($x) => $x->dansCommissionDe($user->id));
                 })->take($limit)->get(),
             'tache' => fn() => Tache::where('titre', 'ilike', "%{$q}%")
                 ->where(function ($qq) use ($user) {

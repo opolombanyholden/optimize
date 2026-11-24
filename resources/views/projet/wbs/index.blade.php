@@ -55,6 +55,7 @@
                 <div class="wbs-phase-meta">
                     @if($phase->ponderation)<span title="Pondération"><i class="fas fa-weight-hanging"></i> {{ $phase->ponderation }}%</span>@endif
                     @if($phase->responsable)<span><i class="fas fa-user"></i> {{ $phase->responsable->prenoms }}</span>@endif
+                    @if($phase->commission)<span title="Commission"><i class="fas fa-people-group"></i> {{ $phase->commission->nom }}</span>@endif
                     <span><i class="fas fa-list-check"></i> {{ $phase->taches->count() }} tâches</span>
                     @if($phase->date_debut && $phase->date_fin)
                     <span><i class="far fa-calendar"></i> {{ $phase->date_debut->format('d/m') }} → {{ $phase->date_fin->format('d/m') }}</span>
@@ -93,7 +94,7 @@
                     <button class="ged-action-btn" data-bs-toggle="dropdown"><i class="fas fa-ellipsis-vertical"></i></button>
                     <ul class="dropdown-menu dropdown-menu-end ged-dropdown">
                         @if($phase->peutModifier())
-                        <li><button class="dropdown-item" onclick="editPhase({{ $phase->id }}, '{{ addslashes($phase->nom) }}', '{{ $phase->code_wbs }}', '{{ $phase->date_debut?->format('Y-m-d') }}', '{{ $phase->date_fin?->format('Y-m-d') }}', '{{ $phase->date_debut_reelle?->format('Y-m-d') }}', '{{ $phase->date_fin_reelle?->format('Y-m-d') }}', '{{ $phase->responsable_id }}', '{{ $phase->couleur }}', {{ $phase->avancement ?? 0 }}, {{ $phase->ponderation ?? 0 }}, '{{ addslashes($phase->description ?? '') }}', '{{ $phase->statut_id }}', {{ json_encode($phase->validateursUsers->pluck('valideur_id')) }}, {{ json_encode($phase->validateursGroupes->pluck('valideur_id')) }})">
+                        <li><button class="dropdown-item" onclick="document.getElementById('phaseCommission').dataset.valeur = '{{ $phase->commission?->id }}'; editPhase({{ $phase->id }}, '{{ addslashes($phase->nom) }}', '{{ $phase->code_wbs }}', '{{ $phase->date_debut?->format('Y-m-d') }}', '{{ $phase->date_fin?->format('Y-m-d') }}', '{{ $phase->date_debut_reelle?->format('Y-m-d') }}', '{{ $phase->date_fin_reelle?->format('Y-m-d') }}', '{{ $phase->responsable_id }}', '{{ $phase->couleur }}', {{ $phase->avancement ?? 0 }}, {{ $phase->ponderation ?? 0 }}, '{{ addslashes($phase->description ?? '') }}', '{{ $phase->statut_id }}', {{ json_encode($phase->validateursUsers->pluck('valideur_id')) }}, {{ json_encode($phase->validateursGroupes->pluck('valideur_id')) }})">
                             <i class="fas fa-pen-to-square"></i> Modifier</button></li>
                         @else
                         <li><button class="dropdown-item text-warning" onclick="demanderModification({{ $phase->id }}, 'phase', '{{ addslashes($phase->nom) }}')">
@@ -211,6 +212,13 @@
                             <option value="">— Aucun —</option>
                             @foreach($users as $u)
                                 <option value="{{ $u->id }}">{{ $u->prenoms }} {{ $u->name }}</option>
+                            @endforeach
+                        </select></div>
+                    <div class="col-md-6"><label class="form-label">Commission</label>
+                        <select name="commission_id" id="phaseCommission" class="form-select">
+                            <option value="">— Aucune —</option>
+                            @foreach($projet->commissions as $c)
+                                <option value="{{ $c->id }}">{{ $c->nom }}</option>
                             @endforeach
                         </select></div>
                 </div>
@@ -463,6 +471,16 @@ function initTomSelectPhase() {
 }
 
 document.getElementById('modalPhase')?.addEventListener('shown.bs.modal', initTomSelectPhase);
+
+// Commission : Tom Select à l'ouverture, valeur de l'élément modifié (vide pour un nouveau)
+(function () {
+    const modale = document.getElementById('modalPhase'), sel = document.getElementById('phaseCommission');
+    modale?.addEventListener('shown.bs.modal', function () {
+        const ts = sel.tomselect || new TomSelect(sel, { allowEmptyOption: true, maxOptions: 500, dropdownParent: 'body' });
+        ts.setValue(sel.dataset.valeur || '', true);
+    });
+    modale?.addEventListener('hidden.bs.modal', function () { sel.dataset.valeur = ''; sel.tomselect?.setValue('', true); });
+})();
 
 function editPhase(id, nom, code, debut, fin, debutR, finR, resp, couleur, av, pond, desc, statutId, valUsers, valGroupes) {
     document.getElementById('phaseModalTitle').textContent = 'Modifier la phase';

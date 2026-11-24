@@ -1392,7 +1392,7 @@
 
         @php
         $accOpenPr = [
-            'planification'    => request()->routeIs('projet.wbs.*','projet.jalons.*','projet.ressources.*','intranet.calendrier'),
+            'planification'    => request()->routeIs('projet.wbs.*','projet.jalons.*','projet.commissions.*','projet.ressources.*','intranet.calendrier'),
             'execution'        => request()->routeIs('projet.feuilles-temps.*','projet.livrables.*'),
             'maitrise'         => request()->routeIs('projet.couts.*','projet.evm.*','projet.changements.*'),
             'risques'          => request()->routeIs('projet.risques.*','projet.problemes.*'),
@@ -1424,6 +1424,10 @@
                         @php $L = $projetLink('projet.jalons.index', 'projet.jalons.*'); @endphp
                         <li><a href="{{ $L['href'] }}" class="{{ $L['class'] }}" @if($L['title']) title="{{ $L['title'] }}" @endif>
                             <span class="sb-icon"><i class="fas fa-flag-checkered"></i></span><span class="sb-label">Jalons</span>
+                        </a></li>
+                        @php $L = $projetLink('projet.commissions.index', 'projet.commissions.*'); @endphp
+                        <li><a href="{{ $L['href'] }}" class="{{ $L['class'] }}" @if($L['title']) title="{{ $L['title'] }}" @endif>
+                            <span class="sb-icon"><i class="fas fa-people-group"></i></span><span class="sb-label">Commissions</span>
                         </a></li>
                         @php $L = $projetLink('projet.ressources.index', 'projet.ressources.*'); @endphp
                         <li><a href="{{ $L['href'] }}" class="{{ $L['class'] }}" @if($L['title']) title="{{ $L['title'] }}" @endif>
