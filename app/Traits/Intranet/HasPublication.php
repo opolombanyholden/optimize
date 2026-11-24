@@ -112,7 +112,7 @@ trait HasPublication
 
     public function commentairesActifs(): bool
     {
-        return (bool) $this->publication?->commentaires_actifs;
+        return (bool) ($this->publication?->commentaires_actifs ?? true);   // ouverts par défaut
     }
 
     /**

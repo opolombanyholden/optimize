@@ -232,7 +232,7 @@ class SondageController extends Controller
         $cibles = [];
         foreach ((array) $request->input('cibles_users', []) as $id) $cibles[] = ['type' => 'user', 'id' => (int) $id];
         foreach ((array) $request->input('cibles_groupes', []) as $id) $cibles[] = ['type' => 'groupe', 'id' => (int) $id];
-        $s->publier($request->input('visibilite', 'public'), $cibles, ['likes_actifs' => false, 'commentaires_actifs' => false, 'publie_le' => now()]);
+        $s->publier($request->input('visibilite', 'public'), $cibles, ['likes_actifs' => false, 'commentaires_actifs' => true, 'publie_le' => now()]);
     }
 
     private function formData(Sondage $s): array

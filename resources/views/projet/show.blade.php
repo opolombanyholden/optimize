@@ -489,6 +489,7 @@ a.dash-lien:hover { text-decoration:underline; }
         </div>
     </div>
 
+    @include('_partials.commentaires', ['modele' => $projet])
 </div>
 
 {{-- Modale valideurs projet --}}

@@ -282,6 +282,7 @@
             </div>
         </div>
     </div>
+    @include('_partials.commentaires', ['modele' => $phase])
 </div>
 
 {{-- Lightbox pour les images --}}

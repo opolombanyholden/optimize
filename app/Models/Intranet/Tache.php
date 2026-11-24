@@ -280,7 +280,6 @@ class Tache extends Model
     protected function determinerVerrouillage(): bool
     {
         return $this->activites()->exists()
-            || $this->commentaires()->exists()
             || $this->feuillesTemps()->exists()
             || $this->couts()->exists()
             || $this->avancement > 0;

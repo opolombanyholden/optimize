@@ -121,29 +121,7 @@
     </div>
     @endif
 
-    @if($media->commentairesActifs())
-    <section class="annonce-comments contact-detail-card mt-3">
-        <h4 class="contact-detail-card-title">
-            <i class="fas fa-comment"></i> Commentaires ({{ $media->commentaires->count() }})
-        </h4>
-        @if($media->commentaires->where('parent_id', null)->count())
-            @foreach($media->commentaires->where('parent_id', null) as $comment)
-            <div class="comment-item">
-                <div class="comment-avatar">{{ strtoupper(substr($comment->user->prenoms ?? $comment->user->name, 0, 1)) }}</div>
-                <div class="comment-body">
-                    <div class="comment-header">
-                        <strong>{{ $comment->user->prenoms ?? '' }} {{ $comment->user->name }}</strong>
-                        <span class="comment-date">{{ $comment->created_at->diffForHumans() }}</span>
-                    </div>
-                    <div class="comment-text">{{ $comment->contenu }}</div>
-                </div>
-            </div>
-            @endforeach
-        @else
-            <p class="text-muted small mb-0">Aucun commentaire.</p>
-        @endif
-    </section>
-    @endif
+    @include('_partials.commentaires', ['modele' => $media])
 
     <footer class="annonce-footer">
         <div class="annonce-footer-stats">

@@ -38,4 +38,5 @@
 {{-- Rendu isolé : aucun script, liens ouverts dans un nouvel onglet --}}
 <iframe title="{{ $newsletter->titre }}" sandbox="allow-popups allow-popups-to-escape-sandbox" style="width:100%;height:calc(100vh - 190px);min-height:520px;border:0;border-radius:12px;background:#EEF2F6;"
         srcdoc="{{ str_replace('<head>', '<head><base target="_blank">', $html) }}"></iframe>
+    @include('_partials.commentaires', ['modele' => $newsletter])
 @endsection

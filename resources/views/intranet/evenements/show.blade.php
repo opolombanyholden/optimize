@@ -350,29 +350,7 @@
     @endif
 
     {{-- Commentaires --}}
-    @if($evenement->commentairesActifs())
-    <section class="annonce-comments">
-        <h3 class="annonce-section-title">
-            <i class="fas fa-comment"></i> Commentaires ({{ $evenement->commentaires->count() }})
-        </h3>
-        @if($evenement->commentaires->where('parent_id', null)->count())
-            @foreach($evenement->commentaires->where('parent_id', null) as $comment)
-            <div class="comment-item">
-                <div class="comment-avatar">{{ strtoupper(substr($comment->user->prenoms ?? $comment->user->name, 0, 1)) }}</div>
-                <div class="comment-body">
-                    <div class="comment-header">
-                        <strong>{{ $comment->user->prenoms ?? '' }} {{ $comment->user->name }}</strong>
-                        <span class="comment-date">{{ $comment->created_at->diffForHumans() }}</span>
-                    </div>
-                    <div class="comment-text">{{ $comment->contenu }}</div>
-                </div>
-            </div>
-            @endforeach
-        @else
-            <p class="text-muted small">Aucun commentaire.</p>
-        @endif
-    </section>
-    @endif
+    @include('_partials.commentaires', ['modele' => $evenement])
 
     {{-- Footer --}}
     <footer class="annonce-footer">

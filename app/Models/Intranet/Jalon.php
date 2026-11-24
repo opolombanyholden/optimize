@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Jalon extends Model
 {
-    use HasValidation, HasPiecesJointes, HasProtection, HasCommission, SoftDeletes;
+    use \App\Traits\Intranet\HasCommentaires, HasValidation, HasPiecesJointes, HasProtection, HasCommission, SoftDeletes;
 
     protected $table = 'intranet_jalons';
 

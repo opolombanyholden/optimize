@@ -197,5 +197,6 @@
             </div>
         </div>
     </div>
+    @include('_partials.commentaires', ['modele' => $objectif])
 </div>
 @endsection

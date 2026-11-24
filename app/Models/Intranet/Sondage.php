@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class Sondage extends Model
 {
-    use HasPublication, SoftDeletes;
+    use HasPublication, SoftDeletes, \App\Traits\Intranet\HasCommentaires;
 
     public const TYPES = ['sondage' => ['Sondage', 'fa-square-poll-vertical', '#0891B2'], 'quiz' => ['Quiz', 'fa-circle-question', '#7C3AED']];
     public const RESULTATS = [

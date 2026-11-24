@@ -173,6 +173,7 @@
         'crmParam'     => ['organisation' => $organisation->id],
     ])
 
+    @include('_partials.commentaires', ['modele' => $organisation])
 </article>
 
 @include('intranet._partials.lightbox')

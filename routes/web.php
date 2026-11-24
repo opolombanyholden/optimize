@@ -112,6 +112,13 @@ Route::middleware(['auth'])->group(function () {
     Route::post('auto-assignation/{type}/{id}', [\App\Http\Controllers\AutoAssignationController::class, 'store'])
         ->whereNumber('id')->middleware('throttle:30,1')->name('auto-assignation');
 
+    // Commentaires des contenus (droits : App\Support\Commentaires)
+    Route::controller(\App\Http\Controllers\CommentaireController::class)->middleware('throttle:60,1')->name('commentaires.')->group(function () {
+        Route::post('commentaires/{type}/{id}', 'store')->whereNumber('id')->name('store');
+        Route::put('commentaires/{commentaire}', 'update')->whereNumber('commentaire')->name('update');
+        Route::delete('commentaires/{commentaire}', 'destroy')->whereNumber('commentaire')->name('destroy');
+    });
+
     // Filtres de listes enregistrés par chaque personne
     Route::post('filtres', [\App\Http\Controllers\FiltreEnregistreController::class, 'store'])->middleware('throttle:30,1')->name('filtres.store');
     Route::delete('filtres/{filtre}', [\App\Http\Controllers\FiltreEnregistreController::class, 'destroy'])->whereNumber('filtre')->name('filtres.destroy');

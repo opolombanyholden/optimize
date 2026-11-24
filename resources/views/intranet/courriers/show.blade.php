@@ -176,42 +176,7 @@
 
     @include('intranet._partials.media-display', ['entity' => $courrier])
 
-    {{-- Notations / commentaires --}}
-    <div class="contact-detail-card mt-3">
-        <h4 class="contact-detail-card-title">
-            <i class="fas fa-comments"></i> Notations ({{ $courrier->commentaires->count() }})
-        </h4>
-
-        @auth
-        <form action="{{ route('intranet.courriers.notation', $courrier) }}" method="POST" class="mb-3">
-            @csrf
-            <textarea name="commentaire" class="form-control mb-2" rows="2"
-                      placeholder="Ajouter une notation sur ce courrier…" required></textarea>
-            <button type="submit" class="btn btn-intranet btn-sm">
-                <i class="fas fa-paper-plane me-2"></i> Publier
-            </button>
-        </form>
-        @endauth
-
-        @if($courrier->commentaires->count())
-            @foreach($courrier->commentaires as $comment)
-            <div class="comment-item">
-                <div class="comment-avatar">
-                    {{ strtoupper(substr($comment->user->prenoms ?? $comment->user->name, 0, 1)) }}
-                </div>
-                <div class="comment-body">
-                    <div class="comment-header">
-                        <strong>{{ $comment->user->prenoms ?? '' }} {{ $comment->user->name }}</strong>
-                        <span class="comment-date">{{ $comment->created_at->diffForHumans() }}</span>
-                    </div>
-                    <div class="comment-text">{{ $comment->contenu }}</div>
-                </div>
-            </div>
-            @endforeach
-        @else
-            <p class="text-muted small mb-0">Aucune notation pour le moment.</p>
-        @endif
-    </div>
+    @include('_partials.commentaires', ['modele' => $courrier])
 
     {{-- Journal de traitement --}}
     @if($courrier->traitements->count())

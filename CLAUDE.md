@@ -117,6 +117,9 @@ Les anciennes tables ERP (`absences`, `commande_fournisseurs`, `dysfonctionnemen
 - `ProjetCommission` (pivot `intranet_projet_commission_user`, rôle responsable / adjoint / membre), page `projet.commissions.*`. Phases, jalons et tâches portent `commission_id` (trait `HasCommission` : même projet, notification). Une tâche sans commission suit celle de son jalon, sinon de sa phase (`commissionEffective`) ; elle est « à faire » pour la commission si elle lui est confiée directement ou si personne ne l'a en charge (`confieeACommissionDe`).
 - Les personnes d'une commission font partie du projet (`AccesProjet`, règle `commission` de `config/proprietes.php`). Gestion : niveau GESTION ; responsable et adjoint : mission et membres seulement.
 
+### Commentaires
+- `App\Support\Commentaires` (types, droits, notifications) + `CommentaireController` + `@include('_partials.commentaires', ['modele' => $x])`. Qui peut ouvrir un contenu non métier peut le commenter ; l'auteur du contenu peut fermer (`commentaires_actifs`). Nouveau type : trait `HasCommentaires`, ligne dans `TYPES`, include dans la fiche. Commenter ne verrouille pas une tâche (`HasProtection`).
+
 ### Salles de réunion, rédaction, implication
 - Salles (MG) : `Salle`, `ReservationSalle` (en attente = créneau bloqué ; validée ; refusée ; annulée), `DisponibiliteSalles`, permissions `*:salle` (`SallesPermissionsSeeder`). Une réunion peut porter `salle_id` → demande synchronisée (report, annulation).
 - Rapports : types `Rapport::TYPES` (cr, reunion, mission…), modèles `ModelesRapport`, actions à mener → tâches.

@@ -38,18 +38,7 @@
         </div></div>
         @endif
 
-        <div class="card data-card" id="commentaires">
-            <div class="card-header"><h5 class="mb-0"><i class="far fa-comments me-2 text-muted"></i>Échanges ({{ $idee->commentaires->count() }})</h5></div>
-            <div class="card-body">
-                @foreach($idee->commentaires as $cm)
-                    <div class="d-flex gap-2 mb-3">@include('social._avatar-actif', ['u' => $cm->auteur, 't' => 30])
-                        <div class="p-2 rounded-3 flex-grow-1" style="background:#F8FAFC;"><div class="small fw-semibold">{{ trim(($cm->auteur->prenoms ?? '').' '.($cm->auteur->name ?? '')) }} <span class="text-muted fw-normal">· {{ $cm->created_at->diffForHumans() }}</span></div><div class="small" style="white-space:pre-line;">{{ $cm->contenu }}</div></div></div>
-                @endforeach
-                <form method="POST" action="{{ route('intranet.idees.commenter', $idee) }}" class="d-flex gap-2">@csrf
-                    <textarea name="contenu" class="form-control form-control-sm" rows="2" required maxlength="3000" placeholder="Enrichir l'idée, poser une question…"></textarea>
-                    <button class="btn btn-sm btn-primary align-self-end">Envoyer</button></form>
-            </div>
-        </div>
+        @include('_partials.commentaires', ['modele' => $idee])
     </div>
     <div class="col-12 col-xl-4">
         @can('validate:idee')

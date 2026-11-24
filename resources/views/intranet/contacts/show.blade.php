@@ -134,6 +134,7 @@
         'crmParam'     => ['contact' => $contact->id],
     ])
 
+    @include('_partials.commentaires', ['modele' => $contact])
 </article>
 
 @include('intranet._partials.lightbox')

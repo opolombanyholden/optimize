@@ -26,6 +26,15 @@ trait HasCommentaires
                     ->latest();
     }
 
+    /** Discussion affichée : les plus récents d'abord ; un commentaire supprimé n'est gardé (vide) que s'il a des réponses. */
+    public function discussion()
+    {
+        return $this->commentaires()->withTrashed()->whereNull('parent_id')
+            ->where(fn($q) => $q->whereNull('deleted_at')->orWhereHas('reponses'))
+            ->with(['auteur', 'piecesJointes', 'reponses.auteur', 'reponses.piecesJointes'])
+            ->latest('id')->limit(200)->get();
+    }
+
     // ── Compte ───────────────────────────────────────────────
     public function totalCommentaires(): int
     {

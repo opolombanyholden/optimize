@@ -234,6 +234,7 @@
             </div>
         </div>
     </div>
+    @include('_partials.commentaires', ['modele' => $jalon])
 </div>
 
 {{-- Lightbox pour les images --}}

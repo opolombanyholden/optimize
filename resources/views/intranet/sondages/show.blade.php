@@ -96,6 +96,7 @@
     @elseif($reponse)
         <div class="small text-muted mb-4">Les résultats seront {{ $sondage->resultats === 'apres_cloture' ? 'visibles après la clôture' : 'communiqués par l\'organisateur' }}.</div>
     @endif
+    @include('_partials.commentaires', ['modele' => $sondage])
 </div>
 </div>
 @endsection

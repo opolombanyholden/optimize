@@ -183,6 +183,7 @@
     </div>
 </div>
 
+    @include('_partials.commentaires', ['modele' => $plan])
 {{-- Modal Edit (reuse pattern from index) --}}
 @can('update:plan_action', $plan)
 <div class="modal fade" id="modalEditPlan" tabindex="-1">

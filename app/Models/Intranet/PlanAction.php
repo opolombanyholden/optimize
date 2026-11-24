@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class PlanAction extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, \App\Traits\Intranet\HasCommentaires;
 
     protected $table = 'intranet_plans_action';
 

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** Newsletter de l'intranet (contenu par blocs, voir App\Services\Newsletter\Rendu). */
 class Newsletter extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, \App\Traits\Intranet\HasCommentaires;
 
     protected $table = 'intranet_newsletters';
 

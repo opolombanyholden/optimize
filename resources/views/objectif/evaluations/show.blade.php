@@ -68,5 +68,6 @@
         <p style="font-size:.85rem;color:#475569;white-space:pre-wrap;">{{ $evaluation->commentaire }}</p>
     </div>
     @endif
+    @include('_partials.commentaires', ['modele' => $evaluation])
 </div>
 @endsection

@@ -85,6 +85,7 @@
     </div>
     @endif
 
+    @include('_partials.commentaires', ['modele' => $template])
     <footer class="annonce-footer">
         <div class="annonce-footer-stats">
             <div class="footer-stat"><i class="fas fa-copy"></i><span>{{ $template->utilisations }}</span><small>utilisations</small></div>

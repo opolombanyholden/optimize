@@ -126,6 +126,7 @@
 
     @include('intranet._partials.mails-lies', ['entite' => $opportunite])
 
+    @include('_partials.commentaires', ['modele' => $opportunite])
 </article>
 
 @include('intranet._partials.lightbox')

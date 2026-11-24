@@ -118,6 +118,7 @@
         <p class="text-muted small mb-0">Aucune mesure saisie pour le moment.</p>
         @endif
     </div>
+    @include('_partials.commentaires', ['modele' => $kpi])
 </div>
 
 <div class="modal fade" id="modalSaisirValeur" tabindex="-1">
