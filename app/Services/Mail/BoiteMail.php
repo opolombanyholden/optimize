@@ -6,7 +6,6 @@ use App\Models\Intranet\MailCompte;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Webklex\PHPIMAP\Client;
-use Webklex\PHPIMAP\ClientManager;
 use Webklex\PHPIMAP\Folder;
 use Webklex\PHPIMAP\Message;
 
@@ -69,12 +68,14 @@ class BoiteMail
     {
         if ($this->client) return $this->client;
 
-        $manager = new ClientManager([
+        // ClientImap : s'identifie comme un webmail (AUTHENTICATE PLAIN), tout caractère de mot de passe passe
+        $client = new ClientImap(\Webklex\PHPIMAP\Config::make([
+            'default'  => 'compte',
+            'accounts' => ['compte' => $this->configCompte()],
             'options'  => ['fetch_order' => 'desc', 'soft_fail' => true],
             // iconv : ne dépend pas d'ext-imap (absente de PHP ≥ 8.4)
             'decoding' => ['options' => ['header' => 'iconv', 'message' => 'iconv', 'attachment' => 'iconv']],
-        ]);
-        $client = $manager->make($this->configCompte());
+        ]));
 
         try {
             $client->connect();
