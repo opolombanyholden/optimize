@@ -49,7 +49,8 @@
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Mot de passe @unless($compte)<span class="text-danger">*</span>@endunless</label>
-                        <input type="password" name="mot_de_passe" class="form-control" {{ $compte ? '' : 'required' }} maxlength="500" autocomplete="new-password" placeholder="{{ $compte ? 'Inchangé si vide' : '' }}">
+                        <input type="password" name="mot_de_passe" class="form-control" {{ $compte ? '' : 'required' }} maxlength="500" autocomplete="new-password" placeholder="{{ $compte ? 'Inchangé si vide' : '' }}" pattern="[A-Za-z0-9!@#$%*\-_+=?]+" title="Lettres sans accent, chiffres et ! @ # $ % * - _ + = ?">
+                        <div class="form-text">Lettres sans accent, chiffres et <code>! @ # $ % * - _ + = ?</code> uniquement.</div>
                     </div>
                 </div>
 

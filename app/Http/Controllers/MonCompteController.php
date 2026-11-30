@@ -225,11 +225,13 @@ class MonCompteController extends Controller
             'port_sortant'    => 'required|integer|in:465,587,25,2525',
             'ssl_sortant'     => 'required|boolean',
             'identifiant'     => 'required|string|max:255',
-            'mot_de_passe'    => [$compte ? 'nullable' : 'required', 'string', 'max:500'],
+            // Caractères acceptés par les serveurs mail : lettres, chiffres et ! @ # $ % * - _ + = ?
+            'mot_de_passe'    => [$compte ? 'nullable' : 'required', 'string', 'max:500', 'regex:/^[A-Za-z0-9!@#$%*\-_+=?]+$/'],
             'is_default'      => 'nullable|boolean',
         ], [
             'serveur_entrant.regex' => "L'adresse du serveur IMAP ne doit contenir que des lettres, chiffres, points et tirets.",
             'serveur_sortant.regex' => "L'adresse du serveur SMTP ne doit contenir que des lettres, chiffres, points et tirets.",
+            'mot_de_passe.regex'    => 'Le mot de passe ne peut contenir que des lettres sans accent, des chiffres et ces caractères : ! @ # $ % * - _ + = ? (pas d\'espace). Changez d\'abord le mot de passe de la boîte mail, puis saisissez-le ici.',
             'email.unique'          => 'Ce compte mail est déjà connecté à votre profil.',
             'port_entrant.in'       => 'Port IMAP accepté : 993 (SSL) ou 143 (STARTTLS).',
             'port_sortant.in'       => 'Port SMTP accepté : 465 (SSL), 587 (STARTTLS), 25 ou 2525.',
