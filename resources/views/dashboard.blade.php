@@ -70,9 +70,11 @@ a.portal-qs-item:focus-visible, a.annonce-item:focus-visible, a.event-item:focus
 .portal-hero-carousel { border-radius:14px; overflow:hidden; background:#0F172A; }
 .portal-hero-slide { display:grid; grid-template-columns:minmax(0, 45%) 1fr; min-height:280px; align-items:stretch; }
 @media(max-width:768px) { .portal-hero-slide { grid-template-columns:1fr; } }
-.portal-hero-slide-img { min-height:220px; overflow:hidden; display:flex; align-items:center; justify-content:center; }
+.portal-hero-slide-img { min-height:220px; overflow:hidden; display:flex; align-items:center; justify-content:center; position:relative; isolation:isolate; }
+/* Fond : la même image, agrandie et floutée, pour habiller les bords */
+.portal-hero-slide-img[style*="--fond"]::before { content:''; position:absolute; inset:-30px; z-index:-1; background:var(--fond) center / cover no-repeat; filter:blur(22px) brightness(.75); transform:scale(1.1); }
 /* Image entière : 250 px de haut au plus, largeur proportionnelle, centrée */
-.portal-hero-slide-img > img { max-height:250px; max-width:100%; width:auto; height:auto; object-fit:contain; display:block; }
+.portal-hero-slide-img > img { max-height:250px; max-width:100%; width:auto; height:auto; object-fit:contain; display:block; position:relative; box-shadow:0 6px 24px rgba(0,0,0,.35); }
 .portal-hero-slide-fallback { display:flex; align-items:center; justify-content:center; color:#fff; opacity:.25; font-size:4rem; background:linear-gradient(135deg,#4F46E5,#7C3AED); }
 .portal-hero-slide-body { padding:1.5rem 1.75rem; color:#F1F5F9; display:flex; flex-direction:column; justify-content:center; }
 .portal-hero-slide-meta { font-size:.72rem; color:#94A3B8; text-transform:uppercase; letter-spacing:.05em; font-weight:600; margin-bottom:.5rem; }
@@ -274,7 +276,8 @@ a.portal-qs-item:focus-visible, a.annonce-item:focus-visible, a.event-item:focus
             <div class="carousel-item {{ $i === 0 ? 'active' : '' }}">
                 <a href="{{ route('intranet.news.show', $news) }}" class="portal-hero-slide" style="text-decoration:none; color:inherit;">
                     @if($news->media_url && $news->media_principal_type === 'image' && preg_match('#^https?://[^\s"\'()<>]+$#', $news->media_url))
-                        <div class="portal-hero-slide-img">
+                        {{-- Adresse déjà contrôlée (pas de guillemet, d'espace ni de parenthèse) : sûre dans url() --}}
+                        <div class="portal-hero-slide-img" style="--fond:url('{{ $news->media_url }}');">
                             <img src="{{ $news->media_url }}" alt="" loading="lazy">
                         </div>
                     @else
