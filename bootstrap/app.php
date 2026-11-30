@@ -14,6 +14,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Partage depuis le téléphone quand le service worker n'est pas encore actif : simple redirection, aucune donnée traitée
         $middleware->validateCsrfTokens(except: ['partager']);
+        // Mots de passe des comptes mail : envoyés tels quels au serveur (une espace au début ou à la fin compte)
+        $middleware->trimStrings(except: ['mot_de_passe']);
         $middleware->alias([
             'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
             // Accepte aussi les droits « propres » (action:entite:propre), voir PermissionOuPropre
