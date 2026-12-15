@@ -112,7 +112,7 @@
     @if($opportunite->notes)
     <div class="contact-detail-card mt-3">
         <h4 class="contact-detail-card-title"><i class="fas fa-note-sticky"></i> Notes</h4>
-        <p class="mb-0">{!! nl2br(e($opportunite->notes)) !!}</p>
+        <div class="texte-riche">{!! \App\Support\TexteRiche::html($opportunite->notes) !!}</div>
     </div>
     @endif
 

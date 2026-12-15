@@ -16,8 +16,7 @@
                 </div>
                 <div class="mb-3">
                     <label class="form-label">Description</label>
-                    <div id="opp-editor">{!! old('description', $opportunite->description) !!}</div>
-                    <input type="hidden" name="description" id="opp-description" value="{{ old('description', $opportunite->description) }}">
+                    @include('_partials.editeur', ['nom' => 'description', 'id' => 'opp-description', 'valeur' => $opportunite->description, 'type' => 'standard', 'aide' => 'Décrivez l\'opportunité, le besoin, la solution proposée…'])
                 </div>
 
                 <div class="row g-3">
@@ -87,7 +86,7 @@
                 </div>
                 <div class="mb-0">
                     <label class="form-label">Notes</label>
-                    <textarea name="notes" rows="3" class="form-control">{{ old('notes', $opportunite->notes) }}</textarea>
+                     @include('_partials.editeur', ['nom' => 'notes', 'id' => 'opp-notes', 'valeur' => $opportunite->notes, 'type' => 'compact', 'aide' => ''])
                 </div>
             </div>
         </div>
@@ -153,12 +152,10 @@
 
 @push('styles')
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.min.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
 @endpush
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     ['select-contact', 'select-organisation', 'select-responsable'].forEach(id => {
@@ -166,27 +163,6 @@ document.addEventListener('DOMContentLoaded', function () {
         if (el) new TomSelect(el, { allowEmptyOption: true, maxOptions: 500, dropdownParent: 'body' });
     });
 
-    const editorEl = document.getElementById('opp-editor');
-    const hidden   = document.getElementById('opp-description');
-    if (editorEl) {
-        const quill = new Quill('#opp-editor', {
-            theme: 'snow',
-            placeholder: 'Décrivez l\'opportunité, le besoin, la solution proposée…',
-            modules: {
-                toolbar: [
-                    [{ header: [1, 2, 3, false] }],
-                    ['bold', 'italic', 'underline'],
-                    [{ list: 'ordered' }, { list: 'bullet' }],
-                    [{ color: [] }],
-                    ['link', 'blockquote'],
-                    ['clean'],
-                ],
-            },
-        });
-        quill.on('text-change', () => { hidden.value = quill.root.innerHTML; });
-        const form = editorEl.closest('form');
-        if (form) form.addEventListener('submit', () => { hidden.value = quill.root.innerHTML; });
-    }
 });
 </script>
 @include('intranet._partials.publication-scripts')

@@ -8,7 +8,7 @@ class ProjetProbleme extends Model {
     use HasCommentaires, SoftDeletes;
     protected $table = 'intranet_projet_problemes';
     protected $fillable = ['projet_id','titre','description','categorie','priorite_id','statut','impact','resolution','responsable_id','risque_id','date_identification','date_resolution','created_by'];
-    protected $casts = ['date_identification'=>'date','date_resolution'=>'date'];
+    protected $casts = ['description' => \App\Casts\HtmlNettoye::class, 'date_identification'=>'date','date_resolution'=>'date'];
     public function projet() { return $this->belongsTo(Projet::class,'projet_id'); }
     public function priorite() { return $this->belongsTo(Priorite::class,'priorite_id'); }
     public function responsable() { return $this->belongsTo(User::class,'responsable_id'); }

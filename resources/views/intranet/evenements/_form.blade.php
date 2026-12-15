@@ -36,9 +36,7 @@
 
                 <div class="mb-3">
                     <label class="form-label">Description détaillée</label>
-                    <div id="evt-editor">{!! old('description', $evenement->description) !!}</div>
-                    <input type="hidden" name="description" id="evt-description"
-                           value="{{ old('description', $evenement->description) }}">
+                    @include('_partials.editeur', ['nom' => 'description', 'id' => 'evt-description', 'valeur' => $evenement->description, 'type' => 'standard', 'aide' => 'Décrivez l\'événement…'])
                 </div>
             </div>
         </div>
@@ -353,7 +351,6 @@
 </div>
 
 @push('styles')
-<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.min.css" rel="stylesheet">
 @endpush
 
@@ -381,7 +378,6 @@
         </div>
     </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -508,28 +504,6 @@ document.addEventListener('DOMContentLoaded', function () {
         },
     });
 
-    // ── Quill ──
-    const editorEl = document.getElementById('evt-editor');
-    const hidden   = document.getElementById('evt-description');
-    if (editorEl) {
-        const quill = new Quill('#evt-editor', {
-            theme: 'snow',
-            placeholder: "Décrivez l'événement…",
-            modules: {
-                toolbar: [
-                    [{ header: [1, 2, 3, false] }],
-                    ['bold', 'italic', 'underline'],
-                    [{ list: 'ordered' }, { list: 'bullet' }],
-                    [{ color: [] }],
-                    ['link', 'blockquote'],
-                    ['clean'],
-                ],
-            },
-        });
-        quill.on('text-change', () => { hidden.value = quill.root.innerHTML; });
-        const form = editorEl.closest('form');
-        if (form) form.addEventListener('submit', () => { hidden.value = quill.root.innerHTML; });
-    }
 
     // ── Cibles cachées si non privé ──
     const visSelect  = document.getElementById('visibiliteSelect');

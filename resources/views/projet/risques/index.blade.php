@@ -161,7 +161,7 @@
                 <div class="mb-3"><label class="form-label">Titre <span class="text-danger">*</span></label>
                     <input type="text" name="titre" id="risqueTitre" class="form-control" required></div>
                 <div class="mb-3"><label class="form-label">Description</label>
-                    <textarea name="description" id="risqueDesc" rows="2" class="form-control"></textarea></div>
+                     @include('_partials.editeur', ['nom' => 'description', 'id' => 'risqueDesc', 'valeur' => null, 'type' => 'compact', 'aide' => '']) </div>
                 <div class="row g-3">
                     <div class="col-md-4"><label class="form-label">Catégorie</label>
                         <select name="categorie" id="risqueCategorie" class="form-select">

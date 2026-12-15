@@ -59,6 +59,9 @@
                 <a href="{{ route('intranet.mails.create', ['compte' => $compte->id, 'mode' => 'repondre-tous', 'uid' => $mail['uid'], 'dossier' => $dossier]) }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-reply-all me-1"></i>Répondre à tous</a>
                 <a href="{{ route('intranet.mails.create', ['compte' => $compte->id, 'mode' => 'transferer', 'uid' => $mail['uid'], 'dossier' => $dossier]) }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-share me-1"></i>Transférer</a>
             </div>
+            @can('create:tache_intranet')
+                <a href="{{ route('intranet.taches.create', ['mail_compte' => $compte->id, 'mail_uid' => $mail['uid'], 'mail_dossier' => $dossier]) }}" class="btn btn-sm btn-outline-primary" title="Créer une tâche à partir de ce mail"><i class="fas fa-list-check me-1"></i>Convertir en tâche</a>
+            @endcan
             <div class="ms-auto d-flex gap-1">
                 <form action="{{ route('intranet.mails.marquer', $params) }}" method="POST">@csrf
                     <input type="hidden" name="dossier" value="{{ $dossier }}">

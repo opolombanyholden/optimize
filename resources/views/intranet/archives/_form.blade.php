@@ -13,8 +13,7 @@
                     <input type="text" name="titre" class="form-control" required value="{{ old('titre', $archive->titre) }}"></div>
 
                 <div class="mb-3"><label class="form-label">Description</label>
-                    <div id="archive-editor">{!! old('description', $archive->description) !!}</div>
-                    <input type="hidden" name="description" id="archive-description" value="{{ old('description', $archive->description) }}"></div>
+                    @include('_partials.editeur', ['nom' => 'description', 'id' => 'archive-description', 'valeur' => $archive->description, 'type' => 'standard', 'aide' => 'Description du document…'])</div>
 
                 <div class="mb-3"><label class="form-label">Fichier {{ $isEdit ? '(remplacer)' : '' }}</label>
                     @if($isEdit && $archive->fichier)
@@ -109,28 +108,15 @@
 
 @push('styles')
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.min.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
 @endpush
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const el = document.getElementById('select-dossier');
     if (el) new TomSelect(el, { allowEmptyOption: true, maxOptions: 500, dropdownParent: 'body' });
 
-    const editorEl = document.getElementById('archive-editor');
-    const hidden   = document.getElementById('archive-description');
-    if (editorEl) {
-        const quill = new Quill('#archive-editor', {
-            theme: 'snow', placeholder: 'Description du document…',
-            modules: { toolbar: [['bold','italic','underline'],[{list:'ordered'},{list:'bullet'}],['link'],['clean']] },
-        });
-        quill.on('text-change', () => { hidden.value = quill.root.innerHTML; });
-        const form = editorEl.closest('form');
-        if (form) form.addEventListener('submit', () => { hidden.value = quill.root.innerHTML; });
-    }
 });
 </script>
 @include('intranet._partials.publication-scripts')

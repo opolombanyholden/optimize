@@ -45,7 +45,7 @@
                 <div class="contact-detail-poste"><i class="fas {{ $organisation->secteur->icone }}"></i> {{ $organisation->secteur->nom }}</div>
             @endif
             @if($organisation->description)
-                <div class="text-muted small mt-2 mb-0">{!! $organisation->description !!}</div>
+                <div class="text-muted small mt-2 mb-0 texte-riche">{!! $organisation->description !!}</div>
             @endif
         </div>
 
@@ -161,7 +161,7 @@
     @if($organisation->notes)
     <div class="contact-detail-card mt-3">
         <h4 class="contact-detail-card-title"><i class="fas fa-note-sticky"></i> Notes</h4>
-        <p class="mb-0">{!! nl2br(e($organisation->notes)) !!}</p>
+        <div class="texte-riche">{!! \App\Support\TexteRiche::html($organisation->notes) !!}</div>
     </div>
     @endif
 

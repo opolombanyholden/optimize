@@ -23,6 +23,7 @@ class Jalon extends Model
     ];
 
     protected $casts = [
+        'description' => \App\Casts\HtmlNettoye::class,   // texte riche nettoyé (affiché sans échappement)
         'date_prevue' => 'date',
         'date_reelle' => 'date',
         'soumis_le'   => 'datetime',

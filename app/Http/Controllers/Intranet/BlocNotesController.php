@@ -112,7 +112,7 @@ class BlocNotesController extends Controller
         ]);
         $html = (!empty($data['entete']) ? '<p><strong>'.e($data['entete']).'</strong></p>' : '')
             .implode('', array_map(fn($l) => '<p>'.e($l).'</p>', $data['lignes']));
-        $note->update(['contenu' => HtmlSur::nettoyer((string) $note->contenu.$html)]);
+        $note->update(['contenu' => (string) $note->contenu.$html]);
         return response()->json(['note' => $this->serialiser($note->fresh())]);
     }
 
@@ -173,7 +173,7 @@ class BlocNotesController extends Controller
     {
         return $request->validate([
             'titre'      => 'nullable|string|max:200',
-            'contenu'    => 'nullable|string|max:200000',
+            'contenu'    => 'nullable|string|max:3000000',
             'couleur'    => ['nullable', Rule::in(array_keys(Note::COULEURS))],
             'epinglee'   => 'nullable|boolean',
             'dossier_id' => 'nullable|integer',
@@ -185,7 +185,7 @@ class BlocNotesController extends Controller
         $a = [];
         foreach (['titre', 'couleur', 'epinglee'] as $c) if (array_key_exists($c, $data)) $a[$c] = $data[$c];
         if (array_key_exists('titre', $a)) $a['titre'] = trim((string) $a['titre']) ?: null;
-        if (array_key_exists('contenu', $data)) $a['contenu'] = HtmlSur::nettoyer((string) $data['contenu']) ?: null;
+        if (array_key_exists('contenu', $data)) $a['contenu'] = HtmlSur::contenu((string) $data['contenu']) ?: null;
         if (array_key_exists('dossier_id', $data)) {
             $a['dossier_id'] = $data['dossier_id'] && NoteDossier::where('user_id', $userId)->whereKey($data['dossier_id'])->exists() ? (int) $data['dossier_id'] : null;
         }

@@ -24,7 +24,7 @@
             </div>
             <h1 class="h4 fw-bold">{{ $idee->titre }}</h1>
             <div class="d-flex align-items-center gap-2 small text-muted mb-3">@include('social._avatar-actif', ['u' => $idee->auteur, 't' => 26]) {{ trim(($idee->auteur->prenoms ?? '').' '.($idee->auteur->name ?? '')) }} · {{ $idee->created_at->translatedFormat('j F Y') }}</div>
-            <div style="white-space:pre-line;">{{ $idee->description }}</div>
+            <div class="texte-riche">{!! \App\Support\TexteRiche::html($idee->description) !!}</div>
             <div class="d-flex align-items-center gap-2 mt-3">
                 <form method="POST" action="{{ route('intranet.idees.soutenir', $idee) }}">@csrf<button class="btn btn-sm {{ $soutenue ? 'btn-warning' : 'btn-outline-warning' }}" @disabled($auteur)><i class="fas fa-thumbs-up me-1"></i>{{ $soutenue ? 'Vous soutenez' : 'Soutenir' }}</button></form>
                 <span class="small text-muted">{{ $idee->totalLikes() }} soutien{{ $idee->totalLikes() > 1 ? 's' : '' }}</span>

@@ -26,7 +26,7 @@
                 <span class="page-title-icon"><i class="fas fa-book-open"></i></span>
                 {{ $categorie ? $categorie->nom : 'Base de connaissances' }}
             </h1>
-            <p class="page-subtitle">{{ $categorie?->description ?? 'Wiki collaboratif de l\'entreprise' }}</p>
+            <div class="page-subtitle texte-riche">{!! \App\Support\TexteRiche::html($categorie?->description) ?: 'Wiki collaboratif de l\'entreprise' !!}</div>
         </div>
         <div class="d-flex gap-2">
             @if($categorie)
@@ -149,7 +149,7 @@
             <div class="modal-body">
                 <input type="hidden" name="parent_id" value="{{ $categorie?->id }}">
                 <div class="mb-3"><label class="form-label">Nom <span class="text-danger">*</span></label><input type="text" name="nom" class="form-control" required></div>
-                <div class="mb-3"><label class="form-label">Description</label><textarea name="description" class="form-control" rows="2"></textarea></div>
+                <div class="mb-3"><label class="form-label">Description</label> @include('_partials.editeur', ['nom' => 'description', 'id' => 'wikiCategorieDesc', 'valeur' => null, 'type' => 'compact', 'aide' => '']) </div>
                 <div class="row g-3">
                     <div class="col-md-6"><label class="form-label">Icône</label><input type="text" name="icone" class="form-control" placeholder="fa-book-open"></div>
                     <div class="col-md-6"><label class="form-label">Couleur</label><input type="color" name="couleur" class="form-control form-control-color" value="#7C3AED"></div>

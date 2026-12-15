@@ -7,7 +7,7 @@ class Groupe extends Model {
     use SoftDeletes;
     protected $table = 'intranet_groupes';
     protected $fillable = ['nom','description','couleur','icone','created_by','avatar','couverture','nature','date_debut','date_fin'];
-    protected $casts = ['date_debut' => 'date', 'date_fin' => 'date'];
+    protected $casts = ['description' => \App\Casts\HtmlNettoye::class, 'date_debut' => 'date', 'date_fin' => 'date'];
     /** Équipes de travail ; les équipes formelles sont les entités de l'organigramme (App\Models\Organisation). */
     public const NATURES = ['perenne' => 'Pérenne', 'ponctuelle' => 'Ponctuelle'];
     public const ROLES = ['membre' => 'Membre', 'animateur' => 'Animateur'];

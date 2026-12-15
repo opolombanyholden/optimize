@@ -20,7 +20,7 @@ class Note extends Model
 
     protected function casts(): array
     {
-        return ['epinglee' => 'boolean'];
+        return ['epinglee' => 'boolean', 'contenu' => \App\Casts\HtmlNettoye::class];
     }
 
     /** Couleurs proposées (clé => [fond, accent]). */

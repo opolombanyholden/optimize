@@ -23,7 +23,7 @@ class Sondage extends Model
     ];
 
     protected $fillable = ['titre', 'description', 'type', 'anonyme', 'resultats', 'ouvert_du', 'ouvert_au', 'created_by'];
-    protected $casts = ['anonyme' => 'boolean', 'ouvert_du' => 'datetime', 'ouvert_au' => 'datetime'];
+    protected $casts = ['description' => \App\Casts\HtmlNettoye::class, 'anonyme' => 'boolean', 'ouvert_du' => 'datetime', 'ouvert_au' => 'datetime'];
 
     public function questions() { return $this->hasMany(SondageQuestion::class)->orderBy('ordre'); }
     public function reponses() { return $this->hasMany(SondageReponse::class); }

@@ -135,8 +135,7 @@
                 </div>
                 <div class="mb-3">
                     <label class="form-label">Description</label>
-                    <div id="orga-editor">{!! old('description', $organisation->description) !!}</div>
-                    <input type="hidden" name="description" id="orga-description" value="{{ old('description', $organisation->description) }}">
+                    @include('_partials.editeur', ['nom' => 'description', 'id' => 'orga-description', 'valeur' => $organisation->description, 'type' => 'standard', 'aide' => 'Décrivez l\'organisation, son activité, ses spécificités…'])
                 </div>
                 <div class="row g-3">
                     <div class="col-md-6">
@@ -243,7 +242,7 @@
         <div class="form-card">
             <div class="form-card-header"><i class="fas fa-note-sticky"></i> Notes</div>
             <div class="form-card-body">
-                <textarea name="notes" rows="4" class="form-control">{{ old('notes', $organisation->notes) }}</textarea>
+                 @include('_partials.editeur', ['nom' => 'notes', 'id' => 'orga-notes', 'valeur' => $organisation->notes, 'type' => 'compact', 'aide' => ''])
             </div>
         </div>
 
@@ -318,12 +317,10 @@
 
 @push('styles')
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.min.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
 @endpush
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     // ── Toggle des cartes B2B selon le type sélectionné ──
@@ -403,27 +400,6 @@ document.addEventListener('DOMContentLoaded', function () {
         if (el) new TomSelect(el, { allowEmptyOption: true, maxOptions: 500, dropdownParent: 'body' });
     });
 
-    const editorEl = document.getElementById('orga-editor');
-    const hidden   = document.getElementById('orga-description');
-    if (editorEl) {
-        const quill = new Quill('#orga-editor', {
-            theme: 'snow',
-            placeholder: 'Décrivez l\'organisation, son activité, ses spécificités…',
-            modules: {
-                toolbar: [
-                    [{ header: [1, 2, 3, false] }],
-                    ['bold', 'italic', 'underline'],
-                    [{ list: 'ordered' }, { list: 'bullet' }],
-                    [{ color: [] }],
-                    ['link', 'blockquote'],
-                    ['clean'],
-                ],
-            },
-        });
-        quill.on('text-change', () => { hidden.value = quill.root.innerHTML; });
-        const form = editorEl.closest('form');
-        if (form) form.addEventListener('submit', () => { hidden.value = quill.root.innerHTML; });
-    }
 });
 </script>
 @include('intranet._partials.publication-scripts')

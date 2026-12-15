@@ -124,7 +124,7 @@ class EquipeController extends Controller
     {
         return $request->validate([
             'nom'                 => 'required|string|max:255',
-            'description'         => 'nullable|string|max:2000',
+            'description'         => ['nullable', 'string', \App\Support\TexteRiche::longueur(0, 2000)],
             'couleur'             => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'nature'              => ['required', Rule::in(array_keys(Groupe::NATURES))],
             'date_debut'          => 'nullable|date',

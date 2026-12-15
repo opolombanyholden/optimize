@@ -1,0 +1,51 @@
+/* Contenus rédigés dans l'éditeur : mêmes règles à la saisie (.jodit-wysiwyg) et à la lecture (fiches). */
+li[data-list="bullet"] { list-style-type:disc; }                 /* anciens contenus Quill : puces dans un <ol> */
+li[data-list="checked"], li[data-list="unchecked"] { list-style:none; position:relative; }
+li[data-list="checked"]::before, li[data-list="unchecked"]::before { content:"☐"; position:absolute; left:-1.35em; }
+li[data-list="checked"]::before { content:"☑"; color:#16A34A; }
+li[data-list="checked"] { color:#64748B; text-decoration:line-through; }
+.ql-align-center { text-align:center; } .ql-align-right { text-align:right; } .ql-align-justify { text-align:justify; }
+.annonce-content, .texte-riche { overflow-wrap:anywhere; }
+.annonce-content table, .texte-riche table, .content-body table { max-width:100%; border-collapse:collapse; margin-bottom:1rem; }
+.annonce-content td, .annonce-content th, .texte-riche td, .texte-riche th { padding:.3rem .5rem; vertical-align:top; }
+.annonce-content img, .texte-riche img, .content-body img { max-width:100%; height:auto; }
+.texte-riche > :last-child { margin-bottom:0; }
+hr[style*="page-break"] { border:0; border-top:2px dashed #94A3B8; opacity:1; margin:1.5rem 0; }
+@media print { hr[style*="page-break"] { visibility:hidden; margin:0; } }
+
+/* Saisie */
+.form-grid > *, .form-main .form-card { min-width:0; }
+.ed-cadre.jodit-container { max-width:100%; }
+.ed-cadre.jodit-container:not(.jodit_inline) { border-color:#CBD5E1; border-radius:10px; }
+.ed-cadre .jodit-toolbar__box:not(:empty) { background:#F8FAFC; border-color:#E2E8F0; }
+.ed-cadre .jodit-wysiwyg { font-family:Inter, Arial, sans-serif; font-size:.95rem; line-height:1.6; color:#1E293B; }
+.ed-cadre .jodit-wysiwyg:focus { outline:none; }
+.ed-cadre.jodit-container:focus-within { border-color:#6366F1; box-shadow:0 0 0 3px rgba(99,102,241,.18); }
+.ed-cadre.ed-erreur.jodit-container { border-color:#DC2626; }
+.ed-cadre .jodit-wysiwyg hr[style*="page-break"]::after { content:"Saut de page"; display:block; width:max-content; margin:-.7em auto 0; padding:0 .6rem; background:#fff; color:#64748B; font-size:.7rem; }
+.ed-cadre .jodit-wysiwyg hr[style*="page-break"] { overflow:visible; height:0; }
+.ed-cadre .jodit-wysiwyg li[data-list="checked"]::before, .ed-cadre .jodit-wysiwyg li[data-list="unchecked"]::before { cursor:pointer; }
+
+/* Compacte : une ligne de boutons, dépliable */
+.ed-compact:not(.ed-deplie):not(.jodit_fullsize) .jodit-toolbar-button_secondaire, .ed-note:not(.ed-deplie):not(.jodit_fullsize) .jodit-toolbar-button_secondaire { display:none; }
+.jodit_fullsize .jodit-toolbar-button_plusOutils { display:none; }
+
+/* Page A4 : présentation « document », et bloc-notes en plein écran */
+.ed-cadre.ed-document .jodit-workplace, .ed-cadre.ed-note.jodit_fullsize .jodit-workplace { background:#E2E8F0 !important; overflow:auto; }
+.ed-cadre.ed-document { display:flex; flex-direction:column; }
+.ed-cadre.ed-document > .jodit-toolbar__box { flex:none; }
+.ed-cadre.ed-document > .jodit-jodit__workplace-slot_center_true { flex:1 1 0; display:flex; flex-direction:column; min-height:0 !important; max-height:none !important; }
+.ed-cadre.ed-document .jodit-workplace { flex:1 1 0; height:auto !important; min-height:0 !important; max-height:none !important; }
+.ed-cadre.ed-document .jodit-workplace .jodit-wysiwyg, .ed-cadre.ed-note.jodit_fullsize .jodit-workplace .jodit-wysiwyg {
+    width:210mm !important; max-width:calc(100% - 2rem) !important; height:auto !important; min-height:297mm !important; max-height:none !important; overflow:visible !important;
+    margin:1rem auto !important; padding:20mm !important; background:#fff; box-shadow:0 4px 18px rgba(15,23,42,.16); font-size:11pt; box-sizing:border-box; }
+@media (max-width: 991.98px) {
+    .ed-cadre.ed-document .jodit-workplace .jodit-wysiwyg, .ed-cadre.ed-note.jodit_fullsize .jodit-workplace .jodit-wysiwyg { max-width:calc(100% - 1rem) !important; margin:.5rem auto !important; padding:1.2rem !important; min-height:60vh !important; }
+}
+.ed-document .jodit-placeholder, .ed-note .jodit-placeholder, .ed-cadre .jodit-placeholder { color:#94A3B8; }
+
+/* Bloc-notes : fond de la note, sans cadre */
+.ed-note.jodit-container:not(.jodit_inline):not(.jodit_fullsize) { border:0; background:transparent; box-shadow:none; }
+.ed-note:not(.jodit_fullsize) .jodit-toolbar__box:not(:empty) { background:transparent; }
+.ed-note:not(.jodit_fullsize) .jodit-workplace, .ed-note:not(.jodit_fullsize) .jodit-wysiwyg { background:transparent !important; }
+.ed-cadre.ed-note:not(.jodit_fullsize) .jodit-workplace .jodit-wysiwyg { padding:.6rem 0 .6rem .2rem; }

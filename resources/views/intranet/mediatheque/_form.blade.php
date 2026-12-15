@@ -17,8 +17,7 @@
 
                 <div class="mb-3">
                     <label class="form-label">Description</label>
-                    <div id="media-editor">{!! old('description', $media->description) !!}</div>
-                    <input type="hidden" name="description" id="media-description" value="{{ old('description', $media->description) }}">
+                    @include('_partials.editeur', ['nom' => 'description', 'id' => 'media-description', 'valeur' => $media->description, 'type' => 'standard', 'aide' => 'Description du média…'])
                 </div>
 
                 {{-- Onglets : Fichier local / URL externe --}}
@@ -116,12 +115,10 @@
 
 @push('styles')
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.min.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
 @endpush
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     // ── Onglets source (Fichier / URL) ──
@@ -139,18 +136,6 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelector('.media-src-tab[data-target="srcUrl"]')?.click();
     @endif
 
-    const editorEl = document.getElementById('media-editor');
-    const hidden   = document.getElementById('media-description');
-    if (editorEl) {
-        const quill = new Quill('#media-editor', {
-            theme: 'snow',
-            placeholder: 'Description du média…',
-            modules: { toolbar: [['bold','italic','underline'],['link'],['clean']] },
-        });
-        quill.on('text-change', () => { hidden.value = quill.root.innerHTML; });
-        const form = editorEl.closest('form');
-        if (form) form.addEventListener('submit', () => { hidden.value = quill.root.innerHTML; });
-    }
 });
 </script>
 @include('intranet._partials.publication-scripts')

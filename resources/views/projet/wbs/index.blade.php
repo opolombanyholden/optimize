@@ -94,7 +94,7 @@
                     <button class="ged-action-btn" data-bs-toggle="dropdown"><i class="fas fa-ellipsis-vertical"></i></button>
                     <ul class="dropdown-menu dropdown-menu-end ged-dropdown">
                         @if($phase->peutModifier())
-                        <li><button class="dropdown-item" onclick="document.getElementById('phaseCommission').dataset.valeur = '{{ $phase->commission?->id }}'; editPhase({{ $phase->id }}, '{{ addslashes($phase->nom) }}', '{{ $phase->code_wbs }}', '{{ $phase->date_debut?->format('Y-m-d') }}', '{{ $phase->date_fin?->format('Y-m-d') }}', '{{ $phase->date_debut_reelle?->format('Y-m-d') }}', '{{ $phase->date_fin_reelle?->format('Y-m-d') }}', '{{ $phase->responsable_id }}', '{{ $phase->couleur }}', {{ $phase->avancement ?? 0 }}, {{ $phase->ponderation ?? 0 }}, '{{ addslashes($phase->description ?? '') }}', '{{ $phase->statut_id }}', {{ json_encode($phase->validateursUsers->pluck('valideur_id')) }}, {{ json_encode($phase->validateursGroupes->pluck('valideur_id')) }})">
+                        <li><button class="dropdown-item" onclick="document.getElementById('phaseCommission').dataset.valeur = '{{ $phase->commission?->id }}'; editPhase({{ $phase->id }}, '{{ addslashes($phase->nom) }}', '{{ $phase->code_wbs }}', '{{ $phase->date_debut?->format('Y-m-d') }}', '{{ $phase->date_fin?->format('Y-m-d') }}', '{{ $phase->date_debut_reelle?->format('Y-m-d') }}', '{{ $phase->date_fin_reelle?->format('Y-m-d') }}', '{{ $phase->responsable_id }}', '{{ $phase->couleur }}', {{ $phase->avancement ?? 0 }}, {{ $phase->ponderation ?? 0 }}, {{ Js::from($phase->description ?? '') }}, '{{ $phase->statut_id }}', {{ json_encode($phase->validateursUsers->pluck('valideur_id')) }}, {{ json_encode($phase->validateursGroupes->pluck('valideur_id')) }})">
                             <i class="fas fa-pen-to-square"></i> Modifier</button></li>
                         @else
                         <li><button class="dropdown-item text-warning" onclick="demanderModification({{ $phase->id }}, 'phase', '{{ addslashes($phase->nom) }}')">
@@ -187,8 +187,7 @@
                 <div class="mb-3"><label class="form-label">Nom <span class="text-danger">*</span></label>
                     <input type="text" name="nom" id="phaseNom" class="form-control" required></div>
                 <div class="mb-3"><label class="form-label">Description</label>
-                    <div id="phaseDescEditor"></div>
-                    <input type="hidden" name="description" id="phaseDesc"></div>
+                    @include('_partials.editeur', ['nom' => 'description', 'id' => 'phaseDesc', 'type' => 'compact', 'aide' => 'Description de la phase…'])</div>
 
                 <div class="row g-3">
                     <div class="col-md-3"><label class="form-label">Code WBS</label>
@@ -365,39 +364,14 @@
 </div>
 
 @push('styles')
-<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.min.css" rel="stylesheet">
 @endpush
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
 <script>
-// Quill pour la description
-let phaseQuill, tsPhaseValUsers, tsPhaseValGroupes, tsPhaseResp;
-document.addEventListener('DOMContentLoaded', function () {
-    phaseQuill = new Quill('#phaseDescEditor', {
-        theme: 'snow',
-        placeholder: 'Description de la phase…',
-        modules: {
-            toolbar: [
-                [{ header: [1, 2, 3, false] }],
-                ['bold', 'italic', 'underline'],
-                [{ list: 'ordered' }, { list: 'bullet' }],
-                ['link', 'blockquote'],
-                ['clean'],
-            ],
-        },
-    });
-    phaseQuill.on('text-change', function () {
-        document.getElementById('phaseDesc').value = phaseQuill.root.innerHTML;
-    });
-    document.getElementById('phaseForm')?.addEventListener('submit', function () {
-        document.getElementById('phaseDesc').value = phaseQuill.root.innerHTML;
-    });
-
-});
+let tsPhaseValUsers, tsPhaseValGroupes, tsPhaseResp;
 
 // ── Tom Select pour les valideurs (init au 1er affichage de la modale) ──
 const _wbsPalette = ['#7C3AED','#059669','#D97706','#0891B2','#0D9488','#4F46E5','#DC2626','#16A34A'];
@@ -487,7 +461,7 @@ function editPhase(id, nom, code, debut, fin, debutR, finR, resp, couleur, av, p
     document.getElementById('phaseNom').value = nom;
     document.getElementById('phaseCode').value = code || '';
     document.getElementById('phaseStatut').value = statutId || '';
-    phaseQuill.root.innerHTML = desc || '';
+    document.getElementById('phaseDesc').value = desc || '';
     document.getElementById('phaseDateDebut').value = debut || '';
     document.getElementById('phaseDateFin').value = fin || '';
     document.getElementById('phaseDateDebutReelle').value = debutR || '';
@@ -513,7 +487,6 @@ document.getElementById('modalPhase')?.addEventListener('hidden.bs.modal', funct
     ['phaseNom','phaseCode','phaseDateDebut','phaseDateFin','phaseDateDebutReelle','phaseDateFinReelle','phaseAvancement','phasePonderation'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('phaseStatut').value = '';
     document.getElementById('phaseDesc').value = '';
-    if (phaseQuill) phaseQuill.root.innerHTML = '';
     if (tsPhaseResp) tsPhaseResp.setValue(''); else document.getElementById('phaseResp').value = '';
     document.getElementById('phaseCouleur').value = '#0D9488';
     document.getElementById('phaseAvancementWrap').style.display = 'none';

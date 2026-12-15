@@ -35,6 +35,13 @@
         </div>
 
         <div class="contact-detail-actions">
+            @if($courrier->contenu)
+            <button type="button" class="btn btn-light" id="courrierImprimer" title="Imprimer le courrier ou l'enregistrer en PDF"><i class="fas fa-print me-2"></i>Imprimer / PDF</button>
+            @include('_partials.editeur-scripts')
+            @push('scripts')
+            <script>document.getElementById('courrierImprimer').addEventListener('click', () => Editeur.imprimer(@json($courrier->contenu), @json($courrier->reference.' — '.$courrier->objet)));</script>
+            @endpush
+            @endif
             @include('_partials.auto-assignation', ['modele' => $courrier])
             @can('update:courrier', $courrier)
             @modifiable($courrier)

@@ -120,8 +120,7 @@
         <div class="form-card">
             <div class="form-card-header"><i class="fas fa-note-sticky"></i> Notes</div>
             <div class="form-card-body">
-                <div id="contact-editor">{!! old('notes', $contact->notes) !!}</div>
-                <input type="hidden" name="notes" id="contact-notes" value="{{ old('notes', $contact->notes) }}">
+                @include('_partials.editeur', ['nom' => 'notes', 'id' => 'contact-notes', 'valeur' => $contact->notes, 'type' => 'standard', 'aide' => 'Notes sur ce contact…'])
             </div>
         </div>
 
@@ -229,12 +228,10 @@
 
 @push('styles')
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.min.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
 @endpush
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     ['select-organisation', 'select-pays'].forEach(id => {
@@ -246,26 +243,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    const editorEl = document.getElementById('contact-editor');
-    const hidden   = document.getElementById('contact-notes');
-    if (editorEl) {
-        const quill = new Quill('#contact-editor', {
-            theme: 'snow',
-            placeholder: 'Notes sur ce contact…',
-            modules: {
-                toolbar: [
-                    [{ header: [1, 2, 3, false] }],
-                    ['bold', 'italic', 'underline'],
-                    [{ list: 'ordered' }, { list: 'bullet' }],
-                    ['link', 'blockquote'],
-                    ['clean'],
-                ],
-            },
-        });
-        quill.on('text-change', () => { hidden.value = quill.root.innerHTML; });
-        const form = editorEl.closest('form');
-        if (form) form.addEventListener('submit', () => { hidden.value = quill.root.innerHTML; });
-    }
 });
 </script>
 @include('intranet._partials.publication-scripts')

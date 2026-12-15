@@ -60,7 +60,7 @@
                         @endif
                     </div>
                 </div>
-                @if($j->description)<p class="jalon-desc">{{ $j->description }}</p>@endif
+                @if($j->description)<p class="jalon-desc">{{ \App\Support\TexteRiche::texte($j->description, 240) }}</p>@endif
 
                 {{-- Message rejet/révisions --}}
                 @if($j->statut_cloture === 'rejete' && $j->motif_rejet)
@@ -116,7 +116,7 @@
                     <button class="ged-action-btn" data-bs-toggle="dropdown"><i class="fas fa-ellipsis-vertical"></i></button>
                     <ul class="dropdown-menu dropdown-menu-end ged-dropdown">
                         @if($j->peutModifier())
-                        <li><button class="dropdown-item" onclick="document.getElementById('jalonCommission').dataset.valeur = '{{ $j->commission?->id }}'; editJalon({{ $j->id }}, '{{ addslashes($j->titre) }}', '{{ addslashes($j->description ?? '') }}', '{{ $j->phase_id }}', '{{ $j->date_prevue->format('Y-m-d') }}', '{{ $j->date_reelle?->format('Y-m-d') }}', '{{ $j->statut }}', {{ json_encode($j->validateursUsers->pluck('valideur_id')) }}, {{ json_encode($j->validateursGroupes->pluck('valideur_id')) }})">
+                        <li><button class="dropdown-item" onclick="document.getElementById('jalonCommission').dataset.valeur = '{{ $j->commission?->id }}'; editJalon({{ $j->id }}, '{{ addslashes($j->titre) }}', {{ Js::from($j->description ?? '') }}, '{{ $j->phase_id }}', '{{ $j->date_prevue->format('Y-m-d') }}', '{{ $j->date_reelle?->format('Y-m-d') }}', '{{ $j->statut }}', {{ json_encode($j->validateursUsers->pluck('valideur_id')) }}, {{ json_encode($j->validateursGroupes->pluck('valideur_id')) }})">
                             <i class="fas fa-pen-to-square"></i> Modifier</button></li>
                         @else
                         <li><button class="dropdown-item text-warning" onclick="demanderModification({{ $j->id }}, 'jalon', '{{ addslashes($j->titre) }}')">
@@ -165,7 +165,7 @@
                 <div class="mb-3"><label class="form-label">Titre <span class="text-danger">*</span></label>
                     <input type="text" name="titre" id="jalonTitre" class="form-control" required></div>
                 <div class="mb-3"><label class="form-label">Description</label>
-                    <textarea name="description" id="jalonDesc" rows="2" class="form-control"></textarea></div>
+                     @include('_partials.editeur', ['nom' => 'description', 'id' => 'jalonDesc', 'valeur' => null, 'type' => 'compact', 'aide' => '']) </div>
                 <div class="row g-3">
                     <div class="col-md-6"><label class="form-label">Phase</label>
                         <select name="phase_id" id="jalonPhase" class="form-select">

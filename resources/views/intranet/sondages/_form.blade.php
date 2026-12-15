@@ -18,7 +18,7 @@
         <div class="form-card mb-3"><div class="form-card-header"><i class="fas fa-pen"></i> Présentation</div><div class="form-card-body"><div class="row g-3">
             <div class="col-md-8"><label class="form-label">Titre <span class="text-danger">*</span></label><input name="titre" class="form-control" required maxlength="255" value="{{ old('titre', $sondage->titre) }}" placeholder="{{ $type === 'quiz' ? 'Quiz : connaissez-vous ANPI Connect ?' : 'Votre avis sur la nouvelle plateforme' }}"></div>
             <div class="col-md-4"><label class="form-label">Type</label><select name="type" id="sdType" class="form-select" data-natif @disabled($verrouille)>@foreach(Sondage::TYPES as $k => [$lib])<option value="{{ $k }}" @selected($type === $k)>{{ $lib }}</option>@endforeach</select>@if($verrouille)<input type="hidden" name="type" value="{{ $type }}">@endif</div>
-            <div class="col-12"><label class="form-label">Description</label><textarea name="description" class="form-control" rows="2" maxlength="5000" placeholder="Objectif, durée estimée, ce que deviendront les réponses…">{{ old('description', $sondage->description) }}</textarea></div>
+            <div class="col-12"><label class="form-label">Description</label> @include('_partials.editeur', ['nom' => 'description', 'id' => 'sondage-description', 'valeur' => $sondage->description, 'type' => 'compact', 'aide' => 'Objectif, durée estimée, ce que deviendront les réponses…']) </div>
         </div></div></div>
 
         <div class="form-card mb-3"><div class="form-card-header"><i class="fas fa-list-ol"></i> Questions</div><div class="form-card-body">

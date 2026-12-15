@@ -96,7 +96,7 @@
             @if($jalon->description)
             <div class="contact-detail-card mb-4">
                 <h4 class="contact-detail-card-title"><i class="fas fa-align-left"></i> Description</h4>
-                <div class="content-body" style="font-size:.85rem;">{{ $jalon->description }}</div>
+                <div class="content-body texte-riche" style="font-size:.85rem;">{!! \App\Support\TexteRiche::html($jalon->description) !!}</div>
             </div>
             @endif
 

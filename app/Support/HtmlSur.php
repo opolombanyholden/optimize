@@ -30,6 +30,7 @@ class HtmlSur
         'margin', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left',
         'border', 'border-top', 'border-right', 'border-bottom', 'border-left', 'border-color', 'border-width', 'border-style',
         'border-radius', 'border-collapse', 'border-spacing', 'list-style', 'list-style-type', 'opacity',
+        'table-layout', 'page-break-after', 'page-break-before',   // éditeur : tableaux, saut de page
     ];
 
     /** Valeurs d'attributs numériques / dimensions (width, height, cellpadding…). */
@@ -40,7 +41,8 @@ class HtmlSur
 
     /** Mode « contenu » (texte riche des annonces, tâches, wiki…) : mise en forme de l'éditeur et liens internes en plus. */
     private static bool $contenu = false;
-    private const BALISES_CONTENU = ['pre' => ['style'], 'code' => [], 'h5' => ['style'], 'h6' => ['style']];
+    private const BALISES_CONTENU = ['pre' => ['style'], 'code' => [], 'h5' => ['style'], 'h6' => ['style'],
+        'tfoot' => [], 'caption' => ['style'], 'colgroup' => [], 'col' => ['style', 'width']];
 
     /**
      * Texte riche saisi dans l'éditeur (Quill) : conserve la mise en forme, les liens internes (/intranet/…)
@@ -146,6 +148,8 @@ class HtmlSur
             [$prop, $val] = array_map('trim', explode(':', $decl, 2) + [1 => '']);
             $prop = strtolower($prop);
             if ($val === '' || !in_array($prop, self::CSS, true)) continue;
+            // Noms de police entre guillemets ("Times New Roman") : ramenés à des apostrophes
+            if ($prop === 'font-family' && preg_match('/^[\w\s,"\'-]+$/u', $val)) $val = str_replace('"', "'", $val);
             if (preg_match('/url\s*\(|expression|javascript:|behavior|binding|@import|[<>"\\\\]/i', $val)) continue;
             $garde[] = "{$prop}: {$val}";
         }

@@ -30,7 +30,7 @@
             @endif
         </div>
         <h1 class="h4 fw-bold mb-1">{{ $sondage->titre }}</h1>
-        @if($sondage->description)<p class="text-muted mb-2" style="white-space:pre-line;">{{ $sondage->description }}</p>@endif
+        @if($sondage->description)<div class="text-muted mb-2 texte-riche">{!! \App\Support\TexteRiche::html($sondage->description) !!}</div>@endif
         <div class="small text-muted">Par {{ trim(($sondage->auteur->prenoms ?? '').' '.($sondage->auteur->name ?? '')) }}@if($sondage->ouvert_au) · {{ $sondage->estClos() ? 'clos le' : 'jusqu\'au' }} {{ $sondage->ouvert_au->translatedFormat('j F à H\hi') }}@endif</div>
     </div></div>
 

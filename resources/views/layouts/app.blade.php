@@ -21,6 +21,7 @@
 
     <!-- Custom CSS -->
     <link href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}" rel="stylesheet">
+    <link href="{{ asset('css/editeur.css') }}?v={{ @filemtime(public_path('css/editeur.css')) }}" rel="stylesheet">
     {{-- OKULA : image fixe partout (img/okula/okula-128.png) ; l'avatar animé (js/okula.js) n'est chargé que dans le Mode IA --}}
     <style>.okula-pastille { display:inline-block; border-radius:50%; overflow:hidden; background:radial-gradient(circle at 50% 40%, #312E81, #0F172A); box-shadow:0 0 0 2px #7C3AED, 0 0 12px rgba(124,58,237,.45); flex-shrink:0; }</style>
 

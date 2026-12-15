@@ -13,12 +13,10 @@
                 </div>
 
                 <div class="mt-3 mb-3"><label class="form-label">Description</label>
-                    <div id="projet-editor">{!! old('description', $projet->description) !!}</div>
-                    <input type="hidden" name="description" id="projet-description" value="{{ old('description', $projet->description) }}"></div>
+                    @include('_partials.editeur', ['nom' => 'description', 'id' => 'projet-description', 'valeur' => $projet->description, 'type' => 'standard', 'aide' => 'Description du projet…'])</div>
 
                 <div class="mb-3"><label class="form-label">Objectifs</label>
-                    <div id="objectifs-editor">{!! old('objectifs', $projet->objectifs) !!}</div>
-                    <input type="hidden" name="objectifs" id="projet-objectifs" value="{{ old('objectifs', $projet->objectifs) }}"></div>
+                    @include('_partials.editeur', ['nom' => 'objectifs', 'id' => 'projet-objectifs', 'valeur' => $projet->objectifs, 'type' => 'standard', 'aide' => 'Objectifs du projet…'])</div>
             </div>
         </div>
 
@@ -186,12 +184,10 @@
 
 @push('styles')
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.min.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
 @endpush
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     ['select-chef', 'select-sponsor'].forEach(id => {
@@ -215,18 +211,6 @@ document.addEventListener('DOMContentLoaded', function () {
         onInitialize: function () { Array.from(membresEl.options).forEach(opt => { if (this.options[opt.value]) { this.options[opt.value].initials = opt.dataset.initials || ''; this.options[opt.value].subtitle = opt.dataset.subtitle || ''; } }); },
     });
 
-    [{ el: 'projet-editor', hidden: 'projet-description', ph: 'Description du projet…' },
-     { el: 'objectifs-editor', hidden: 'projet-objectifs', ph: 'Objectifs du projet…' }].forEach(cfg => {
-        const editorEl = document.getElementById(cfg.el);
-        const hidden = document.getElementById(cfg.hidden);
-        if (editorEl) {
-            const quill = new Quill('#' + cfg.el, { theme: 'snow', placeholder: cfg.ph,
-                modules: { toolbar: [[{header:[1,2,3,false]}],['bold','italic','underline'],[{list:'ordered'},{list:'bullet'}],['link','blockquote'],['clean']] } });
-            quill.on('text-change', () => { hidden.value = quill.root.innerHTML; });
-            const form = editorEl.closest('form');
-            if (form) form.addEventListener('submit', () => { hidden.value = quill.root.innerHTML; });
-        }
-    });
 });
 </script>
 @endpush

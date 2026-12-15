@@ -65,7 +65,7 @@
                 <h5 style="font-size:.92rem; margin-bottom:.5rem;">{{ $lecon->titre }}</h5>
 
                 @if($lecon->description)
-                <p style="font-size:.82rem; color:#6B7280; margin-bottom:.5rem;">{{ Str::limit($lecon->description, 120) }}</p>
+                <p style="font-size:.82rem; color:#6B7280; margin-bottom:.5rem;">{{ \App\Support\TexteRiche::texte($lecon->description, 120) }}</p>
                 @endif
 
                 @if($lecon->categorie)
@@ -118,7 +118,7 @@
                 <div class="mb-3"><label class="form-label">Titre <span class="text-danger">*</span></label>
                     <input type="text" name="titre" id="leconTitre" class="form-control" required></div>
                 <div class="mb-3"><label class="form-label">Description <span class="text-danger">*</span></label>
-                    <textarea name="description" id="leconDesc" rows="3" class="form-control" required></textarea></div>
+                     @include('_partials.editeur', ['nom' => 'description', 'id' => 'leconDesc', 'valeur' => null, 'type' => 'compact', 'aide' => '', 'requis' => true]) </div>
                 <div class="row g-3">
                     <div class="col-md-4"><label class="form-label">Type <span class="text-danger">*</span></label>
                         <select name="type" id="leconType" class="form-select" required>

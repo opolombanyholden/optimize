@@ -8,7 +8,7 @@ class ProjetLivrable extends Model {
     use HasCommentaires, SoftDeletes;
     protected $table = 'intranet_projet_livrables';
     protected $fillable = ['projet_id','phase_id','tache_id','titre','description','criteres_acceptation','statut','date_prevue','date_livraison','responsable_id','created_by'];
-    protected $casts = ['date_prevue'=>'date','date_livraison'=>'date'];
+    protected $casts = ['description' => \App\Casts\HtmlNettoye::class, 'date_prevue'=>'date','date_livraison'=>'date'];
     public function projet() { return $this->belongsTo(Projet::class,'projet_id'); }
     public function phase() { return $this->belongsTo(ProjetPhase::class,'phase_id'); }
     public function tache() { return $this->belongsTo(Tache::class,'tache_id'); }

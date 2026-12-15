@@ -32,7 +32,7 @@
                     <span class="ms-auto small fw-semibold" style="color:{{ $coulEtat }};">● {{ $etat }}</span>
                 </div>
                 <h6 class="fw-bold mb-1">{{ $s->titre }}</h6>
-                @if($s->description)<p class="small text-muted mb-2">{{ \Illuminate\Support\Str::limit($s->description, 120) }}</p>@endif
+                @if($s->description)<p class="small text-muted mb-2">{{ \App\Support\TexteRiche::texte($s->description, 120) }}</p>@endif
                 <div class="mt-auto d-flex justify-content-between align-items-center small text-muted">
                     <span><i class="fas fa-users me-1"></i>{{ $s->reponses_count }} participation{{ $s->reponses_count > 1 ? 's' : '' }}</span>
                     @if($repondu)<span class="text-success fw-semibold"><i class="fas fa-check me-1"></i>Répondu</span>

@@ -26,7 +26,7 @@
                 <span class="page-title-icon"><i class="fas fa-photo-film"></i></span>
                 {{ $currentAlbum ? $currentAlbum->nom : 'Médiathèque' }}
             </h1>
-            <p class="page-subtitle">{{ $currentAlbum ? $currentAlbum->description ?? 'Contenu de l\'album' : 'Bibliothèque de médias organisée par albums' }}</p>
+            <div class="page-subtitle texte-riche">{!! $currentAlbum ? (\App\Support\TexteRiche::html($currentAlbum->description) ?: 'Contenu de l\'album') : 'Bibliothèque de médias organisée par albums' !!}</div>
         </div>
         <div class="d-flex gap-2">
             @if($currentAlbum)
@@ -166,7 +166,7 @@
                         <li><a class="dropdown-item" href="{{ route('intranet.mediatheque.index', ['album_id' => $album->id]) }}">
                             <i class="fas fa-folder-open"></i> Ouvrir</a></li>
                         @can('update:media')
-                        <li><button class="dropdown-item" onclick="editAlbum({{ $album->id }}, '{{ addslashes($album->nom) }}', '{{ addslashes($album->description ?? '') }}', '{{ $album->icone }}', '{{ $album->couleur }}')">
+                        <li><button class="dropdown-item" onclick="editAlbum({{ $album->id }}, '{{ addslashes($album->nom) }}', {{ Js::from($album->description ?? '') }}, '{{ $album->icone }}', '{{ $album->couleur }}')">
                             <i class="fas fa-pen-to-square"></i> Modifier</button></li>
                         @endcan
                         @can('delete:media')
@@ -327,7 +327,7 @@
                 </div>
                 <div class="mb-3">
                     <label class="form-label">Description</label>
-                    <textarea name="description" id="albumDesc" rows="2" class="form-control"></textarea>
+                     @include('_partials.editeur', ['nom' => 'description', 'id' => 'albumDesc', 'valeur' => null, 'type' => 'compact', 'aide' => ''])
                 </div>
                 <div class="row g-3">
                     <div class="col-md-6">

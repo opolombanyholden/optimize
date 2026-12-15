@@ -106,7 +106,7 @@
                     <div class="eqc-av">@if($e->avatar)<img src="{{ $e->avatarUrl() }}" alt="">@else{{ $e->initiales }}@endif</div>
                     <div class="eqc-corps">
                         <a href="{{ route('intranet.annuaire.equipes.show', $e) }}" class="eqc-nom">{{ $e->nom }}</a>
-                        <p class="eqc-desc">{{ $e->description ? Str::limit($e->description, 110) : 'Créée par '.trim(($e->auteur?->prenoms ?? '').' '.($e->auteur?->name ?? '')).' le '.$e->created_at->format('d/m/Y') }}</p>
+                        <p class="eqc-desc">{{ $e->description ? \App\Support\TexteRiche::texte($e->description, 110) : 'Créée par '.trim(($e->auteur?->prenoms ?? '').' '.($e->auteur?->name ?? '')).' le '.$e->created_at->format('d/m/Y') }}</p>
                         <div class="eqc-pied">
                             <div class="eqc-pile" aria-hidden="true">
                                 @foreach($e->membres->take(5) as $m)

@@ -107,7 +107,7 @@
                     <ul class="dropdown-menu dropdown-menu-end ged-dropdown">
                         <li><a class="dropdown-item" href="{{ route('intranet.archives.index', ['dossier' => $sd->id]) }}"><i class="fas fa-folder-open"></i> Ouvrir</a></li>
                         @can('update:archive')
-                        <li><button class="dropdown-item" onclick="editDossier({{ $sd->id }},'{{ addslashes($sd->nom) }}','{{ addslashes($sd->description ?? '') }}','{{ $sd->icone }}','{{ $sd->couleur }}')"><i class="fas fa-pen-to-square"></i> Modifier</button></li>
+                        <li><button class="dropdown-item" onclick="editDossier({{ $sd->id }},'{{ addslashes($sd->nom) }}',{{ Js::from($sd->description ?? '') }},'{{ $sd->icone }}','{{ $sd->couleur }}')"><i class="fas fa-pen-to-square"></i> Modifier</button></li>
                         @endcan
                         @can('delete:archive')
                         <li><hr class="dropdown-divider"></li>
@@ -196,7 +196,7 @@
             <div class="modal-body">
                 <input type="hidden" name="parent_id" value="{{ $dossier?->id }}">
                 <div class="mb-3"><label class="form-label">Nom <span class="text-danger">*</span></label><input type="text" name="nom" id="dossierNom" class="form-control" required></div>
-                <div class="mb-3"><label class="form-label">Description</label><textarea name="description" id="dossierDesc" rows="2" class="form-control"></textarea></div>
+                <div class="mb-3"><label class="form-label">Description</label> @include('_partials.editeur', ['nom' => 'description', 'id' => 'dossierDesc', 'valeur' => null, 'type' => 'compact', 'aide' => '']) </div>
                 <div class="row g-3">
                     <div class="col-md-6"><label class="form-label">Icône</label><input type="text" name="icone" id="dossierIcone" class="form-control" placeholder="fa-box-archive…"></div>
                     <div class="col-md-6"><label class="form-label">Couleur</label><input type="color" name="couleur" id="dossierCouleur" class="form-control form-control-color" value="#64748B"></div>

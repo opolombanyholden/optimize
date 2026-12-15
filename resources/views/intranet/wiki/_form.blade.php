@@ -14,8 +14,7 @@
                 <div class="mb-3"><label class="form-label">Résumé / Extrait</label>
                     <textarea name="extrait" rows="2" class="form-control" maxlength="500">{{ old('extrait', $article->extrait) }}</textarea></div>
                 <div class="mb-3"><label class="form-label">Contenu</label>
-                    <div id="wiki-editor">{!! old('contenu', $article->contenu) !!}</div>
-                    <input type="hidden" name="contenu" id="wiki-contenu" value="{{ old('contenu', $article->contenu) }}">
+                    @include('_partials.editeur', ['nom' => 'contenu', 'id' => 'wiki-contenu', 'valeur' => $article->contenu, 'type' => 'document', 'aide' => 'Rédigez votre article…'])
                     <small class="form-hint">Le temps de lecture est calculé automatiquement.</small></div>
             </div>
         </div>
@@ -70,12 +69,10 @@
 
 @push('styles')
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.min.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
 @endpush
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     ['select-categorie', 'select-parent'].forEach(id => {
@@ -83,25 +80,6 @@ document.addEventListener('DOMContentLoaded', function () {
         if (el) new TomSelect(el, { allowEmptyOption: true, maxOptions: 500, dropdownParent: 'body' });
     });
 
-    const editorEl = document.getElementById('wiki-editor');
-    const hidden   = document.getElementById('wiki-contenu');
-    if (editorEl) {
-        const quill = new Quill('#wiki-editor', {
-            theme: 'snow', placeholder: 'Rédigez votre article…',
-            modules: { toolbar: [
-                [{ header: [1, 2, 3, false] }],
-                ['bold', 'italic', 'underline', 'strike'],
-                [{ list: 'ordered' }, { list: 'bullet' }],
-                [{ color: [] }, { background: [] }],
-                [{ align: [] }],
-                ['link', 'image', 'blockquote', 'code-block'],
-                ['clean'],
-            ] },
-        });
-        quill.on('text-change', () => { hidden.value = quill.root.innerHTML; });
-        const form = editorEl.closest('form');
-        if (form) form.addEventListener('submit', () => { hidden.value = quill.root.innerHTML; });
-    }
 });
 </script>
 @include('intranet._partials.publication-scripts')

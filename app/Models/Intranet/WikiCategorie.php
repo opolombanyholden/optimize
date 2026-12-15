@@ -11,6 +11,7 @@ class WikiCategorie extends Model
 
     protected $table = 'intranet_wiki_categories';
     protected $fillable = ['nom', 'slug', 'description', 'icone', 'couleur', 'parent_id', 'ordre', 'statut'];
+    protected $casts = ['description' => \App\Casts\HtmlNettoye::class];   // texte riche nettoyé (affiché sans échappement)
 
     public function parent()   { return $this->belongsTo(WikiCategorie::class, 'parent_id'); }
     public function enfants()  { return $this->hasMany(WikiCategorie::class, 'parent_id')->orderBy('ordre'); }

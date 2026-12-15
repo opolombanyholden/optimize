@@ -127,7 +127,7 @@
             <h2>Présentation</h2>
             <p class="eq-aide">À quoi sert cette équipe ? Elle apparaît sur la fiche de l'équipe dans l'annuaire.</p>
             <label for="eqDesc" class="visually-hidden">Description</label>
-            <textarea name="description" id="eqDesc" rows="3" maxlength="2000" class="form-control" placeholder="Mission, périmètre, fréquence des réunions…">{{ old('description', $equipe->description) }}</textarea>
+             @include('_partials.editeur', ['nom' => 'description', 'id' => 'eqDesc', 'valeur' => $equipe->description, 'type' => 'compact', 'aide' => 'Mission, périmètre, fréquence des réunions…'])
             <div class="mt-3">
                 <div class="form-label mb-1" style="font-size:.82rem;">Couleur de l'équipe <span class="text-muted fw-normal">(utilisée sans image)</span></div>
                 <div class="eq-teintes" role="group" aria-label="Couleur de l'équipe">

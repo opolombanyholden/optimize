@@ -18,6 +18,7 @@ class ArchiveDossier extends Model
         'nom', 'slug', 'description', 'parent_id',
         'couleur', 'icone', 'couverture', 'created_by',
     ];
+    protected $casts = ['description' => \App\Casts\HtmlNettoye::class];   // texte riche nettoyé (affiché sans échappement)
 
     protected $appends = ['couverture_url'];
 

@@ -76,7 +76,7 @@
                 @foreach($changements as $changement)
                 <tr>
                     <td><strong>{{ $changement->titre }}</strong>
-                        @if($changement->description)<br><small class="text-muted">{{ Str::limit($changement->description, 60) }}</small>@endif
+                        @if($changement->description)<br><small class="text-muted">{{ \App\Support\TexteRiche::texte($changement->description, 60) }}</small>@endif
                     </td>
                     <td><span class="opp-stage-badge" style="background:#0D9488;">{{ ucfirst(str_replace('_', ' ', $changement->type ?? '—')) }}</span></td>
                     <td>{{ $changement->demandeur?->prenoms ?? $changement->demandeur_nom ?? '—' }}</td>
@@ -165,7 +165,7 @@
                 <div class="mb-3"><label class="form-label">Titre <span class="text-danger">*</span></label>
                     <input type="text" name="titre" id="changementTitre" class="form-control" required></div>
                 <div class="mb-3"><label class="form-label">Description <span class="text-danger">*</span></label>
-                    <textarea name="description" id="changementDesc" rows="3" class="form-control" required></textarea></div>
+                     @include('_partials.editeur', ['nom' => 'description', 'id' => 'changementDesc', 'valeur' => null, 'type' => 'compact', 'aide' => '', 'requis' => true]) </div>
                 <div class="row g-3">
                     <div class="col-md-4"><label class="form-label">Type</label>
                         <select name="type" id="changementType" class="form-select">

@@ -29,7 +29,7 @@ class Idee extends Model
 
     protected $table = 'idees';
     protected $fillable = ['titre', 'description', 'categorie', 'statut', 'reponse', 'created_by', 'traite_par', 'traite_le'];
-    protected $casts = ['traite_le' => 'datetime'];
+    protected $casts = ['description' => \App\Casts\HtmlNettoye::class, 'traite_le' => 'datetime'];
 
     public function auteur() { return $this->belongsTo(User::class, 'created_by'); }
     public function traitePar() { return $this->belongsTo(User::class, 'traite_par'); }

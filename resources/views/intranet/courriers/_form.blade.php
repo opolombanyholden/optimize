@@ -46,8 +46,7 @@
 
                 <div class="mb-0">
                     <label class="form-label">Contenu</label>
-                    <div id="courrier-editor">{!! old('contenu', $courrier->contenu) !!}</div>
-                    <input type="hidden" name="contenu" id="courrier-contenu" value="{{ old('contenu', $courrier->contenu) }}">
+                    @include('_partials.editeur', ['nom' => 'contenu', 'id' => 'courrier-contenu', 'valeur' => $courrier->contenu, 'type' => 'document', 'aide' => 'Contenu détaillé du courrier…'])
                 </div>
             </div>
         </div>
@@ -174,12 +173,10 @@
 
 @push('styles')
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.min.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
 @endpush
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     ['select-assigne', 'select-service-exp', 'select-service-dest'].forEach(id => {
@@ -187,26 +184,6 @@ document.addEventListener('DOMContentLoaded', function () {
         if (el) new TomSelect(el, { allowEmptyOption: true, maxOptions: 500, dropdownParent: 'body' });
     });
 
-    const editorEl = document.getElementById('courrier-editor');
-    const hidden   = document.getElementById('courrier-contenu');
-    if (editorEl) {
-        const quill = new Quill('#courrier-editor', {
-            theme: 'snow',
-            placeholder: 'Contenu détaillé du courrier…',
-            modules: {
-                toolbar: [
-                    [{ header: [1, 2, 3, false] }],
-                    ['bold', 'italic', 'underline'],
-                    [{ list: 'ordered' }, { list: 'bullet' }],
-                    ['link', 'blockquote'],
-                    ['clean'],
-                ],
-            },
-        });
-        quill.on('text-change', () => { hidden.value = quill.root.innerHTML; });
-        const form = editorEl.closest('form');
-        if (form) form.addEventListener('submit', () => { hidden.value = quill.root.innerHTML; });
-    }
 });
 </script>
 @include('intranet._partials.publication-scripts')

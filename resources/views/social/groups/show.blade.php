@@ -315,7 +315,7 @@
             <div class="sc-carte sc-apropos">
                 @include('social.groups._pastille', ['g' => $group, 'taille' => 'lg'])
                 <h2 class="sg-titre">{{ $group->nom }}</h2>
-                <p>{{ $group->description ?: ($group->is_public ? 'Groupe public, ouvert à tous les collaborateurs.' : 'Groupe privé, sur invitation.') }}</p>
+                <p>{{ \App\Support\TexteRiche::texte($group->description) ?: ($group->is_public ? 'Groupe public, ouvert à tous les collaborateurs.' : 'Groupe privé, sur invitation.') }}</p>
                 <p class="mt-2" style="font-size:.72rem;">Créé {{ $group->created_at->translatedFormat('j F Y') }}@if($group->auteur) par {{ trim($group->auteur->prenoms.' '.$group->auteur->name) }}@endif</p>
             </div>
 

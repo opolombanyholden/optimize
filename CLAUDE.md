@@ -17,7 +17,7 @@ Le projet est à **~85% complet**. Modules core fonctionnels, quelques modules e
 | Frontend | Blade + Bootstrap 5 + Font Awesome 6 + Inter font |
 | Permissions | Spatie Laravel-Permission |
 | Multi-select / search | Tom Select 2.3 |
-| WYSIWYG | Quill 2.0 |
+| WYSIWYG | Jodit 4.22 (intranet, hébergé dans `public/js/vendor/jodit`) ; Quill 2.0 pour mails, newsletters, signatures, `/social` |
 | Calendrier | FullCalendar 6 |
 | Drag & drop | SortableJS |
 | Server local | MAMP (Apache port 8888) ou `php artisan serve` (port 8000) |
@@ -120,6 +120,14 @@ Les anciennes tables ERP (`absences`, `commande_fournisseurs`, `dysfonctionnemen
 ### Commentaires
 - `App\Support\Commentaires` (types, droits, notifications) + `CommentaireController` + `@include('_partials.commentaires', ['modele' => $x])`. Qui peut ouvrir un contenu non métier peut le commenter ; l'auteur du contenu peut fermer (`commentaires_actifs`). Nouveau type : trait `HasCommentaires`, ligne dans `TYPES`, include dans la fiche. Commenter ne verrouille pas une tâche (`HasProtection`). Publications de `/social` : type `publication` (`Post::accessibleA`).
 - Émoticônes : `@include('_partials.emoticones')` dans un formulaire (`public/js/emoticones.js`, chargé partout ; insère au curseur du champ `contenu`, ou `['cible' => '#id']`, éditeur Quill accepté via `element.emQuill`).
+
+### Mail → tâche
+- Bouton « Convertir en tâche » d'un mail → `taches.create?mail_compte=&mail_uid=&mail_dossier=` (formulaire habituel prérempli), puis `taches.store` : `App\Services\Mail\MailVersTache` copie les pièces cochées et lie le mail (`mail_suivi_liens`). Propriétaire du compte seulement ; un échec de la boîte mail n'annule jamais la tâche.
+
+### Éditeur de texte façon Word
+- Champ rédigé : `@include('_partials.editeur', ['nom' => 'description', 'valeur' => $x->description ?? '', 'type' => 'standard'])` ; types `document` (page A4), `standard`, `compact`, `note`. Le partiel gère `old()`. Code : `public/js/editeur.js` (`window.Editeur`), `public/css/editeur.css`.
+- Le champ reste un `<textarea>` : `element.value = html` met l'éditeur à jour (modales « Modifier ») ; pour lire tout de suite après une frappe, `Editeur.lire(element)`. Passer une description à un `onclick` avec `{{ Js::from($x->description ?? '') }}`, jamais `addslashes`.
+- Côté serveur : cast `HtmlNettoye` sur le champ (et le modèle dans `NettoyerHtml`) ; longueur : `TexteRiche::longueur(min, max)`. Affichage : `{!! TexteRiche::html($v) !!}` (fiche, accepte les anciens textes simples) ou `{{ TexteRiche::texte($v, 120) }}` (liste, export).
 
 ### Salles de réunion, rédaction, implication
 - Salles (MG) : `Salle`, `ReservationSalle` (en attente = créneau bloqué ; validée ; refusée ; annulée), `DisponibiliteSalles`, permissions `*:salle` (`SallesPermissionsSeeder`). Une réunion peut porter `salle_id` → demande synchronisée (report, annulation).

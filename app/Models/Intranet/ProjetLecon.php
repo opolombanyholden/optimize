@@ -8,6 +8,7 @@ class ProjetLecon extends Model {
 
     protected $table = 'intranet_projet_lecons';
     protected $fillable = ['projet_id','titre','type','categorie','description','impact','recommandation','statut','created_by'];
+    protected $casts = ['description' => \App\Casts\HtmlNettoye::class];   // texte riche nettoyé (affiché sans échappement)
     public function projet() { return $this->belongsTo(Projet::class,'projet_id'); }
     public function auteur() { return $this->belongsTo(User::class,'created_by'); }
 }

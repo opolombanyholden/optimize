@@ -11,7 +11,6 @@
 @endsection
 
 @push('styles')
-<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet" integrity="sha384-VvSC4PGxeMkOaAmyuDGZECjY2dkqdO/IdBYBUK+BCYNc3WIvRxHLUzQ5OSgUaMA7" crossorigin="anonymous">
 <style>
 .bn { --trait:#E2E8F0; --gris:#64748B; --encre:#0F172A; display:grid; grid-template-columns:220px 330px 1fr; height:calc(100vh - 150px); min-height:520px;
       background:#fff; border:1px solid var(--trait); border-radius:14px; overflow:hidden; }
@@ -71,10 +70,6 @@
 .bn-page { flex:1; overflow:auto; padding:1.2rem 1.6rem 2rem; }
 .bn-page input.bn-titre { width:100%; border:0; background:transparent; font-size:1.45rem; font-weight:700; color:var(--encre); padding:0; margin-bottom:.4rem; }
 .bn-page input.bn-titre:focus { outline:none; }
-.bn-page .ql-toolbar.ql-snow { border:0; border-bottom:1px solid rgba(15,23,42,.08); padding:.3rem 0; margin-bottom:.4rem; }
-.bn-page .ql-container.ql-snow { border:0; font-size:.98rem; font-family:inherit; }
-.bn-page .ql-editor { padding:0; min-height:300px; line-height:1.65; }
-.bn-page .ql-editor.ql-blank::before { left:0; font-style:normal; color:#94A3B8; }
 .bn-accueil { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--gris); text-align:center; padding:2rem; }
 .bn-accueil i { font-size:2.4rem; color:#CBD5E1; margin-bottom:.75rem; }
 .bn-retour { display:none; }
@@ -101,14 +96,7 @@
 .bn-audio .m { font-size:.74rem; color:var(--gris); }
 @media (prefers-reduced-motion: reduce) { .bn-rec .point { animation:none; } }
 .bn :focus-visible { outline:3px solid rgba(99,102,241,.45); outline-offset:2px; }
-.bn .ql-editor:focus-visible, .bn input.bn-titre:focus-visible { outline:none; }
-.bn-page .ql-snow .ql-picker.ql-header .ql-picker-label::before, .bn-page .ql-snow .ql-picker.ql-header .ql-picker-item::before { content:'Texte'; }
-.bn-page .ql-snow .ql-picker.ql-header .ql-picker-label[data-value="2"]::before, .bn-page .ql-snow .ql-picker.ql-header .ql-picker-item[data-value="2"]::before { content:'Titre'; }
-.bn-page .ql-snow .ql-picker.ql-header .ql-picker-label[data-value="3"]::before, .bn-page .ql-snow .ql-picker.ql-header .ql-picker-item[data-value="3"]::before { content:'Sous-titre'; }
-.bn-page .ql-snow .ql-tooltip::before { content:'Lien :'; } .bn-page .ql-snow .ql-tooltip[data-mode=link]::before { content:'Adresse du lien :'; }
-.bn-page .ql-snow .ql-tooltip a.ql-action::after { content:'Modifier'; } .bn-page .ql-snow .ql-tooltip.ql-editing a.ql-action::after { content:'Enregistrer'; }
-.bn-page .ql-snow .ql-tooltip a.ql-remove::before { content:'Retirer'; }
-.bn-page .ql-editor li[data-list="checked"] { color:#64748B; text-decoration:line-through; }
+.bn .jodit-wysiwyg:focus-visible, .bn input.bn-titre:focus-visible { outline:none; }
 
 /* Mobile : un volet à la fois */
 @media (max-width: 991.98px) {
@@ -230,7 +218,8 @@
             </div>
             <div class="bn-page">
                 <input type="text" class="bn-titre" id="bnTitre" maxlength="200" placeholder="Titre" aria-label="Titre de la note">
-                <div id="bnTexte"></div>
+                <textarea id="bnTexte" data-editeur="note" aria-label="Texte de la note" placeholder="Écrivez votre note… (@_ pour citer un contenu de l'ERP)"></textarea>
+                @include('_partials.editeur-scripts')
                 <div class="bn-audios d-none" id="bnAudios">
                     <h3><i class="fas fa-headphones me-1"></i>Enregistrements</h3>
                     <div id="bnAudiosListe"></div>
@@ -242,7 +231,6 @@
 @endsection
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js" integrity="sha384-hcxmSutM10NL6iGBAA0LStIhy+kWJxfrhqWVMRuABZH5Vqztexq2nBz/Xnfllly9" crossorigin="anonymous"></script>
 <script>
 (function () {
     const CSRF = document.querySelector('meta[name="csrf-token"]').content;
@@ -272,11 +260,8 @@
     const vue = v => { bn.dataset.vue = v; };
 
     // ── Éditeur ──
-    const quill = new Quill('#bnTexte', {
-        theme: 'snow', placeholder: 'Écrivez votre note… (@_ pour citer un contenu de l\'ERP)',
-        modules: { toolbar: [[{ header: [2, 3, false] }], ['bold', 'italic', 'underline', 'strike'], [{ list: 'check' }, { list: 'bullet' }, { list: 'ordered' }], ['blockquote', 'link'], ['clean']] },
-    });
-    if (window.MentionsErp) MentionsErp.quill(quill, { url: document.getElementById('mentionsErpScript')?.dataset.mentionUrl });
+    const editeur = Editeur.activer($('bnTexte'));
+    if (window.MentionsErp) MentionsErp.editeur(editeur.editor, { url: document.getElementById('mentionsErpScript')?.dataset.mentionUrl, change: () => editeur.synchronizeValues() });
 
     // ── Navigation (dossiers) ──
     function compte(f) {
@@ -398,9 +383,9 @@
             chargement = true;
             $('bnAccueil').classList.add('d-none'); $('bnZone').classList.remove('d-none'); $('bnZone').classList.add('d-flex');
             $('bnTitre').value = n.titre || '';
-            quill.setContents([]); if (n.contenu) quill.clipboard.dangerouslyPasteHTML(n.contenu);
+            $('bnTexte').value = n.contenu || ''; texteConnu = $('bnTexte').value; editeur.history?.clear();
             const enCorbeille = !!n.supprimee;
-            quill.enable(!enCorbeille); $('bnTitre').readOnly = enCorbeille;
+            editeur.setReadOnly(enCorbeille); $('bnTitre').readOnly = enCorbeille;
             $('bnBarre').classList.toggle('d-none', enCorbeille); $('bnBarreCorbeille').classList.toggle('d-none', !enCorbeille);
             $('bnDossier').value = n.dossier_id || '';
             $('bnEpingler').setAttribute('aria-pressed', n.epinglee ? 'true' : 'false'); $('bnEpingler').classList.toggle('btn-warning', !!n.epinglee);
@@ -423,8 +408,8 @@
     document.querySelectorAll('[data-nouvelle]').forEach(b => b.addEventListener('click', nouvelle));
 
     function donnees() {
-        const html = quill.root.innerHTML;
-        return { titre: $('bnTitre').value, contenu: html === '<p><br></p>' ? '' : html, couleur: courante.couleur, epinglee: !!courante.epinglee, dossier_id: courante.dossier_id || null };
+        const html = Editeur.lire($('bnTexte'));
+        return { titre: $('bnTitre').value, contenu: html, couleur: courante.couleur, epinglee: !!courante.epinglee, dossier_id: courante.dossier_id || null };
     }
     function planifier(immediat) {
         if (!courante || chargement || courante.supprimee) return;
@@ -449,7 +434,9 @@
     }
     function flush() { return minuterie ? enregistrer() : enCours; }
     $('bnTitre').addEventListener('input', () => planifier());
-    quill.on('text-change', (d, o, source) => { if (source === 'user') planifier(); });
+    let texteConnu = '';   // dernier texte chargé ou vu : une note simplement ouverte n'est pas réenregistrée
+    editeur.editor.addEventListener('input', () => planifier());
+    editeur.events.on('change', () => setTimeout(() => { const t = $('bnTexte').value; if (t !== texteConnu) { texteConnu = t; planifier(); } }, 0));
     $('bnDossier').addEventListener('change', function () { if (!courante) return; courante.dossier_id = this.value ? +this.value : null; planifier(true); });
     $('bnEpingler').addEventListener('click', function () {
         if (!courante) return; courante.epinglee = !courante.epinglee;
@@ -528,9 +515,11 @@
 
     // Texte ajouté à la fin de la note ouverte (enregistré automatiquement)
     function ajouterTexte(texte, gras) {
-        const fin = quill.getLength() - 1;
-        quill.insertText(fin, (fin > 0 ? '\n' : '') + texte, 'api');
-        quill.formatText(quill.getLength() - 1 - texte.length, texte.length, { bold: !!gras }, 'api');
+        const p = document.createElement('p'), zone = editeur.editor;
+        (gras ? p.appendChild(document.createElement('strong')) : p).textContent = texte;
+        if (Editeur.estVide(zone.innerHTML)) zone.textContent = '';
+        zone.appendChild(p);
+        editeur.synchronizeValues();
         planifier();
     }
     function info(t) { $('bnRecInfo').textContent = t; $('bnRecInfo').classList.toggle('d-none', !t); }
@@ -731,7 +720,7 @@
     async function genererCompteRendu(modeleImpose) {
         if (!courante || (crEnCours && !modeleImpose)) return;
         await flush();
-        const source = courante, texte = quill.getText().trim();
+        const source = courante, texte = editeur.editor.innerText.trim();
         if (texte.length < 200) { alert('La note est trop courte pour en tirer un compte rendu : enregistrez et transcrivez d\'abord la discussion.'); return; }
         const m = modeleImpose || await modeleCr();
         let deja = false; try { deja = localStorage.getItem('blocNotes.cr.' + m.id + m.dtype) === '1'; } catch (e) {}

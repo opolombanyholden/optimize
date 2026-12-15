@@ -34,7 +34,7 @@
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-1"><a href="{{ route('intranet.idees.show', $i) }}" class="fw-bold text-decoration-none text-dark">{{ $i->titre }}</a>
                     <span class="small fw-semibold" style="color:{{ $coul }};"><i class="fas {{ $ic }} me-1"></i>{{ $lib }}</span>
                     @if($i->categorie)<span class="badge bg-light text-muted">{{ Idee::CATEGORIES[$i->categorie] ?? $i->categorie }}</span>@endif</div>
-                <p class="small text-muted mb-1">{{ \Illuminate\Support\Str::limit($i->description, 220) }}</p>
+                <p class="small text-muted mb-1">{{ \App\Support\TexteRiche::texte($i->description, 220) }}</p>
                 <div class="small text-muted">{{ trim(($i->auteur->prenoms ?? '').' '.($i->auteur->name ?? '')) }} · {{ $i->created_at->diffForHumans() }} · <i class="far fa-comment me-1"></i>{{ $i->commentaires_count }}</div>
             </div>
         </div></div>

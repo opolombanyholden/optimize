@@ -12,6 +12,8 @@ use App\Models\Intranet\Statut;
 use App\Models\Intranet\Tache;
 use App\Models\Intranet\TacheValideur;
 use App\Models\User;
+use App\Services\Mail\MailException;
+use App\Services\Mail\MailVersTache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -70,11 +72,30 @@ class TacheController extends Controller
             'titre' => mb_substr(trim((string) $request->query('titre')), 0, 255),
             'description' => nl2br(e(mb_substr(trim((string) $request->query('description')), 0, 5000))),
         ], fn($v) => $v !== '');
-        return view('intranet.taches.create', $this->formData(new Tache(['avancement' => 0, 'statut_validation' => 'non_soumis'] + $prerempli)));
+
+        // Conversion d'un mail (bouton « Convertir en tâche » de la messagerie) : ?mail_compte=&mail_uid=&mail_dossier=
+        $conversion = null;
+        if ($request->filled('mail_compte')) {
+            $m = $request->validate(MailVersTache::regles());
+            $compte = MailVersTache::compte($request->user(), (int) $m['mail_compte']);
+            try {
+                $conversion = MailVersTache::ouvrir($compte, $m['mail_dossier'], (int) $m['mail_uid']);
+            } catch (MailException $e) {
+                return redirect()->route('intranet.mails.index', ['compte' => $compte->id, 'dossier' => $m['mail_dossier']])->with('error', $e->getMessage());
+            }
+            $prerempli = $conversion->valeurs($request->user());
+        }
+
+        return view('intranet.taches.create', $this->formData(new Tache(['avancement' => 0, 'statut_validation' => 'non_soumis'] + $prerempli))
+            + ['conversion' => $conversion, 'mailCompteId' => $conversion ? $compte->id : null]);
     }
 
     public function store(TacheRequest $request)
     {
+        // Tâche issue d'un mail : compte vérifié avant toute création
+        $m = $request->filled('mail_compte') ? $request->validate(MailVersTache::regles()) : null;
+        $compteMail = $m ? MailVersTache::compte($request->user(), (int) $m['mail_compte']) : null;
+
         $tache = DB::transaction(function () use ($request) {
             $data = $request->safe()->except([
                 'assignes', 'valideurs_users', 'valideurs_groupes',
@@ -119,7 +140,18 @@ class TacheController extends Controller
             return $tache;
         });
 
-        return redirect()->route('intranet.taches.show', $tache)->with('success', 'Tâche créée.');
+        $redirection = redirect()->route('intranet.taches.show', $tache);
+        if (!$m) return $redirection->with('success', 'Tâche créée.');
+
+        // Hors transaction : une boîte mail injoignable n'empêche pas la création de la tâche
+        try {
+            $alertes = MailVersTache::ouvrir($compteMail, $m['mail_dossier'], (int) $m['mail_uid'])
+                ->rattacher($tache, $request->user(), $m['mail_pieces'] ?? [], self::FOLDER.'/'.$tache->id);
+        } catch (MailException $e) {
+            $alertes = ["Le mail n'a pas pu être lié à la tâche ni ses pièces jointes copiées : ".$e->getMessage()];
+        }
+        if ($alertes) $redirection->with('error', implode(' ', $alertes));
+        return $redirection->with('success', 'Tâche créée à partir du mail.');
     }
 
     public function show(Tache $tache)

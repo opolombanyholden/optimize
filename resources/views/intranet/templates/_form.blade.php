@@ -31,8 +31,7 @@
                 {{-- Panel HTML --}}
                 <div id="fmtHtml" class="media-src-panel {{ old('format', $template->format ?? 'html') === 'fichier' ? 'd-none' : '' }}">
                     <label class="form-label">Contenu du template</label>
-                    <div id="tpl-editor">{!! old('contenu', $template->contenu) !!}</div>
-                    <input type="hidden" name="contenu" id="tpl-contenu" value="{{ old('contenu', $template->contenu) }}">
+                    @include('_partials.editeur', ['nom' => 'contenu', 'id' => 'tpl-contenu', 'valeur' => $template->contenu, 'type' => 'document', 'aide' => 'Rédigez votre modèle avec des variables @{{nom}}, @{{date}}…'])
                     <small class="form-hint">Utilisez <code>@{{nom}}</code>, <code>@{{date}}</code>, <code>@{{entreprise}}</code> pour les variables de substitution.</small>
                 </div>
 
@@ -96,12 +95,10 @@
 
 @push('styles')
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.min.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
 @endpush
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 <script>
 function setFormat(fmt) {
     document.getElementById('formatInput').value = fmt;
@@ -112,28 +109,6 @@ function setFormat(fmt) {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
-    const editorEl = document.getElementById('tpl-editor');
-    const hidden   = document.getElementById('tpl-contenu');
-    if (editorEl) {
-        const quill = new Quill('#tpl-editor', {
-            theme: 'snow',
-            placeholder: 'Rédigez votre template avec des variables @{{nom}}, @{{date}}…',
-            modules: {
-                toolbar: [
-                    [{ header: [1, 2, 3, false] }],
-                    ['bold', 'italic', 'underline', 'strike'],
-                    [{ list: 'ordered' }, { list: 'bullet' }],
-                    [{ align: [] }],
-                    [{ color: [] }, { background: [] }],
-                    ['link', 'image', 'blockquote'],
-                    ['clean'],
-                ],
-            },
-        });
-        quill.on('text-change', () => { hidden.value = quill.root.innerHTML; });
-        const form = editorEl.closest('form');
-        if (form) form.addEventListener('submit', () => { hidden.value = quill.root.innerHTML; });
-    }
 });
 </script>
 @include('intranet._partials.publication-scripts')

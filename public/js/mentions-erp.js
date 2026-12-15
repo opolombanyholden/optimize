@@ -3,6 +3,7 @@
  *
  *   MentionsErp.textarea(el, { url })  → insère `@[Titre](type:id)` (rendu en lien par le serveur)
  *   MentionsErp.quill(quill, { url })  → insère le titre en lien cliquable dans l'éditeur
+ *   MentionsErp.editeur(zone, { url, change }) → idem dans une zone éditable (éditeur Jodit)
  *
  * `url` : point d'accès des suggestions (social.mention.autocomplete), étapes modules → sections → contenus.
  */
@@ -171,5 +172,40 @@
         return m;
     }
 
-    window.MentionsErp = { textarea: textarea, quill: quill };
+    /** Zone contenteditable : la saisie `@_…` est lue dans le nœud de texte où se trouve le curseur. */
+    function editeur(zone, opts) {
+        if (!zone || !opts || !opts.url) return null;
+        function curseur() {
+            var s = window.getSelection(); if (!s.rangeCount) return null;
+            var r = s.getRangeAt(0);
+            return r.collapsed && r.startContainer.nodeType === 3 && zone.contains(r.startContainer) ? r : null;
+        }
+        function placer(noeud, position) {
+            var r = document.createRange(); r.setStart(noeud, position); r.collapse(true);
+            var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+        }
+        var m = moteur(opts,
+            function () { var r = curseur(); return r ? r.startContainer.data.slice(0, r.startOffset).replace(/\u00A0/g, ' ') : null; },
+            function (debut, fin, it, etape) {
+                var r = curseur(); if (!r) return;
+                var n = r.startContainer;
+                n.deleteData(debut, fin - debut);
+                if (etape === 'contenus') {
+                    var suite = n.splitText(debut), titre = String(it.title || '').trim() || 'Lien', noeud;
+                    if (it.url) { noeud = document.createElement('a'); noeud.href = it.url; noeud.textContent = titre; } else noeud = document.createTextNode(titre);
+                    suite.parentNode.insertBefore(noeud, suite);
+                    suite.insertData(0, '\u00A0'); placer(suite, 1);
+                } else {
+                    n.insertData(debut, it.key + '&@_'); placer(n, debut + it.key.length + 3);
+                }
+                if (opts.change) opts.change();
+            },
+            function () { var r = curseur(), b = r && r.getClientRects()[0] || zone.getBoundingClientRect(); return { left: b.left, top: b.top, bottom: b.bottom }; },
+            zone);
+        zone.addEventListener('input', m.analyser);
+        zone.addEventListener('blur', function () { setTimeout(m.cacher, 150); });
+        return m;
+    }
+
+    window.MentionsErp = { textarea: textarea, quill: quill, editeur: editeur };
 })();

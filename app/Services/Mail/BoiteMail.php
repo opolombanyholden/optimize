@@ -409,6 +409,21 @@ class BoiteMail
         });
     }
 
+    /** Plusieurs pièces jointes en une seule lecture du message : partie → [nom, mime, données]. */
+    public function pieces(string $dossier, int $uid, array $parties): array
+    {
+        return $this->imap(function () use ($dossier, $uid, $parties) {
+            $res = [];
+            foreach ($this->message($dossier, $uid)->getAttachments() as $a) {
+                $partie = (string) $a->part_number;
+                if (!in_array($partie, $parties, true)) continue;
+                $mime = strtolower(explode(';', (string) ($a->content_type ?: 'application/octet-stream'))[0]);
+                $res[$partie] = [$a->name ?: ($a->filename ?: 'piece-jointe'), $mime, (string) $a->content];
+            }
+            return $res;
+        });
+    }
+
     // ═══ Actions ══════════════════════════════════════════════
 
     public function marquerLu(string $dossier, int $uid, bool $lu): void

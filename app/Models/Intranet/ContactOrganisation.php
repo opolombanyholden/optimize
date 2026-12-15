@@ -38,6 +38,7 @@ class ContactOrganisation extends Model
     ];
 
     protected $casts = [
+        'notes' => \App\Casts\HtmlNettoye::class,   // texte riche nettoyé (affiché sans échappement)
         'description' => \App\Casts\HtmlNettoye::class,   // texte riche nettoyé (affiché sans échappement)
         'tags'             => 'array',
         'est_client'       => 'boolean',

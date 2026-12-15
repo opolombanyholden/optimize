@@ -15,12 +15,10 @@
                     <textarea name="resume" rows="2" class="form-control" maxlength="500" placeholder="Courte description de la tâche">{{ old('resume', $tache->resume) }}</textarea></div>
 
                 <div class="mb-3"><label class="form-label">Description détaillée</label>
-                    <div id="tache-editor">{!! old('description', $tache->description) !!}</div>
-                    <input type="hidden" name="description" id="tache-description" value="{{ old('description', $tache->description) }}"></div>
+                    @include('_partials.editeur', ['nom' => 'description', 'id' => 'tache-description', 'valeur' => $tache->description, 'type' => 'standard', 'aide' => 'Description détaillée…'])</div>
 
                 <div class="mb-3"><label class="form-label">Besoins de réalisation</label>
-                    <div id="besoins-editor">{!! old('besoins', $tache->besoins) !!}</div>
-                    <input type="hidden" name="besoins" id="tache-besoins" value="{{ old('besoins', $tache->besoins) }}">
+                    @include('_partials.editeur', ['nom' => 'besoins', 'id' => 'tache-besoins', 'valeur' => $tache->besoins, 'type' => 'standard', 'aide' => 'Ressources, compétences, outils nécessaires…'])
                     <small class="form-hint">Ressources, compétences, outils nécessaires pour réaliser cette tâche.</small></div>
 
                 <div class="row g-3">
@@ -214,12 +212,10 @@
 
 @push('styles')
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.min.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
 @endpush
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     ['select-projet', 'select-responsable', 'select-phase', 'select-jalon', 'select-commission'].forEach(id => {
@@ -332,21 +328,6 @@ document.addEventListener('DOMContentLoaded', function () {
         },
     });
 
-    // Quill pour description et besoins
-    [{ el: 'tache-editor', hidden: 'tache-description', ph: 'Description détaillée…' },
-     { el: 'besoins-editor', hidden: 'tache-besoins', ph: 'Ressources, compétences, outils nécessaires…' }].forEach(cfg => {
-        const editorEl = document.getElementById(cfg.el);
-        const hidden   = document.getElementById(cfg.hidden);
-        if (editorEl) {
-            const quill = new Quill('#' + cfg.el, {
-                theme: 'snow', placeholder: cfg.ph,
-                modules: { toolbar: [[{header:[1,2,3,false]}],['bold','italic','underline'],[{list:'ordered'},{list:'bullet'}],['link','blockquote'],['clean']] },
-            });
-            quill.on('text-change', () => { hidden.value = quill.root.innerHTML; });
-            const form = editorEl.closest('form');
-            if (form) form.addEventListener('submit', () => { hidden.value = quill.root.innerHTML; });
-        }
-    });
 });
 </script>
 @include('intranet._partials.publication-scripts')

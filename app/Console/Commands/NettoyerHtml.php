@@ -24,6 +24,8 @@ class NettoyerHtml extends Command
         \App\Models\Intranet\Courrier::class, \App\Models\Intranet\Rapport::class, \App\Models\Intranet\Contact::class,
         \App\Models\Intranet\ContactOrganisation::class, \App\Models\Intranet\Evenement::class, \App\Models\Intranet\Opportunite::class,
         \App\Models\Intranet\Archive::class, \App\Models\Intranet\Ressource::class, \App\Models\Intranet\Media::class,
+        \App\Models\Intranet\Idee::class, \App\Models\Intranet\Sondage::class, \App\Models\Intranet\Groupe::class, \App\Models\Intranet\MediaAlbum::class, \App\Models\Intranet\ArchiveDossier::class, \App\Models\Intranet\WikiCategorie::class,
+        \App\Models\Intranet\Jalon::class, \App\Models\Intranet\ProjetProbleme::class, \App\Models\Intranet\ProjetRisque::class, \App\Models\Intranet\ProjetLivrable::class, \App\Models\Intranet\ProjetLecon::class, \App\Models\Intranet\ProjetChangement::class, \App\Models\Intranet\Note::class,
         \App\Models\Intranet\Template::class, \App\Models\Social\Post::class, \App\Models\Vitrine\SlideHero::class,
     ];
 

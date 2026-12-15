@@ -104,7 +104,7 @@
                 <div class="mb-3"><label class="form-label">Titre <span class="text-danger">*</span></label>
                     <input type="text" name="titre" class="form-control" required></div>
                 <div class="mb-3"><label class="form-label">Description</label>
-                    <textarea name="description" rows="2" class="form-control"></textarea></div>
+                     @include('_partials.editeur', ['nom' => 'description', 'id' => 'livrableDesc', 'valeur' => null, 'type' => 'compact', 'aide' => '']) </div>
                 <div class="mb-3"><label class="form-label">Critères d'acceptation</label>
                     <textarea name="criteres_acceptation" rows="2" class="form-control" placeholder="Conditions que le livrable doit remplir…"></textarea></div>
                 <div class="row g-3">

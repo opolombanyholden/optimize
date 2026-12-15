@@ -31,8 +31,9 @@
 
                 <div class="mb-3">
                     <label class="form-label">Contenu</label>
-                    <div id="rapport-editor" data-modele-initial="{{ !$rapport->exists && !old('contenu') && $rapport->contenu ? 1 : 0 }}">{!! old('contenu', $rapport->contenu) !!}</div>
-                    <input type="hidden" name="contenu" id="rapport-contenu" value="{{ old('contenu', $rapport->contenu) }}">
+                    <div id="rapport-editor" data-modele-initial="{{ !$rapport->exists && !old('contenu') && $rapport->contenu ? 1 : 0 }}">
+                        @include('_partials.editeur', ['nom' => 'contenu', 'id' => 'rapport-contenu', 'valeur' => $rapport->contenu, 'type' => 'document', 'aide' => 'Rédigez votre rapport…'])
+                    </div>
                 </div>
             </div>
         </div>
@@ -209,12 +210,10 @@
 
 @push('styles')
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.min.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
 @endpush
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     ['select-evenement', 'select-mission', 'select-projet', 'select-phase', 'select-tache', 'select-activite', 'select-valideur'].forEach(id => {
@@ -253,41 +252,24 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     const editorEl = document.getElementById('rapport-editor');
-    const hidden   = document.getElementById('rapport-contenu');
-    if (editorEl) {
-        const quill = new Quill('#rapport-editor', {
-            theme: 'snow',
-            placeholder: 'Rédigez votre rapport…',
-            modules: {
-                toolbar: [
-                    [{ header: [1, 2, 3, false] }],
-                    ['bold', 'italic', 'underline', 'strike'],
-                    [{ list: 'ordered' }, { list: 'bullet' }],
-                    [{ color: [] }, { background: [] }],
-                    [{ align: [] }],
-                    ['link', 'image', 'blockquote', 'code-block'],
-                    ['clean'],
-                ],
-            },
-        });
-        quill.on('text-change', () => { hidden.value = quill.root.innerHTML; });
+    const champ    = document.getElementById('rapport-contenu');   // éditeur : public/js/editeur.js
+    if (editorEl && champ) {
 
         // Modèle de rédaction selon le type : posé seulement si le texte est vide ou encore le modèle d'origine
         const MODELES = @json(collect(\App\Services\ModelesRapport::AVEC_MODELE)->mapWithKeys(fn($t) => [$t => \App\Services\ModelesRapport::contenu($t)]));
         const typeSel = document.querySelector('select[name="type"]');
         let modelePose = null;
         const normaliser = h => (h || '').replace(/\s+/g, ' ').trim();
-        const vide = () => quill.getText().trim() === '';
+        const vide = () => Editeur.estVide(champ.value);
+        const poser = html => { champ.value = html || ''; modelePose = html ? normaliser(champ.value) : null; };
         if (typeSel) {
-            if (vide() && MODELES[typeSel.value]) { quill.clipboard.dangerouslyPasteHTML(MODELES[typeSel.value]); modelePose = normaliser(quill.root.innerHTML); }
+            if (vide() && MODELES[typeSel.value]) poser(MODELES[typeSel.value]);
             // Modèle déjà posé par le serveur (nouveau document depuis une réunion / une mission) : encore intact
-            else if (editorEl.dataset.modeleInitial === '1') modelePose = normaliser(quill.root.innerHTML);
+            else if (editorEl.dataset.modeleInitial === '1') modelePose = normaliser(champ.value);
             typeSel.addEventListener('change', function () {
-                const intact = vide() || (modelePose && normaliser(quill.root.innerHTML) === modelePose);
+                const intact = vide() || (modelePose && normaliser(champ.value) === modelePose);
                 if (!intact) return;   // texte déjà rédigé : on n'y touche pas
-                quill.setText('');
-                if (MODELES[this.value]) { quill.clipboard.dangerouslyPasteHTML(MODELES[this.value]); modelePose = normaliser(quill.root.innerHTML); }
-                else modelePose = null;
+                poser(MODELES[this.value]);
             });
         }
         // Actions à mener : ajout / retrait de lignes
@@ -299,9 +281,6 @@ document.addEventListener('DOMContentLoaded', function () {
             zoneActions.lastElementChild.querySelector('input[type=text]').focus();
         });
         zoneActions?.addEventListener('click', e => { const b = e.target.closest('.ra-retirer'); if (b) b.closest('.ra-ligne').remove(); });
-
-        const form = editorEl.closest('form');
-        if (form) form.addEventListener('submit', () => { hidden.value = quill.root.innerHTML; });
     }
 });
 </script>

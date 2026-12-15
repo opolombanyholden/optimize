@@ -115,7 +115,7 @@ class IdeeController extends Controller
     private function valider(Request $request): array
     {
         return $request->validate([
-            'titre' => 'required|string|max:200', 'description' => 'required|string|min:20|max:5000',
+            'titre' => 'required|string|max:200', 'description' => ['required', 'string', \App\Support\TexteRiche::longueur(20, 5000, 'Décrivez votre idée en quelques phrases : le constat et ce que vous proposez.')],
             'categorie' => 'nullable|in:'.implode(',', array_keys(Idee::CATEGORIES)),
         ], ['description.min' => 'Décrivez votre idée en quelques phrases : le constat et ce que vous proposez.']);
     }

@@ -75,7 +75,7 @@
                 @foreach($problemes as $probleme)
                 <tr>
                     <td><strong>{{ $probleme->titre }}</strong>
-                        @if($probleme->description)<br><small class="text-muted">{{ Str::limit($probleme->description, 60) }}</small>@endif
+                        @if($probleme->description)<br><small class="text-muted">{{ \App\Support\TexteRiche::texte($probleme->description, 60) }}</small>@endif
                     </td>
                     <td><span class="opp-stage-badge" style="background:{{ match($probleme->priorite) {
                         'critique' => '#DC2626', 'haute' => '#F59E0B', 'moyenne' => '#0891B2', 'basse' => '#16A34A', default => '#6B7280'
@@ -132,7 +132,7 @@
                 <div class="mb-3"><label class="form-label">Titre <span class="text-danger">*</span></label>
                     <input type="text" name="titre" id="problemeTitre" class="form-control" required></div>
                 <div class="mb-3"><label class="form-label">Description</label>
-                    <textarea name="description" id="problemeDesc" rows="3" class="form-control"></textarea></div>
+                     @include('_partials.editeur', ['nom' => 'description', 'id' => 'problemeDesc', 'valeur' => null, 'type' => 'compact', 'aide' => '']) </div>
                 <div class="row g-3">
                     <div class="col-md-4"><label class="form-label">Priorité <span class="text-danger">*</span></label>
                         <select name="priorite" id="problemePriorite" class="form-select" required>

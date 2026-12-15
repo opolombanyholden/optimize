@@ -279,7 +279,7 @@
         <td class="step-num"><span>2</span></td>
         <td class="step-body">
             <div class="step-title">Renseigner et illustrer</div>
-            <p>Titre, chapeau (2-3 lignes qui donnent envie de cliquer), contenu (éditeur Quill avec titres, gras, listes, liens, images inline), <strong>image de couverture</strong> (recommandé — 1200×630 px).</p>
+            <p>Titre, chapeau (2-3 lignes qui donnent envie de cliquer), contenu (éditeur façon Word : polices, tailles, couleurs, titres, listes, tableaux, liens, images), <strong>image de couverture</strong> (recommandé — 1200×630 px).</p>
         </td>
     </tr>
     <tr>

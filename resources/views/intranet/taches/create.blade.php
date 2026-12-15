@@ -13,7 +13,9 @@
         <h1 class="page-title"><span class="page-title-icon"><i class="fas fa-list-check"></i></span> Nouvelle tâche</h1>
     </div>
     <form action="{{ route('intranet.taches.store') }}" method="POST" enctype="multipart/form-data">
-        @csrf @include('intranet.taches._form')
+        @csrf
+        @if($conversion) @include('intranet.taches._depuis-mail') @endif
+        @include('intranet.taches._form')
     </form>
 </div>
 @endsection

@@ -34,8 +34,7 @@
 
                 <div class="mb-3">
                     <label class="form-label">Contenu de l'article <span class="text-danger">*</span></label>
-                    <div id="news-editor">{!! old('content', $news->content) !!}</div>
-                    <input type="hidden" name="content" id="news-content" value="{{ old('content', $news->content) }}">
+                    @include('_partials.editeur', ['nom' => 'content', 'id' => 'news-content', 'valeur' => $news->content, 'type' => 'standard', 'aide' => 'Rédigez votre article…', 'requis' => true])
                     <small class="form-hint">Le temps de lecture sera calculé automatiquement (~200 mots/min).</small>
                 </div>
             </div>
@@ -263,12 +262,10 @@
 </div>
 
 @push('styles')
-<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.min.css" rel="stylesheet">
 @endpush
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -346,29 +343,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // ── Quill ──
-    const editorEl = document.getElementById('news-editor');
-    const hidden   = document.getElementById('news-content');
-    if (editorEl) {
-        const quill = new Quill('#news-editor', {
-            theme: 'snow',
-            placeholder: 'Rédigez votre article…',
-            modules: {
-                toolbar: [
-                    [{ header: [1, 2, 3, false] }],
-                    ['bold', 'italic', 'underline', 'strike'],
-                    [{ list: 'ordered' }, { list: 'bullet' }],
-                    [{ color: [] }, { background: [] }],
-                    [{ align: [] }],
-                    ['link', 'image', 'blockquote', 'code-block'],
-                    ['clean'],
-                ],
-            },
-        });
-        quill.on('text-change', () => { hidden.value = quill.root.innerHTML; });
-        const form = editorEl.closest('form');
-        if (form) form.addEventListener('submit', () => { hidden.value = quill.root.innerHTML; });
-    }
 
     // ── Affichage conditionnel des cibles ──
     const visSelect  = document.getElementById('visibiliteSelect');

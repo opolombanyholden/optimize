@@ -151,7 +151,7 @@
                         $auteurDm = $dm ? ($dm->sender_id === auth()->id() ? 'Vous' : ($dm->sender?->prenoms ?: $dm->sender?->name)) : null;
                         $texteDm = $dm ? (\App\Services\Social\Mentions::texte($dm->contenu) ?: ($dm->shared_type ? 'a partagé un contenu' : 'a envoyé une pièce jointe')) : null;
                     @endphp
-                    <a href="{{ route('social.groups.show', $g) }}" class="sg-ligne {{ $n ? 'a-lire' : '' }}" data-nom="{{ mb_strtolower($g->nom.' '.$g->description) }}">
+                    <a href="{{ route('social.groups.show', $g) }}" class="sg-ligne {{ $n ? 'a-lire' : '' }}" data-nom="{{ mb_strtolower($g->nom.' '.\App\Support\TexteRiche::texte($g->description)) }}">
                         @include('social.groups._pastille', ['g' => $g, 'actif' => $dm && $dm->created_at->gt(now()->subMinutes(10))])
                         <div class="sg-ligne-corps">
                             <div class="sg-ligne-haut">
@@ -187,11 +187,11 @@
     <section data-panneau="decouvrir" hidden>
         <div class="sg-decouvrir">
             @foreach($groupesPublics as $g)
-                <a href="{{ route('social.groups.show', $g) }}" class="sg-carte" style="--teinte: {{ $g->teinte }};" data-nom="{{ mb_strtolower($g->nom.' '.$g->description) }}">
+                <a href="{{ route('social.groups.show', $g) }}" class="sg-carte" style="--teinte: {{ $g->teinte }};" data-nom="{{ mb_strtolower($g->nom.' '.\App\Support\TexteRiche::texte($g->description)) }}">
                     @include('social.groups._pastille', ['g' => $g, 'taille' => 'lg', 'actif' => $g->dernierMessage && $g->dernierMessage->created_at->gt(now()->subMinutes(10))])
                     <div>
                         <p class="sg-carte-nom">{{ $g->nom }}</p>
-                        <p class="sg-carte-desc">{{ $g->description ?: 'Groupe ouvert à tous les collaborateurs.' }}</p>
+                        <p class="sg-carte-desc">{{ \App\Support\TexteRiche::texte($g->description) ?: 'Groupe ouvert à tous les collaborateurs.' }}</p>
                     </div>
                     <div class="sg-carte-pied">
                         <span><i class="fas fa-users me-1"></i>{{ $g->members_count }} · <i class="fas fa-message ms-1 me-1"></i>{{ $g->messages_count }}</span>

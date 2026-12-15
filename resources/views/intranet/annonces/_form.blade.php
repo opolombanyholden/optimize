@@ -33,8 +33,7 @@
 
                 <div class="mb-3">
                     <label class="form-label">Contenu détaillé <span class="text-danger">*</span></label>
-                    <div id="annonce-editor">{!! old('content', $annonce->content) !!}</div>
-                    <input type="hidden" name="content" id="annonce-content" value="{{ old('content', $annonce->content) }}">
+                    @include('_partials.editeur', ['nom' => 'content', 'id' => 'annonce-content', 'valeur' => $annonce->content, 'type' => 'standard', 'aide' => 'Rédigez votre annonce…', 'requis' => true])
                 </div>
             </div>
         </div>
@@ -247,12 +246,10 @@
 </div>
 
 @push('styles')
-<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.min.css" rel="stylesheet">
 @endpush
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
@@ -341,34 +338,6 @@
             });
         }
 
-        // ── Quill WYSIWYG ──
-        const editorEl = document.getElementById('annonce-editor');
-        const hidden   = document.getElementById('annonce-content');
-        if (editorEl) {
-            const quill = new Quill('#annonce-editor', {
-                theme: 'snow',
-                placeholder: 'Rédigez votre annonce…',
-                modules: {
-                    toolbar: [
-                        [{ header: [1, 2, 3, false] }],
-                        ['bold', 'italic', 'underline', 'strike'],
-                        [{ list: 'ordered' }, { list: 'bullet' }],
-                        [{ color: [] }, { background: [] }],
-                        [{ align: [] }],
-                        ['link', 'blockquote', 'code-block'],
-                        ['clean'],
-                    ],
-                },
-            });
-            quill.on('text-change', function () {
-                hidden.value = quill.root.innerHTML;
-            });
-            // Init au submit
-            const form = editorEl.closest('form');
-            if (form) form.addEventListener('submit', function () {
-                hidden.value = quill.root.innerHTML;
-            });
-        }
 
         // ── Affichage conditionnel des cibles ──
         const visSelect  = document.getElementById('visibiliteSelect');

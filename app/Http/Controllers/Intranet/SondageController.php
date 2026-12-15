@@ -177,7 +177,7 @@ class SondageController extends Controller
     private function valider(Request $request, bool $sansQuestions = false): array
     {
         $regles = [
-            'titre' => 'required|string|max:255', 'description' => 'nullable|string|max:5000', 'type' => 'required|in:sondage,quiz',
+            'titre' => 'required|string|max:255', 'description' => ['nullable', 'string', \App\Support\TexteRiche::longueur(0, 5000)], 'type' => 'required|in:sondage,quiz',
             'anonyme' => 'nullable|boolean', 'resultats' => 'required|in:'.implode(',', array_keys(Sondage::RESULTATS)),
             'ouvert_du' => 'nullable|date', 'ouvert_au' => 'nullable|date|after:ouvert_du',
             'visibilite' => 'nullable|in:public,prive,brouillon',

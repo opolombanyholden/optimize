@@ -61,7 +61,7 @@
     @if($equipe->description)
     <div class="eqs-carte">
         <h2><i class="fas fa-align-left text-muted"></i> Présentation</h2>
-        <p class="mb-0" style="font-size:.88rem;color:#334155;white-space:pre-line;">{{ $equipe->description }}</p>
+        <div class="texte-riche" style="font-size:.88rem;color:#334155;">{!! \App\Support\TexteRiche::html($equipe->description) !!}</div>
     </div>
     @endif
 
