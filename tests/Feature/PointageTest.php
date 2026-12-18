@@ -5,6 +5,7 @@ use App\Models\Pointage;
 use App\Services\Rh\PaieCalculator;
 
 beforeEach(function () {
+    $this->withoutMiddleware(\App\Http\Middleware\RappelProfil::class);
     seedRoles();
 });
 

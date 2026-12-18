@@ -24,7 +24,41 @@ class Pointage extends Model
         'heure_entree', 'heure_sortie',
         'requires_validation_n1', 'validation_n1_par', 'validation_n1_at',
         'validation_n1_decision', 'validation_n1_commentaire',
+        'point_entree_id', 'point_sortie_id', 'controle_entree', 'controle_sortie', 'distance_entree', 'distance_sortie',
     ];
+
+    /** Heure locale : l'application travaille en UTC, une heure d'arrivée se lit à l'heure du bureau. */
+    public static function maintenant(): \Carbon\Carbon
+    {
+        return now(config('pointage.fuseau'));
+    }
+
+    /** La personne a une fiche employé active : elle peut pointer. */
+    public static function peutPointer(?User $u): bool
+    {
+        return $u && (int) $u->employee?->statut === 1;
+    }
+
+    public static function duJour(User $u): ?self
+    {
+        return self::where('employee_id', $u->employee?->id)->where('date', self::maintenant()->toDateString())->first();
+    }
+
+    public function pointEntree() { return $this->belongsTo(PointPointage::class, 'point_entree_id')->withTrashed(); }
+    public function pointSortie() { return $this->belongsTo(PointPointage::class, 'point_sortie_id')->withTrashed(); }
+
+    /** « Hall · à 35 m », « Hall · à 4,2 km », « Hall · position non communiquée » ; null sans point. */
+    public function lieu(string $sens): ?string
+    {
+        $point = $sens === 'entree' ? $this->pointEntree : $this->pointSortie;
+        if (!$point) return null;
+        $d = $this->{"distance_$sens"};
+        return $point->nom.match ($this->{"controle_$sens"}) {
+            'ok', 'loin' => ' · à '.($d >= 1000 ? number_format($d / 1000, 1, ',', ' ').' km' : $d.' m'),
+            'absente'    => ' · position non communiquée',
+            default      => '',
+        };
+    }
 
     protected function casts(): array
     {
@@ -44,7 +78,7 @@ class Pointage extends Model
     public const MODES = [
         'manuel'        => 'Saisie manuelle',
         'qr_code'       => 'Scan QR personnel',
-        'qr_generique'  => 'Scan QR générique + PIN',
+        'qr_generique'  => 'QR du lieu',
         'intranet'      => 'Intranet entreprise',
         'teletravail'   => 'Télétravail',
     ];

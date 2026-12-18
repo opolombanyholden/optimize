@@ -4,18 +4,23 @@ namespace App\Services\Rh;
 
 use App\Models\Employee;
 use App\Models\Pointage;
+use App\Models\PointPointage;
+use App\Models\User;
 use Carbon\Carbon;
 use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Encoding\Encoding;
 use Endroid\QrCode\ErrorCorrectionLevel;
 use Endroid\QrCode\Writer\PngWriter;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Service gérant les 3 modes de pointage électronique :
+ * Service gérant les modes de pointage électronique :
+ *   0. QR du lieu : l'employé scanne le QR affiché (PointPointage), imprimé ou sur écran
  *   1. QR Code   : l'employé scanne un QR personnel et unique
  *   2. Intranet  : l'employé connecté à /pointer-now depuis le réseau entreprise (IP whitelistée)
  *   3. Télétravail : l'employé hors réseau entreprise → pointage à valider par son N+1
@@ -85,68 +90,79 @@ class PointageMethodService
         $min = config('pointage.horaire_min');
         $max = config('pointage.horaire_max');
         if (!$min && !$max) return true;
-        $now = ($when ?? now())->format('H:i');
+        $now = ($when ?? Pointage::maintenant())->format('H:i');
         if ($min && $now < $min) return false;
         if ($max && $now > $max) return false;
         return true;
     }
 
     /**
-     * Enregistre ou met à jour le pointage du jour selon le mode détecté.
-     * Renvoie le Pointage créé/modifié.
+     * Pointage « à bascule » (QR personnel, intranet, télétravail) : arrivée, puis départ.
      */
-    public function pointer(Employee $employee, string $ip, ?string $userAgent, string $mode, ?\App\Models\User $causedBy = null): Pointage
+    public function pointer(Employee $employee, string $ip, ?string $userAgent, string $mode, ?User $causedBy = null): Pointage
     {
-        $aujourd_hui = now()->toDateString();
-        $maintenant  = now()->format('H:i:s');
+        $existant = Pointage::where('employee_id', $employee->id)->where('date', Pointage::maintenant()->toDateString())->first();
+        if ($existant?->heure_sortie) return $existant;
+        return $this->enregistrer($employee, $existant?->heure_entree ? 'sortie' : 'entree', $mode, $ip, $userAgent, $causedBy)['pointage'];
+    }
 
-        $existant = Pointage::where('employee_id', $employee->id)
-            ->where('date', $aujourd_hui)
-            ->first();
+    /**
+     * Enregistre une arrivée ou un départ. À valider par le supérieur : télétravail, téléphone loin du lieu ou
+     * position non communiquée, départ sans arrivée.
+     *
+     * @param array{etat:string, distance:?int}|null $controle  résultat de PointPointage::controler()
+     * @return array{pointage:Pointage, nouveau:bool, message:string}  nouveau = false : rien n'a changé
+     */
+    public function enregistrer(Employee $employee, string $type, string $mode, ?string $ip, ?string $userAgent,
+        ?User $par = null, ?PointPointage $point = null, ?array $controle = null): array
+    {
+        $resultat = DB::transaction(function () use ($employee, $type, $mode, $ip, $userAgent, $par, $point, $controle) {
+            // Un seul pointage par jour : deux envois simultanés passent l'un après l'autre
+            Employee::whereKey($employee->id)->lockForUpdate()->first();
+            $instant = Pointage::maintenant();
+            $heure = $instant->format('H:i:s');
+            $p = Pointage::where('employee_id', $employee->id)->where('date', $instant->toDateString())->first()
+                ?? new Pointage(['employee_id' => $employee->id, 'date' => $instant->toDateString(), 'h_normales' => 0, 'h_sup' => 0,
+                    'statut' => 1, 'mode_pointage' => $mode, 'requires_validation_n1' => false, 'saisi_par' => $par?->id ?: $employee->user_id]);
 
-        $estTeletravail = $mode === 'teletravail';
-        // Statut : intranet / QR personnel / QR générique validés immédiatement,
-        // teletravail en brouillon avec validation N+1 requise.
-        $statut = in_array($mode, ['intranet', 'qr_code', 'qr_generique'], true) ? 1 : 0;
-
-        if ($existant) {
-            // Si déjà entré, on remplit la sortie et on calcule h_normales
-            if (empty($existant->heure_sortie)) {
-                $heureSortie = $maintenant;
-                $duree = $this->dureeEntreSorte($existant->heure_entree, $heureSortie);
-                $existant->fill([
-                    'heure_sortie' => $heureSortie,
-                    'h_normales'   => min($duree, 8),
-                    'h_sup'        => max(0, $duree - 8),
-                    'mode_pointage' => $existant->mode_pointage ?: $mode,
-                    'ip_address'    => $ip,
-                    'user_agent'    => $userAgent ? substr($userAgent, 0, 255) : null,
-                ]);
-                if ($estTeletravail) {
-                    $existant->requires_validation_n1 = true;
-                    $existant->statut = 0;
-                }
-                $existant->save();
+            $refus = fn(string $m) => ['pointage' => $p, 'nouveau' => false, 'message' => $m];
+            if ($p->statut === 2) return $refus('Cette journée est déjà reportée en paie : adressez-vous à la RH.');
+            if ($type === 'entree' && $p->heure_entree) return $refus('Votre arrivée est déjà enregistrée à '.substr($p->heure_entree, 0, 5).'.');
+            if ($type === 'entree' && $p->heure_sortie) return $refus('Votre départ est déjà enregistré à '.substr($p->heure_sortie, 0, 5).' : adressez-vous à la RH pour ajouter l\'arrivée.');
+            $dernier = $p->heure_sortie ?: $p->heure_entree;
+            if ($dernier && Carbon::parse($instant->toDateString().' '.$dernier, $instant->timezone)->diffInSeconds($instant) < config('pointage.delai_double_scan', 5) * 60) {
+                return $refus(($p->heure_sortie ? 'Départ' : 'Arrivée').' déjà enregistré'.($p->heure_sortie ? '' : 'e').' à '.substr($dernier, 0, 5).' : ce nouveau pointage est ignoré.');
             }
-            return $existant;
-        }
 
-        // Création
-        $pointage = Pointage::create([
-            'employee_id'  => $employee->id,
-            'date'         => $aujourd_hui,
-            'heure_entree' => $maintenant,
-            'h_normales'   => 0, // calculé à la sortie
-            'h_sup'        => 0,
-            'mode_pointage' => $mode,
-            'ip_address'   => $ip,
-            'user_agent'   => $userAgent ? substr($userAgent, 0, 255) : null,
-            'statut'       => $statut,
-            'requires_validation_n1' => $estTeletravail,
-            'saisi_par'    => $causedBy?->id ?: $employee->user_id,
-        ]);
+            $sansArrivee = $type === 'sortie' && !$p->heure_entree;
+            $p->fill(["heure_$type" => $heure, "point_{$type}_id" => $point?->id, "controle_$type" => $controle['etat'] ?? null,
+                "distance_$type" => $controle['distance'] ?? null, 'ip_address' => $ip, 'user_agent' => $userAgent ? mb_substr($userAgent, 0, 255) : null]);
+            // Heures saisies à la main par la RH : conservées
+            if ($type === 'sortie' && !$sansArrivee && $p->mode_pointage !== 'manuel') {
+                $duree = $this->dureeEntreSorte($p->heure_entree, $heure);
+                $normales = (float) config('pointage.h_normales_defaut', 8);
+                $p->fill(['h_normales' => min($duree, $normales), 'h_sup' => max(0, round($duree - $normales, 2))]);
+            }
+            if ($sansArrivee || $mode === 'teletravail' || in_array($controle['etat'] ?? null, ['loin', 'absente'], true)) {
+                $p->fill(['requires_validation_n1' => true, 'statut' => 0, 'validation_n1_decision' => null, 'validation_n1_at' => null, 'validation_n1_par' => null]);
+            }
+            $p->save();
 
-        return $pointage;
+            $message = $type === 'entree' ? 'Arrivée enregistrée à '.substr($heure, 0, 5).'. Bonne journée !' : 'Départ enregistré à '.substr($heure, 0, 5).'. Bonne fin de journée !';
+            return ['pointage' => $p, 'nouveau' => true, 'message' => $message];
+        });
+
+        if ($resultat['nouveau'] && $resultat['pointage']->requires_validation_n1) $this->prevenirSuperieur($employee);
+        return $resultat;
+    }
+
+    /** Une seule notification par supérieur et par jour (le mail part après la réponse, voir Notifier). */
+    private function prevenirSuperieur(Employee $employee): void
+    {
+        $id = $employee->superieurActuel()?->user_id;
+        if (!$id || !Cache::add('pointages-a-valider:'.$id.':'.Pointage::maintenant()->toDateString(), 1, now()->addDay())) return;
+        \App\Services\Notifier::envoyer([$id], 'validations', ['titre' => 'Des pointages de votre équipe sont à valider',
+            'corps' => 'Pointage loin du lieu, position non communiquée ou télétravail.', 'url' => route('pointage.validation-n1'), 'icone' => 'fa-user-clock', 'systeme' => true]);
     }
 
     /**
@@ -158,7 +174,7 @@ class PointageMethodService
         $start = Carbon::parse($entree);
         $end   = Carbon::parse($sortie);
         if ($end->lessThan($start)) return 0;
-        return round($end->diffInMinutes($start) / 60, 2);
+        return round($start->diffInMinutes($end) / 60, 2);
     }
 
     /**
@@ -186,7 +202,7 @@ class PointageMethodService
     }
 
     /**
-     * Authentifie un employé par matricule + PIN (utilisé par le QR générique).
+     * Authentifie un employé par matricule + PIN (scan du QR d'un lieu sans être connecté).
      * Lève ValidationException en cas d'échec.
      * Anti-bruteforce : limite N tentatives par (matricule, ip) sur une fenêtre glissante.
      */
@@ -225,37 +241,6 @@ class PointageMethodService
 
         RateLimiter::clear($key);
         return $employee;
-    }
-
-    /**
-     * Le token du QR générique partagé est stocké en env (config/pointage).
-     */
-    public function tokenQrGenerique(): ?string
-    {
-        return config('pointage.qr_generique_token');
-    }
-
-    public function urlQrGenerique(): string
-    {
-        $token = $this->tokenQrGenerique();
-        if (!$token) {
-            // Pas de token configuré → URL d'admin pour le générer
-            return route('rh.pointages.qr-generique.admin');
-        }
-        return route('pointage.qr-generique.show', ['token' => $token]);
-    }
-
-    public function genererQrGeneriquePng(): string
-    {
-        $url = $this->urlQrGenerique();
-        $builder = new Builder(
-            writer: new PngWriter(),
-            encoding: new Encoding('UTF-8'),
-            errorCorrectionLevel: ErrorCorrectionLevel::High,
-            size: 400,
-            margin: 12,
-        );
-        return $builder->build(data: $url)->getString();
     }
 
     /**

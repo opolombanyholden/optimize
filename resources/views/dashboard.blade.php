@@ -254,6 +254,15 @@ a.portal-qs-item:focus-visible, a.annonce-item:focus-visible, a.event-item:focus
                 <i class="fas fa-circle" style="font-size:.4rem;"></i>
                 Portail Intranet · Système opérationnel
             </div>
+            @if(\App\Models\Pointage::peutPointer(auth()->user()))
+                @php $pj = \App\Models\Pointage::duJour(auth()->user()); @endphp
+                <a href="{{ route('pointage.self') }}" class="btn btn-sm {{ $pj?->heure_entree ? 'btn-outline-success' : 'btn-success' }} mt-2 d-block d-sm-inline-block ms-sm-2">
+                    <i class="fas fa-user-clock me-1"></i>
+                    @if($pj?->heure_sortie) Parti à {{ substr($pj->heure_sortie, 0, 5) }}
+                    @elseif($pj?->heure_entree) Arrivé à {{ substr($pj->heure_entree, 0, 5) }} · pointer mon départ
+                    @else Pointer mon arrivée @endif
+                </a>
+            @endif
         </div>
         <div class="portal-date-block d-none d-md-block">
             <div class="portal-date-day">{{ now()->format('d') }}</div>

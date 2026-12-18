@@ -49,19 +49,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | QR code générique (partagé, affiché à l'entrée du bureau)
+    | Heure des pointages
     |--------------------------------------------------------------------------
     |
-    | Tous les employés peuvent scanner ce QR depuis leur téléphone, puis
-    | saisissent leur matricule + PIN pour s'identifier. Le token sécurise
-    | l'URL : si compromis, l'admin régénère et réimprime le QR.
-    |
-    | Génération initiale : php artisan tinker
-    |   > config(['pointage.qr_generique_token' => bin2hex(random_bytes(16))]);
-    | ou via la fonction admin "Régénérer le token générique".
+    | L'application travaille en UTC : les heures d'arrivée et de départ sont
+    | notées dans ce fuseau (Libreville = UTC+1).
     |
     */
-    'qr_generique_token' => env('POINTAGE_QR_GENERIQUE_TOKEN'),
+    'fuseau' => env('POINTAGE_FUSEAU', 'Africa/Libreville'),
+
+    // Un nouveau scan dans ce délai est ignoré (double appui, page rechargée)
+    'delai_double_scan' => (int) env('POINTAGE_DELAI_DOUBLE_SCAN', 5), // minutes
+
+    // Temps laissé entre le scan et la confirmation (connexion ou saisie du PIN comprises)
+    'duree_scan' => 10, // minutes
 
     /*
     |--------------------------------------------------------------------------

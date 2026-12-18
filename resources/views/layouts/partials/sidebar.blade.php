@@ -63,6 +63,14 @@
                     <span class="sb-label">Tableau de bord</span>
                 </a>
             </li>
+            @if(\App\Models\Pointage::peutPointer(auth()->user()))
+            <li>
+                <a href="{{ route('pointage.self') }}" class="sb-link {{ request()->routeIs('pointage.self', 'pointage.validation-n1') ? 'active' : '' }}">
+                    <span class="sb-icon"><i class="fas fa-user-clock"></i></span>
+                    <span class="sb-label">Mon pointage</span>
+                </a>
+            </li>
+            @endif
             <li>
                 <a href="{{ route('intranet.assistant.index') }}" class="sb-link {{ request()->routeIs('intranet.assistant.*') ? 'active' : '' }}">
                     <span class="sb-icon"><i class="fas fa-wand-magic-sparkles"></i></span>
@@ -763,19 +771,22 @@
                             <span class="sb-icon"><i class="fas fa-route"></i></span><span class="sb-label">Missions</span>
                         </a></li>
                         @endcan
-                        @can('read:paie')
-                        <li><a href="{{ route('rh.pointages.index') }}" class="sb-link {{ request()->routeIs('rh.pointages.*') && !request()->routeIs('rh.pointages.qr-generique.*') ? 'active' : '' }}">
+                        @if(\App\Support\Proprietaire::accesGlobal(auth()->user(), ['read:paie']))
+                        <li><a href="{{ route('rh.pointages.index') }}" class="sb-link {{ request()->routeIs('rh.pointages.*') && !request()->routeIs('rh.pointages.points.*', 'rh.pointages.suivi') ? 'active' : '' }}">
                             <span class="sb-icon"><i class="fas fa-stopwatch"></i></span><span class="sb-label">Pointages</span>
                         </a></li>
+                        <li><a href="{{ route('rh.pointages.suivi') }}" class="sb-link {{ request()->routeIs('rh.pointages.suivi') ? 'active' : '' }}">
+                            <span class="sb-icon"><i class="fas fa-user-clock"></i></span><span class="sb-label">Présences du jour</span>
+                        </a></li>
                         <li><a href="{{ route('pointage.validation-n1') }}" class="sb-link {{ request()->routeIs('pointage.validation-n1*') ? 'active' : '' }}">
-                            <span class="sb-icon"><i class="fas fa-user-shield"></i></span><span class="sb-label">Validation N+1</span>
+                            <span class="sb-icon"><i class="fas fa-user-shield"></i></span><span class="sb-label">Pointages à valider</span>
                         </a></li>
-                        @endcan
-                        @can('update:employee')
-                        <li><a href="{{ route('rh.pointages.qr-generique.admin') }}" class="sb-link {{ request()->routeIs('rh.pointages.qr-generique.*') ? 'active' : '' }}">
-                            <span class="sb-icon"><i class="fas fa-qrcode"></i></span><span class="sb-label">QR générique</span>
+                        @endif
+                        @if(\App\Support\Proprietaire::accesGlobal(auth()->user(), ['update:employee']))
+                        <li><a href="{{ route('rh.pointages.points.index') }}" class="sb-link {{ request()->routeIs('rh.pointages.points.*') ? 'active' : '' }}">
+                            <span class="sb-icon"><i class="fas fa-qrcode"></i></span><span class="sb-label">Points de pointage (QR)</span>
                         </a></li>
-                        @endcan
+                        @endif
                     </ul>
                 </div>
             </div>

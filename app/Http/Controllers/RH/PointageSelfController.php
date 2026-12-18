@@ -30,7 +30,7 @@ class PointageSelfController extends Controller
         $modePrevu = $this->service->detecterMode($ip);
 
         $pointageDuJour = Pointage::where('employee_id', $employee->id)
-            ->where('date', now()->toDateString())
+            ->where('date', Pointage::maintenant()->toDateString())
             ->first();
 
         return view('rh.pointages.self', [
@@ -38,6 +38,8 @@ class PointageSelfController extends Controller
             'pointageDuJour'  => $pointageDuJour,
             'modePrevu'       => $modePrevu,
             'ip'              => $ip,
+            'aValider'        => ($ids = $employee->idsSubordonnes()) ? Pointage::enAttenteValidationN1()->whereIn('employee_id', $ids)->count() : 0,
+            'aUneEquipe'      => (bool) $ids,
         ]);
     }
 
@@ -57,13 +59,11 @@ class PointageSelfController extends Controller
         $ip = $request->ip();
         $mode = $this->service->detecterMode($ip);
 
-        $pointage = $this->service->pointer(
-            employee: $employee,
-            ip: $ip,
-            userAgent: $request->userAgent(),
-            mode: $mode,
-            causedBy: $user,
-        );
+        // Bouton choisi (arrivée / départ) ; sans précision, bascule arrivée puis départ
+        $type = $request->validate(['type' => 'nullable|in:entree,sortie'])['type'] ?? null;
+        $resultat = $type ? $this->service->enregistrer($employee, $type, $mode, $ip, $request->userAgent(), $user) : null;
+        $pointage = $resultat['pointage'] ?? $this->service->pointer($employee, $ip, $request->userAgent(), $mode, $user);
+        if ($resultat && !$resultat['nouveau']) return redirect()->route('pointage.self')->with('error', $resultat['message']);
 
         Log::info('Pointage self-service', [
             'employee_id' => $employee->id,
@@ -74,7 +74,7 @@ class PointageSelfController extends Controller
         ]);
 
         if ($mode === 'teletravail') {
-            $message = 'Pointage enregistré en mode télétravail. Il sera transmis à votre N+1 pour validation.';
+            $message = ($pointage->heure_sortie ? 'Départ enregistré à '.substr($pointage->heure_sortie, 0, 5) : 'Arrivée enregistrée à '.substr((string) $pointage->heure_entree, 0, 5)).'. Hors du réseau de l\'entreprise : votre supérieur doit valider.';
         } else {
             $message = $pointage->heure_sortie
                 ? 'Sortie enregistrée à ' . substr($pointage->heure_sortie, 0, 5) . '. Bonne fin de journée !'
@@ -92,16 +92,13 @@ class PointageSelfController extends Controller
         $user = $request->user();
         $employee = $user?->employee;
 
-        // Les pointages à valider sont ceux des subordonnés (employees ayant superieur_hierarchique = $employee->id)
-        $subordonnesIds = $employee
-            ? \App\Models\Employee::where('superieur_hierarchique', $employee->id)->pluck('id')->all()
-            : [];
+        $subordonnesIds = $employee?->idsSubordonnes() ?? [];
 
         // Un super-admin voit tout
         $estSuperAdmin = $user->hasRole('super-admin');
 
         $pointages = Pointage::query()
-            ->with(['employee', 'saisiPar'])
+            ->with(['employee', 'saisiPar', 'pointEntree', 'pointSortie'])
             ->enAttenteValidationN1()
             ->when(!$estSuperAdmin, fn($q) => $q->whereIn('employee_id', $subordonnesIds))
             ->orderBy('date')
@@ -119,10 +116,11 @@ class PointageSelfController extends Controller
         // Vérification d'autorité hiérarchique (sauf super-admin)
         if (!$user->hasRole('super-admin')) {
             $estSuperieur = $employee
-                && $pointage->employee
-                && $pointage->employee->superieur_hierarchique === $employee->id;
+                && in_array($pointage->employee_id, $employee->idsSubordonnes(), true);
             abort_if(!$estSuperieur, 403, 'Vous n\'êtes pas le supérieur hiérarchique de cet employé.');
         }
+
+        abort_if($pointage->statut === 2, 422, 'Ce pointage est déjà reporté en paie.');
 
         $data = $request->validate([
             'decision'    => 'required|in:approuve,rejete',

@@ -7,7 +7,7 @@
     <div class="col-md-6 col-lg-5">
         <div class="page-header text-center mb-4 mt-4">
             <h1 class="h3 mb-1"><i class="fas fa-qrcode me-2"></i>Pointage par QR</h1>
-            <p class="text-muted mb-0">{{ now()->translatedFormat('l d F Y · H:i') }}</p>
+            <p class="text-muted mb-0">{{ \App\Models\Pointage::maintenant()->translatedFormat('l d F Y · H:i') }}</p>
         </div>
 
         <div class="card data-card text-center">

@@ -35,7 +35,7 @@
                     <p class="mb-0">{{ $message }}</p>
                 @endif
                 <hr>
-                <small class="text-muted">{{ $employee->noms }} {{ $employee->prenoms }} · {{ now()->translatedFormat('d M Y H:i') }}</small>
+                <small class="text-muted">{{ $employee->noms }} {{ $employee->prenoms }} · {{ \App\Models\Pointage::maintenant()->translatedFormat('d M Y H:i') }}</small>
             </div>
         </div>
     </div>

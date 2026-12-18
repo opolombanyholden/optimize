@@ -44,3 +44,25 @@
     <h2><i class="fas fa-circle-question text-primary"></i> Mot de passe oublié ?</h2>
     <p class="aide mb-0">Si vous ne connaissez plus votre mot de passe actuel, demandez aux RH ou à l'administrateur de le réinitialiser : vous recevrez un mot de passe temporaire à changer dès la connexion.</p>
 </section>
+
+<section class="mp-carte mp-ancre" id="pin" style="max-width:640px;">
+    <h2><i class="fas fa-qrcode text-primary"></i> PIN de pointage</h2>
+    @if($pe = $u->employee)
+        <p class="aide">
+            Il sert à pointer en scannant le QR code d'un lieu quand vous n'êtes pas connecté sur votre téléphone.
+            Votre matricule : <strong>{{ $pe->matricule ?: 'non renseigné, demandez-le à la RH' }}</strong>.
+            @if($pe->pointage_pin) PIN défini le {{ $pe->pointage_pin_changed_at?->format('d/m/Y') ?? '—' }}. @else <strong>Aucun PIN pour l'instant.</strong> @endif
+        </p>
+        <form method="POST" action="{{ route('mon-profil.pin') }}" class="row g-2 align-items-start" autocomplete="off">
+            @csrf @method('PUT')
+            <div class="col-sm-4"><label class="form-label" for="pinNouveau">{{ $pe->pointage_pin ? 'Nouveau PIN' : 'PIN' }} (4 à 6 chiffres)</label>
+                <input type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" class="form-control @error('pin') is-invalid @enderror" id="pinNouveau" name="pin" autocomplete="off" required>
+                @error('pin')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+            <div class="col-sm-4"><label class="form-label" for="pinConfirmation">Confirmer le PIN</label>
+                <input type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" class="form-control" id="pinConfirmation" name="pin_confirmation" autocomplete="off" required></div>
+            <div class="col-12"><button class="btn btn-primary"><i class="fas fa-check me-1"></i>Enregistrer le PIN</button></div>
+        </form>
+    @else
+        <p class="aide mb-0">Votre compte n'est pas lié à une fiche employé : adressez-vous à la RH pour pouvoir pointer.</p>
+    @endif
+</section>

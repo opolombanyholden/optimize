@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class RappelProfil
 {
-    private const ROUTES_LIBRES = ['logout', 'password.force-change.show', 'password.force-change.update', 'verrou.formulaire', 'verrou.deverrouiller'];
+    private const ROUTES_LIBRES = ['logout', 'password.force-change.show', 'password.force-change.update', 'verrou.formulaire', 'verrou.deverrouiller', 'pointage.point.*'];
 
     public function handle(Request $request, Closure $next): Response
     {

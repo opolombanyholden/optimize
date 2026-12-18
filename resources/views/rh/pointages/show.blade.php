@@ -24,6 +24,9 @@
         <div class="card data-card">
             <div class="card-body">
                 <table class="table table-sm mb-0">
+                    @foreach(['entree' => 'Arrivée', 'sortie' => 'Départ'] as $sens => $libelle)
+                        @if($pointage->{"heure_$sens"})<tr><td class="text-muted">{{ $libelle }} @if($l = $pointage->lieu($sens))<div class="small">{{ $l }}</div>@endif</td><td class="text-end"><strong>{{ substr($pointage->{"heure_$sens"}, 0, 5) }}</strong></td></tr>@endif
+                    @endforeach
                     <tr><td class="text-muted">Heures normales</td><td class="text-end"><strong>{{ number_format($pointage->h_normales, 2, ',', ' ') }}</strong></td></tr>
                     <tr><td class="text-muted">Heures supplémentaires</td><td class="text-end text-warning"><strong>{{ number_format($pointage->h_sup, 2, ',', ' ') }}</strong></td></tr>
                     <tr><td class="text-muted">Heures de nuit</td><td class="text-end"><strong>{{ number_format($pointage->h_nuit, 2, ',', ' ') }}</strong></td></tr>

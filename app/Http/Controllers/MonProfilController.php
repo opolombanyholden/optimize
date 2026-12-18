@@ -235,6 +235,18 @@ class MonProfilController extends Controller
     }
 
     /** Onglet « Sécurité » : changement du mot de passe, avec déconnexion facultative des autres appareils. */
+    /** PIN de pointage, pour pointer sans être connecté. */
+    public function pin(Request $request)
+    {
+        $e = $request->user()->employee;
+        $retour = redirect()->to(route('mon-profil.index').'#pin');
+        if (!$e) return $retour->with('error', 'Votre compte n\'est pas lié à une fiche employé : adressez-vous à la RH.');
+        $v = \Illuminate\Support\Facades\Validator::make($request->only('pin', 'pin_confirmation'), ['pin' => [...\App\Models\Employee::reglesPin(), 'confirmed']], \App\Models\Employee::MESSAGES_PIN);
+        if ($v->fails()) return $retour->withErrors($v);
+        $e->definirPin($v->validated()['pin']);
+        return $retour->with('success', 'Votre PIN de pointage est enregistré.');
+    }
+
     public function motDePasse(Request $request)
     {
         $u = $request->user();

@@ -93,6 +93,9 @@
             <i class="fas fa-medal me-1"></i>Grade &amp; avancement
             @if($employee->grade)<span class="badge ms-1" style="background:rgba(255,255,255,.25);">{{ $employee->grade->code }}</span>@endif
         </a>
+        @can('update:employee')
+        <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalPin"><i class="fas fa-qrcode me-1"></i>{{ $employee->pointage_pin ? 'Réinitialiser le PIN' : 'Définir le PIN' }}</button>
+        @endcan
         <a href="{{ route('rh.employees.edit', $employee) }}" class="btn btn-primary">
             <i class="fas fa-pen me-1"></i>Modifier
         </a>
@@ -102,6 +105,22 @@
     </div>
 </div>
 
+@can('update:employee')
+<div class="modal fade" id="modalPin" tabindex="-1" aria-labelledby="modalPinTitre">
+    <div class="modal-dialog"><form class="modal-content" method="POST" action="{{ route('rh.employees.pointage-pin', $employee) }}" autocomplete="off">
+        @csrf
+        <div class="modal-header"><h5 class="modal-title" id="modalPinTitre">PIN de pointage</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
+        <div class="modal-body">
+            <label class="form-label" for="pinRh">Nouveau PIN (4 à 6 chiffres)</label>
+            <input class="form-control @error('pin') is-invalid @enderror" id="pinRh" name="pin" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" required>
+            @error('pin')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            <div class="form-text">Pour pointer sans connexion, avec le matricule {{ $employee->matricule ?: '(non renseigné)' }}. Communiquez-le en personne : l'agent peut le changer dans Mon compte › Sécurité.</div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button><button class="btn btn-primary">Enregistrer</button></div>
+    </form></div>
+</div>
+@error('pin') @push('scripts')<script>bootstrap.Modal.getOrCreateInstance(document.getElementById('modalPin')).show();</script>@endpush @enderror
+@endcan
 <div class="row g-4">
     {{-- Identite --}}
     <div class="col-12 col-lg-6">

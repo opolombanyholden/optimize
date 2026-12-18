@@ -7,6 +7,8 @@ use App\Services\Rh\PointageMethodService;
 use Illuminate\Support\Facades\Hash;
 
 beforeEach(function () {
+    $this->travelTo(now()->startOfDay()->addHours(7));
+    $this->withoutMiddleware(\App\Http\Middleware\RappelProfil::class);
     seedRoles();
     // En tests, on whitelist explicitement une IP simulée "entreprise"
     config(['pointage.intranet_ips' => ['203.0.113.0/24']]);
@@ -106,10 +108,15 @@ it('mode QR : 2e scan le même jour met heure_sortie et calcule les heures', fun
     expect($p1->heure_entree)->not->toBeNull();
     expect($p1->heure_sortie)->toBeNull();
 
-    // 2e scan = sortie
+    // 2e scan immédiat : ignoré
     $this->post("/p/qr/$token")->assertOk();
-    $p2 = Pointage::where('employee_id', $emp->id)->first();
-    expect($p2->heure_sortie)->not->toBeNull();
+    expect($p1->fresh()->heure_sortie)->toBeNull();
+
+    // Scan 9 h plus tard = sortie
+    $this->travel(9)->hours();
+    $this->post("/p/qr/$token")->assertOk();
+    $p2 = $p1->fresh();
+    expect($p2->heure_sortie)->not->toBeNull()->and((float) $p2->h_normales)->toBe(8.0)->and((float) $p2->h_sup)->toBe(1.0);
 });
 
 // ─── Mode Intranet ───────────────────────────────────────────

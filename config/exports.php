@@ -11,6 +11,7 @@ return [
         'finance.dashboard'           => 'Tableau de bord Finance et budget',
         'finance.execution-budgetaire' => 'Exécution budgétaire',
         'rh.dashboard'                => 'Tableau de bord RH et paie',
+        'rh.pointages.suivi'          => 'Présences du jour',
         'appro.dashboard'             => 'Tableau de bord Achats et moyens généraux',
         'appro.stock.dashboard'       => 'Tableau de bord Stocks',
         'projet.dashboard'            => 'Tableau de bord Projets',

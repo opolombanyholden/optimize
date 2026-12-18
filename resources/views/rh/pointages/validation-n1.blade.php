@@ -13,7 +13,7 @@
 @section('content')
 <div class="page-header d-flex justify-content-between align-items-center mb-3">
     <div>
-        <h1 class="h3 mb-1"><i class="fas fa-user-shield me-2 text-muted"></i>Validation des pointages télétravail</h1>
+        <h1 class="h3 mb-1"><i class="fas fa-user-shield me-2 text-muted"></i>Pointages à valider</h1>
         <p class="text-muted mb-0">
             @if($estSuperAdmin)
                 Vue super-admin : tous les pointages en attente.
@@ -22,7 +22,8 @@
             @endif
         </p>
     </div>
-    <a href="{{ route('rh.pointages.index') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i> Retour aux pointages</a>
+    @if(\App\Support\Proprietaire::accesGlobal(auth()->user(), ['read:paie']))<a href="{{ route('rh.pointages.index') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i> Retour aux pointages</a>
+    @else<a href="{{ route('pointage.self') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i> Mon pointage</a>@endif
 </div>
 
 <div class="card data-card">
@@ -34,8 +35,7 @@
                     <th>Employé</th>
                     <th>Entrée / Sortie</th>
                     <th class="text-end">Heures</th>
-                    <th>Mode</th>
-                    <th>IP</th>
+                    <th>Motif</th>
                     <th class="text-end">Décision</th>
                 </tr>
             </thead>
@@ -59,8 +59,13 @@
                                 <br><small class="text-warning">(+{{ number_format($p->h_sup, 2, ',', ' ') }} sup)</small>
                             @endif
                         </td>
-                        <td><span class="badge bg-warning text-dark"><i class="fas fa-house-laptop me-1"></i>{{ $p->mode_libelle }}</span></td>
-                        <td><code class="small">{{ $p->ip_address ?? '—' }}</code></td>
+                        <td class="small">
+                            @if($p->mode_pointage === 'teletravail')<div><i class="fas fa-house-laptop text-warning me-1"></i>Hors du réseau de l'entreprise</div>@endif
+                            @foreach(['entree' => 'Arrivée', 'sortie' => 'Départ'] as $sens => $libelle)
+                                @if(in_array($p->{"controle_$sens"}, ['loin', 'absente'], true))<div><i class="fas fa-location-dot text-warning me-1"></i>{{ $libelle }} : {{ $p->lieu($sens) }}</div>@endif
+                            @endforeach
+                            @if($p->heure_sortie && !$p->heure_entree)<div><i class="fas fa-circle-question text-warning me-1"></i>Aucune arrivée pointée</div>@endif
+                        </td>
                         <td class="text-end">
                             <button class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#mApprouve{{ $p->id }}">
                                 <i class="fas fa-check"></i>
@@ -121,7 +126,7 @@
                         </div>
                     </div>
                 @empty
-                    <tr><td colspan="7" class="text-center text-muted py-4">
+                    <tr><td colspan="6" class="text-center text-muted py-4">
                         <i class="fas fa-check-circle text-success me-1"></i>
                         Aucun pointage en attente de validation.
                     </td></tr>

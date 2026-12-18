@@ -58,7 +58,7 @@ class PointageController extends Controller
 
     public function show(Pointage $pointage)
     {
-        $pointage->load(['employee', 'saisiPar', 'validePar']);
+        $pointage->load(['employee', 'saisiPar', 'validePar', 'pointEntree', 'pointSortie']);
         return view('rh.pointages.show', compact('pointage'));
     }
 
@@ -92,6 +92,7 @@ class PointageController extends Controller
         $data = $request->validate(['ids' => 'required|array', 'ids.*' => 'integer|exists:pointages,id']);
         $count = Pointage::whereIn('id', $data['ids'])->where('statut', 0)->update([
             'statut'     => 1,
+            'requires_validation_n1' => false,   // la RH tranche à la place du supérieur
             'valide_par' => auth()->id(),
             'valide_at'  => now(),
         ]);

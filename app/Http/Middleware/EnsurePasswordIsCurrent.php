@@ -27,7 +27,8 @@ class EnsurePasswordIsCurrent
         ];
 
         $current = $request->route()?->getName();
-        if (in_array($current, $allowed, true)) {
+        // Scan d'un QR de pointage : l'heure d'arrivée n'attend pas le changement de mot de passe
+        if (in_array($current, $allowed, true) || str_starts_with((string) $current, 'pointage.point.')) {
             return $next($request);
         }
 

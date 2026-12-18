@@ -20,6 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
             // Accepte aussi les droits « propres » (action:entite:propre), voir PermissionOuPropre
             'permission' => \App\Http\Middleware\PermissionOuPropre::class,
+            // Droit sur l'ensemble, la version « propre » ne suffit pas
+            'global' => \App\Http\Middleware\DroitGlobal::class,
             'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
             'password.current' => \App\Http\Middleware\EnsurePasswordIsCurrent::class,
         ]);
@@ -41,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('api', \App\Http\Middleware\FichiersSurs::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash(['pin', 'pin_confirmation']);
         // Page expirée (419, jeton CSRF périmé) : pas de page d'erreur, retour au formulaire avec un message
         $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e, \Illuminate\Http\Request $request) {
             if ($e->getStatusCode() !== 419 || $request->expectsJson()) return null;
@@ -54,7 +57,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 }
                 return redirect()->route('login');
             }
-            $saisie = $request->except(['_token', '_method', 'password', 'password_confirmation', 'current_password']);
+            $saisie = $request->except(['_token', '_method', 'password', 'password_confirmation', 'current_password', 'pin', 'pin_confirmation']);
             if ($request->routeIs('login') || $request->is('login')) {
                 return redirect()->route('login')->withInput($saisie)
                     ->withErrors(['session' => 'La page de connexion avait expiré. Merci de vous reconnecter.']);

@@ -129,6 +129,12 @@ Les anciennes tables ERP (`absences`, `commande_fournisseurs`, `dysfonctionnemen
 - Le champ reste un `<textarea>` : `element.value = html` met l'éditeur à jour (modales « Modifier ») ; pour lire tout de suite après une frappe, `Editeur.lire(element)`. Passer une description à un `onclick` avec `{{ Js::from($x->description ?? '') }}`, jamais `addslashes`.
 - Côté serveur : cast `HtmlNettoye` sur le champ (et le modèle dans `NettoyerHtml`) ; longueur : `TexteRiche::longueur(min, max)`. Affichage : `{!! TexteRiche::html($v) !!}` (fiche, accepte les anciens textes simples) ou `{{ TexteRiche::texte($v, 120) }}` (liste, export).
 
+### Pointage par QR code
+- `PointPointage` (un lieu) : QR imprimé `/p/q/{token}` (PDF A4, A5, étiquettes) et QR d'écran `/p/e/{ecran_token}`, signé et renouvelé toutes les 30 s (`/p/s/…`). Gestion `rh.pointages.points.*`, présences `rh.pointages.suivi`. Pages publiques : `PointageLieuController` (scan gardé 10 min en session, puis `/p/ici`).
+- `PointageMethodService::enregistrer()` est le seul point d'entrée (arrivée / départ, double scan ignoré 5 min). « À valider » (`requires_validation_n1`, statut 0) : loin du lieu, position absente, télétravail, départ sans arrivée. Seule la distance est conservée, jamais la position.
+- Heures de pointage : toujours `Pointage::maintenant()` (fuseau `pointage.fuseau`, l'application est en UTC), jamais `now()`.
+- Middleware `global:read:paie` (`DroitGlobal`) en plus de `permission:` pour les pages qui concernent tout le monde : `permission:` accepte aussi le droit « propre ».
+
 ### Salles de réunion, rédaction, implication
 - Salles (MG) : `Salle`, `ReservationSalle` (en attente = créneau bloqué ; validée ; refusée ; annulée), `DisponibiliteSalles`, permissions `*:salle` (`SallesPermissionsSeeder`). Une réunion peut porter `salle_id` → demande synchronisée (report, annulation).
 - Rapports : types `Rapport::TYPES` (cr, reunion, mission…), modèles `ModelesRapport`, actions à mener → tâches.

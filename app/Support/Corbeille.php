@@ -18,7 +18,7 @@ class Corbeille
     /** Noms lisibles des types les plus courants (sinon : nom de la classe). */
     private const NOMS = [
         'User' => 'Utilisateur', 'Employee' => 'Employé', 'Absence' => 'Absence', 'Paie' => 'Bulletin de paie', 'Affilie' => 'Ayant droit',
-        'Mission' => 'Mission', 'Formation' => 'Formation', 'Sanction' => 'Sanction', 'Depart' => 'Départ', 'Recrutement' => 'Recrutement',
+        'Pointage' => 'Pointage', 'PointPointage' => 'Point de pointage', 'Mission' => 'Mission', 'Formation' => 'Formation', 'Sanction' => 'Sanction', 'Depart' => 'Départ', 'Recrutement' => 'Recrutement',
         'Postulant' => 'Candidat', 'Organisation' => 'Organisation', 'TypeOrganisation' => 'Type d\'organisation',
         'Intranet\\Projet' => 'Projet', 'Intranet\\Tache' => 'Tâche', 'Intranet\\ProjetPhase' => 'Phase de projet', 'Intranet\\Jalon' => 'Jalon', 'Intranet\\ProjetCommission' => 'Commission de projet',
         'Intranet\\Annonce' => 'Annonce', 'Intranet\\News' => 'Actualité', 'Intranet\\Evenement' => 'Événement', 'Intranet\\Courrier' => 'Courrier',

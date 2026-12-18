@@ -75,6 +75,11 @@
             </div>
         </div>
 
+        {{-- Pointer (personnes ayant une fiche employé) --}}
+        @if(\App\Models\Pointage::peutPointer(auth()->user()))
+            <a href="{{ route('pointage.self') }}" class="navbar-icon-btn d-none d-lg-inline-flex" title="Pointer" aria-label="Pointer mon arrivée ou mon départ"><i class="fas fa-user-clock"></i></a>
+        @endif
+
         {{-- Création rapide --}}
         <div class="dropdown">
             <button class="navbar-icon-btn navbar-btn-create" data-bs-toggle="dropdown"

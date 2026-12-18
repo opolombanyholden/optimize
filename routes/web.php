@@ -34,7 +34,8 @@ use App\Http\Controllers\RH\PostulantController;
 use App\Http\Controllers\RH\PointageController;
 use App\Http\Controllers\RH\PointageQrController;
 use App\Http\Controllers\RH\PointageSelfController;
-use App\Http\Controllers\RH\PointageGeneriqueController;
+use App\Http\Controllers\RH\PointageLieuController;
+use App\Http\Controllers\RH\PointPointageController;
 use App\Http\Controllers\Appro\FournisseurController;
 use App\Http\Controllers\Appro\CommandeController;
 use App\Http\Controllers\MG\ImmobilisationController;
@@ -66,9 +67,16 @@ Route::get('/vitrine', [\App\Http\Controllers\VitrineController::class, 'home'])
 // L'employé scanne le QR avec son téléphone (pas de session Laravel)
 Route::get('/p/qr/{token}', [PointageQrController::class, 'scan'])->name('pointage.qr.scan');
 Route::post('/p/qr/{token}', [PointageQrController::class, 'confirmer'])->name('pointage.qr.confirmer');
-// QR générique partagé (affiché à l'entrée) — auth par matricule + PIN
-Route::get('/p/g/{token}', [PointageGeneriqueController::class, 'show'])->name('pointage.qr-generique.show');
-Route::post('/p/g/{token}', [PointageGeneriqueController::class, 'check'])->name('pointage.qr-generique.check');
+// QR d'un lieu de pointage, imprimé (fixe) ou sur écran (renouvelé toutes les 30 secondes)
+Route::controller(PointageLieuController::class)->prefix('p')->name('pointage.point.')->group(function () {
+    Route::get('q/{token}', 'fixe')->where('token', '[a-f0-9]{40}')->name('fixe');
+    Route::get('s/{point}/{creneau}/{signature}', 'momentane')->whereNumber('point')->whereNumber('creneau')->where('signature', '[a-f0-9]{24}')->name('momentane');
+    Route::get('ici', 'ici')->name('ici');
+    Route::post('ici', 'pointer')->name('pointer');
+    Route::get('connexion', 'connexion')->name('connexion');
+    Route::get('e/{ecran}', 'ecran')->where('ecran', '[a-f0-9]{40}')->name('ecran');
+    Route::get('e/{ecran}/qr', 'ecranQr')->where('ecran', '[a-f0-9]{40}')->name('ecran.qr');
+});
 
 // Page de connexion jamais gardée en cache par le navigateur (jeton CSRF toujours frais)
 // Application installable (PWA) : manifeste et carte d'identité de l'instance (lanceur OptimiZe)
@@ -151,6 +159,7 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('parcours/{type}/{id}',             [$mp, 'parcoursSupprimer'])->whereIn('type', $types)->whereNumber('id')->name('parcours.destroy');
         Route::delete('parcours/{type}/{id}/preuves/{piece}', [$mp, 'preuveSupprimer'])->whereIn('type', $types)->whereNumber('id')->whereNumber('piece')->name('parcours.preuve.destroy');
         Route::put('mot-de-passe',                        [$mp, 'motDePasse'])->middleware('throttle:6,1')->name('mot-de-passe');
+        Route::put('pin',                                 [$mp, 'pin'])->middleware('throttle:10,1')->name('pin');
         Route::post('plus-tard',                          [$mp, 'plusTard'])->name('plus-tard');
     });
 
@@ -585,32 +594,39 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('plannings', PlanningController::class)->middleware('permission:read:planning');
         // Pointages — routes spéciales AVANT le resource pour éviter conflits avec {id}
         Route::get('pointages/grille/{employee}', [PointageController::class, 'grilleEmploye'])
-            ->middleware('permission:read:paie')->name('pointages.grille-employe');
+            ->middleware(['permission:read:paie', 'global:read:paie'])->name('pointages.grille-employe');
         Route::post('pointages/grille/{employee}', [PointageController::class, 'grilleEmployeStore'])
-            ->middleware('permission:create:paie')->name('pointages.grille-employe.store');
+            ->middleware(['permission:create:paie', 'global:create:paie'])->name('pointages.grille-employe.store');
         Route::post('pointages/valider', [PointageController::class, 'valider'])
-            ->middleware('permission:update:paie')->name('pointages.valider');
+            ->middleware(['permission:update:paie', 'global:update:paie'])->name('pointages.valider');
         // QR codes (admin) — déclarées AVANT resource sinon /{id} les intercepte
         Route::get('pointages/qr/{employee}/image', [PointageQrController::class, 'image'])
-            ->middleware('permission:update:employee')->name('pointages.qr.image');
+            ->middleware(['permission:update:employee', 'global:update:employee'])->name('pointages.qr.image');
         Route::get('pointages/qr/{employee}/imprimer', [PointageQrController::class, 'imprimer'])
-            ->middleware('permission:update:employee')->name('pointages.qr.imprimer');
+            ->middleware(['permission:update:employee', 'global:update:employee'])->name('pointages.qr.imprimer');
         Route::post('pointages/qr/{employee}/regenerer', [PointageQrController::class, 'regenererToken'])
-            ->middleware('permission:update:employee')->name('pointages.qr.regenerer');
-        // QR générique partagé (admin) — déclarées AVANT resource
-        Route::get('pointages/qr-generique', [PointageGeneriqueController::class, 'admin'])
-            ->middleware('permission:update:employee')->name('pointages.qr-generique.admin');
-        Route::get('pointages/qr-generique/image', [PointageGeneriqueController::class, 'image'])
-            ->middleware('permission:update:employee')->name('pointages.qr-generique.image');
-        Route::get('pointages/qr-generique/imprimer', [PointageGeneriqueController::class, 'imprimer'])
-            ->middleware('permission:update:employee')->name('pointages.qr-generique.imprimer');
-        Route::post('pointages/qr-generique/regenerer', [PointageGeneriqueController::class, 'regenererToken'])
-            ->middleware('permission:update:employee')->name('pointages.qr-generique.regenerer');
+            ->middleware(['permission:update:employee', 'global:update:employee'])->name('pointages.qr.regenerer');
+        // Points de pointage (lieux, impression et affichage des QR) et présences du jour — AVANT resource
+        Route::redirect('pointages/qr-generique', '/rh/pointages/points');
+        Route::get('pointages/presences', [PointPointageController::class, 'suivi'])->middleware(['permission:read:paie', 'global:read:paie'])->name('pointages.suivi');
+        Route::prefix('pointages/points')->name('pointages.points.')->middleware(['permission:update:employee', 'global:update:employee'])->controller(PointPointageController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('nouveau', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('imprimer', 'imprimer')->name('imprimer-tous');
+            Route::get('{point}/modifier', 'edit')->whereNumber('point')->name('edit');
+            Route::put('{point}', 'update')->whereNumber('point')->name('update');
+            Route::delete('{point}', 'destroy')->whereNumber('point')->name('destroy');
+            Route::get('{point}/imprimer', 'imprimer')->whereNumber('point')->name('imprimer');
+            Route::get('{point}/image', 'image')->whereNumber('point')->name('image');
+            Route::post('{point}/remplacer-qr', 'remplacerQr')->whereNumber('point')->name('remplacer-qr');
+            Route::post('{point}/remplacer-ecran', 'remplacerEcran')->whereNumber('point')->name('remplacer-ecran');
+        });
         // Resource (catch-all à la fin)
         Route::resource('pointages', PointageController::class)
-            ->middleware('permission:read:paie');
+            ->middleware(['permission:read:paie', 'global:read:paie']);
         // PIN d'un employé (admin)
-        Route::post('employees/{employee}/pointage-pin', [PointageGeneriqueController::class, 'definirPinEmployee'])
+        Route::post('employees/{employee}/pointage-pin', [PointPointageController::class, 'definirPin'])
             ->middleware('permission:update:employee')->name('employees.pointage-pin');
 
         // Paie — actions avancées (moteur à rubriques + workflow)

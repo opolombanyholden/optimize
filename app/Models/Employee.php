@@ -136,6 +136,27 @@ class Employee extends Model
             ->get();
     }
 
+    public const MESSAGES_PIN = ['pin.required' => 'Saisissez un PIN.', 'pin.regex' => 'Le PIN doit être composé de 4 à 6 chiffres.', 'pin.confirmed' => 'Les deux PIN ne sont pas identiques.'];
+
+    /** PIN de pointage : 4 à 6 chiffres, pas tous identiques, ni 1234, 12345, 123456. */
+    public static function reglesPin(): array
+    {
+        return ['required', 'string', 'regex:/^\d{4,6}$/D', function ($a, $v, $echec) {
+            if (preg_match('/^(\d)\1+$/', (string) $v) || in_array($v, ['1234', '12345', '123456'], true)) $echec('Ce PIN est trop facile à deviner : choisissez-en un autre.');
+        }];
+    }
+
+    public function definirPin(string $pin): void
+    {
+        $this->forceFill(['pointage_pin' => $pin, 'pointage_pin_changed_at' => now()])->save();   // haché par le cast
+    }
+
+    /** Employés dont cette personne valide les pointages : désignés nommément, ou rattachés à son poste. */
+    public function idsSubordonnes(): array
+    {
+        return $this->subordonnes()->pluck('id')->merge($this->subordonnesActuels()->pluck('id'))->unique()->values()->all();
+    }
+
     public function affilies()
     {
         return $this->hasMany(Affilie::class, 'employee_id');

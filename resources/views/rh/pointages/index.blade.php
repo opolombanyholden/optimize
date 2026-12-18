@@ -16,6 +16,8 @@
         <h1 class="h3 mb-1"><i class="fas fa-stopwatch me-2 text-muted"></i>Pointages</h1>
         <p class="text-muted mb-0">Saisie des heures travaillées · {{ \Carbon\Carbon::create($annee, $mois, 1)->translatedFormat('F Y') }}</p>
     </div>
+    <div class="d-flex flex-wrap gap-2">
+    <a href="{{ route('rh.pointages.suivi') }}" class="btn btn-outline-primary"><i class="fas fa-user-clock me-1"></i> Présences du jour</a>
     @can('create:paie')
         <div class="d-flex gap-2">
             <a href="{{ route('rh.pointages.create') }}" class="btn btn-outline-primary">
@@ -39,6 +41,7 @@
             </div>
         </div>
     @endcan
+    </div>
 </div>
 
 <div class="card data-card mb-3">
@@ -118,7 +121,7 @@
                             <td class="text-end">{{ number_format($p->h_nuit, 2, ',', ' ') }}</td>
                             <td class="text-end">{{ number_format($p->h_dimanche, 2, ',', ' ') }}</td>
                             <td class="text-end"><strong>{{ number_format($p->total, 2, ',', ' ') }}</strong></td>
-                            <td><span class="badge bg-{{ $p->statut_couleur }}">{{ $p->statut_libelle }}</span></td>
+                            <td><span class="badge bg-{{ $p->statut_couleur }}">{{ $p->statut_libelle }}</span> @if($p->requires_validation_n1)<span class="badge bg-warning text-dark" title="Loin du lieu, position absente, télétravail ou arrivée manquante">À valider</span>@endif</td>
                             <td class="text-end">
                                 <a href="{{ route('rh.pointages.show', $p) }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-eye"></i></a>
                                 @if($p->est_modifiable)
